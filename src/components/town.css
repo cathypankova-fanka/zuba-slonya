@@ -55,3 +55,25 @@
 @media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 5/4){.town-invite{right:25%;width:7vmin}}
 .town-invite{top:max(1vmin,env(safe-area-inset-top))}
 @media(orientation:landscape){.town-invite{width:7.5vmin;right:max(2vmin,env(safe-area-inset-right));top:calc(4vmin + clamp(60px,13vmin,118px))}}
+.town-helper{position:absolute;z-index:4;left:max(2vmin,env(safe-area-inset-left));top:calc(max(2vmin,env(safe-area-inset-top)) + clamp(48px,10vmin,92px) + 2vmin);width:clamp(44px,9vmin,84px);aspect-ratio:1;border-radius:50%;border:.5vmin solid white;background:linear-gradient(#fffddf,#ffbf77);box-shadow:0 .55vmin #df8049,0 1vmin 1vmin #50222538}
+.town-helper img{position:absolute;inset:0;object-fit:contain;object-position:center}
+.town-helper svg{position:absolute;right:-12%;bottom:-6%;width:46%;height:46%;padding:7%;border-radius:50%;background:#20babb;stroke:white;stroke-width:3}
+@media(orientation:portrait){
+  .town-helper{top:max(2vmin,env(safe-area-inset-top));left:calc(max(2vmin,env(safe-area-inset-left)) + 15vmin);width:clamp(42px,11vmin,75px)}
+}
+.welcome{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:linear-gradient(#ffffff12,#f8a77630),url('/assets/princess/bg/map_splash.webp') center/cover}
+.welcome::backdrop{background:#ffefd6}
+.welcome-close{position:absolute;right:max(4vmin,env(safe-area-inset-right));top:max(4vmin,env(safe-area-inset-top));z-index:1}
+.welcome-pair{display:flex;align-items:center;justify-content:center;gap:6vmin;height:100%}
+.welcome-pair button{position:relative;width:min(42vw,49vh,440px);aspect-ratio:.86;border-radius:48% 48% 42% 42%;background:radial-gradient(ellipse at 50% 40%,#fffdef 28%,#ffda88 75%);border:1vmin solid ivory;box-shadow:0 1vmin #ee9050,0 2vmin 3vmin #7e403969,inset 0 0 0 .65vmin #ffbc57;transition:opacity .32s,scale .32s;cursor:pointer}
+.welcome-pair button+button{background:radial-gradient(ellipse at 50% 40%,#f3ffff 28%,#8cddff 75%);box-shadow:0 1vmin #588bd3,0 2vmin 3vmin #7e403969,inset 0 0 0 .65vmin #78c5ff}
+.welcome-pair img{position:absolute;width:91%;height:85%;inset:4% 4.5%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1vmin .65vmin #82374044)}
+.welcome-pair span{position:absolute;bottom:-10%;left:33%;width:34%;aspect-ratio:1;border-radius:50%;border:.7vmin solid white;display:grid;place-items:center;background:linear-gradient(#aff552,#22ba79);box-shadow:0 .65vmin #149675}
+.welcome-pair svg{stroke:white;stroke-width:3.5;width:65%;height:65%}
+.welcome-pair button[data-pick=yes]{scale:1.13}
+.welcome-pair button[data-pick=no]{scale:.86;opacity:.35}
+@media(prefers-reduced-motion:no-preference){
+ .welcome-pair img{animation:welcome-bob 2.6s ease-in-out infinite alternate}
+ .welcome-pair button+button img{animation-delay:-2.6s}
+ @keyframes welcome-bob{to{transform:translateY(-3%) rotate(3deg)}}
+}

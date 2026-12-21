@@ -21,6 +21,7 @@ import { passengerContext } from './components/PrincessDoll';
 import { CastleRoom } from './components/CastleRoom';
 import { TownHub, TownPage, StickerFlash } from './components/TownHub';
 import { DishMode } from './utils/wishes';
+import { hasChosenHelper } from './utils/activeHelper';
 import { SplashScreen } from './components/SplashScreen';
 import { HelperCorner } from './components/HelperCorner';
 import { PizzaMission } from './components/PizzaMission';
@@ -200,12 +201,20 @@ export default function App() {
   const returnToCastle = useRef(false);
   const [inCastle, setInCastle] = useState(false);
   const [screen, setScreen] = useState<'menu' | 'play'>(import.meta.env.DEV && new URLSearchParams(location.search).get('mode') ? 'play' : 'menu');
-  const [splashDone, setSplashDone] = useState(import.meta.env.DEV && (!!new URLSearchParams(location.search).get('mode')||new URLSearchParams(location.search).has('town')));
+  const [splashDone, setSplashDone] = useState(()=>hasChosenHelper() || import.meta.env.DEV && (!!new URLSearchParams(location.search).get('mode')||new URLSearchParams(location.search).has('town')));
   // dev: ?mode=pizza открывает игру сразу (для проверки вёрстки)
   const devMode = import.meta.env.DEV ? (new URLSearchParams(location.search).get('mode') as AllGameMode | null) : null;
   const [gameMode, setGameMode] = useState<AllGameMode>(devMode ?? 'face');
   const [town,setTown]=useState<TownPage>({area:'town',page:0});
-  const [selectedCharacterId, setSelectedCharacterId] = useState<string>((import.meta.env.DEV && new URLSearchParams(location.search).get('hero')) || 'baby');
+  const [selectedCharacterId, setSelectedCharacterId] = useState<string>(()=>{
+    const preview=import.meta.env.DEV&&new URLSearchParams(location.search).get('hero');
+    if(preview)return preview;
+    try {
+      const guest=localStorage.getItem('anna.town.guest.v1');
+      if(guest&&CHARACTERS.some(c=>c.id===guest))return guest;
+    } catch { /* session only */ }
+    return 'baby';
+  });
 
   const [toolMode, setToolMode] = useState<ToolMode>('paint');
   const [selectedColor, setSelectedColor] = useState<string>(PAINT_COLORS[0].hex);
@@ -1478,6 +1487,7 @@ export default function App() {
 
   const handleSelectCharacter = (char: CharacterItem) => {
     setSelectedCharacterId(char.id);
+    try { localStorage.setItem('anna.town.guest.v1',char.id); } catch { /* session only */ }
     setSelectedTShirtStickerUid(null);
     soundEngine.playTapPop(soundEnabled, 2);
   };
@@ -1633,9 +1643,9 @@ export default function App() {
       )}
 
       {screen === 'play' && gameMode !== 'wardrobe' && gameMode !== 'pizza' && gameMode !== 'lift' && <HelperCorner />}
-      {!splashDone && <SplashScreen voiceEnabled={soundEnabled} characters={CHARACTERS} selectedCharacterId={activeCharacter.id} onSelectCharacter={handleSelectCharacter} onDone={() => setSplashDone(true)} />}
+      {!splashDone && <SplashScreen voiceEnabled={soundEnabled} onDone={() => setSplashDone(true)} />}
       {screen === 'menu' ? (
-        <TownHub view={town} go={setTown}
+        <TownHub changeHelper={()=>setSplashDone(false)} choosingHelper={!splashDone} view={town} go={setTown}
           onCastle={() => setInCastle(true)}
           characters={CHARACTERS}
           selectedCharacterId={activeCharacter.id}

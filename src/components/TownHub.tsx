@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ChevronLeft,ChevronRight,Crown,Heart,Map as MapIcon,Star,Users,BookHeart} from 'lucide-react';
+import { getActiveHelper } from "../utils/activeHelper";
+import {RefreshCw,ArrowLeft,ChevronLeft,ChevronRight,Crown,Heart,Map as MapIcon,Star,Users,BookHeart} from 'lucide-react';
 import { MAP_MARKERS } from '../data/mapLayout';
 import type { AllGameMode } from '../data/kitchenData';
 import { CHARACTERS } from '../data/characters';
@@ -58,8 +59,8 @@ export function StickerFlash(){
 }
 export type TownPage={area:number|'town'|'album'|'map';page:number};
 const home:TownPage={area:'town',page:0};
-type Props=React.ComponentProps<typeof MapHub>&{view:TownPage;go:(view:TownPage)=>void};
-export function TownHub({view,go,...props}:Props){
+type Props=React.ComponentProps<typeof MapHub>&{changeHelper:()=>void;choosingHelper:boolean;view:TownPage;go:(view:TownPage)=>void};
+export function TownHub({view,go,changeHelper,choosingHelper,...props}:Props){
   const {characters,selectedCharacterId,onSelectCharacter,onStartMode,onCastle,onTap,voiceEnabled=true}=props;
   const {area,page}=view;
   const online=useOnline(),cache=useCachedTv();
@@ -88,12 +89,15 @@ export function TownHub({view,go,...props}:Props){
     {area!=='town'&&back}
     {area==='town'&&<>
       <button className="town-round town-map" aria-label="Большая карта" onClick={()=>move({area:'map',page:0})}><MapIcon/></button>
+      <button className="town-helper" aria-label="Сменить помощника" onClick={changeHelper}>
+        <img src={`/assets/princess/helpers/${getActiveHelper()}.webp`} alt=""/><RefreshCw/>
+      </button>
       <section className="town-streets">
         {places.map(({title},i)=><button key={title} aria-label={title} onClick={()=>move({area:i,page:0})}>
           <Building id={i}/>
         </button>)}
       </section>
-      <TownWalk key={guest.id} people={characters} companion={guest} paused={picking}
+      <TownWalk key={guest.id} people={characters} companion={guest} paused={picking||choosingHelper}
         sound={voiceEnabled} onTap={()=>onTap?.(4)} icon={GameIcon} title={title}
         onPlay={(friend,mode)=>{onSelectCharacter(friend);onStartMode(mode)}}/>
       <nav className="town-pins" aria-label="Любимые игры">

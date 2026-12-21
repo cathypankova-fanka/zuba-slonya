@@ -1,70 +1,37 @@
-import React, { useState } from 'react';
-import { CharacterItem } from '../data/characters';
-import { HelperId, setActiveHelper } from '../utils/activeHelper';
-import { playVoice, whenVoiceIdle } from '../utils/voice';
-import { HeroPicker } from './HeroPicker';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, X } from 'lucide-react';
+import { getActiveHelper, hasChosenHelper, HelperId, setActiveHelper } from '../utils/activeHelper';
+import { playVoice } from '../utils/voice';
 
-const NAMES: Record<HelperId, string> = { zuba: 'Зуба', slonya: 'Слоня' };
+const names = { zuba: 'Зуба', slonya: 'Слоня' };
 
-/**
- * Заставка: 1) нажми на Зубу или Слоню — это твой помощник; 2) «Кто к нам сегодня в гости?» — выбери героя.
- */
-export const SplashScreen: React.FC<{
-  voiceEnabled: boolean;
-  characters: CharacterItem[];
-  selectedCharacterId: string;
-  onSelectCharacter: (c: CharacterItem) => void;
-  onDone: () => void;
-}> = ({ voiceEnabled, characters, selectedCharacterId, onSelectCharacter, onDone }) => {
-  const [chosen, setChosen] = useState<HelperId | null>(null);
-  const [phase, setPhase] = useState<'helper' | 'guest'>('helper');
-  const [guest, setGuest] = useState<string | null>(null);
-
-  const choose = (h: HelperId) => {
-    if (chosen) return;
+export function SplashScreen({voiceEnabled,onDone}:{voiceEnabled:boolean;onDone:()=>void}) {
+  const [chosen,setChosen]=useState<HelperId|null>(null);
+  const [previous]=useState(()=>hasChosenHelper()?getActiveHelper():null);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const timer=useRef<number | undefined>(undefined);
+  useEffect(()=>{
+    const el=dialog.current!;
+    el.showModal();
+    return ()=>{window.clearTimeout(timer.current);el.close()};
+  },[]);
+  const choose=(h:HelperId)=>{
+    if(chosen)return;
     setActiveHelper(h);
     setChosen(h);
-    playVoice('splash', voiceEnabled);
-    window.setTimeout(() => whenVoiceIdle(() => {
-      setPhase('guest');
-      playVoice('guest_who', voiceEnabled);
-    }), voiceEnabled ? 1500 : 700);
+    playVoice('splash',voiceEnabled,undefined,'replace');
+    timer.current=window.setTimeout(onDone,350);
   };
-  const pickGuest = (c: CharacterItem) => {
-    if (guest) return;
-    setGuest(c.id);
-    onSelectCharacter(c);
-    playVoice(`hero_${c.id}`, voiceEnabled, undefined, 'replace');
-    window.setTimeout(() => whenVoiceIdle(() => window.setTimeout(onDone, 300)), 900);
-  };
-
-  return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-cover bg-center"
-      style={{ backgroundImage: "url('/assets/princess/bg/map_splash.webp')" }}>
-      <div className="absolute inset-0 bg-black/20" />
-      {phase === 'helper' ? (
-        <div className="relative flex items-end justify-center gap-6 sm:gap-14">
-          {(['zuba', 'slonya'] as HelperId[]).map((h, i) => (
-            <button key={h} type="button" aria-label={NAMES[h]} onClick={() => choose(h)}
-              className={`relative flex flex-col items-center cursor-pointer outline-none transition-all duration-500 ${chosen === h ? 'scale-125' : chosen ? 'opacity-0 scale-75' : 'active:scale-95'}`}>
-              <img src={`/assets/princess/helpers/${h}.webp`} alt="" draggable={false}
-                className={`h-[38vh] max-h-[340px] object-contain drop-shadow-2xl pointer-events-none ${chosen === h ? 'r-hop' : chosen ? '' : 'animate-bounce'}`}
-                style={{ animationDelay: `${i * 0.25}s` }} />
-              {!chosen && <span className="toy-pill mt-3 px-6 py-2 text-3xl animate-pulse" aria-hidden="true">👆</span>}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="relative w-full h-full flex items-center gap-3 px-3 py-4">
-          {chosen && (
-            <img src={`/assets/princess/helpers/${chosen}.webp`} alt="" draggable={false}
-              className="hidden sm:block h-[34vh] max-h-[300px] object-contain drop-shadow-2xl shrink-0 animate-[bob_1.4s_ease-in-out_infinite]" />
-          )}
-          <div className="flex-1 min-w-0 h-full flex items-center justify-center">
-            <HeroPicker characters={characters} selectedId={selectedCharacterId} pickedId={guest} onPick={pickGuest} />
-          </div>
-        </div>
-      )}
+  return <dialog ref={dialog} className="welcome" aria-label="Выбери помощника"
+    onCancel={e=>{e.preventDefault();if(previous&&!chosen)onDone()}}>
+    {previous&&!chosen&&<button className="town-round welcome-close" aria-label="В городок" onClick={onDone}><X/></button>}
+    <div className="welcome-pair">
+      {(['zuba','slonya'] as const).map(h=>
+        <button key={h} type="button" aria-label={names[h]} aria-pressed={(chosen??previous)===h}
+          data-pick={chosen?chosen===h?'yes':'no':undefined} onClick={()=>choose(h)}>
+          <img src={`/assets/princess/helpers/${h}.webp`} alt="" draggable={false}/>
+          <span>{(chosen??previous)===h?<Check/>:<ArrowRight/>}</span>
+        </button>)}
     </div>
-  );
-};
+  </dialog>;
+}

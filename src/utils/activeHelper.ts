@@ -1,5 +1,16 @@
-/** Помощник (Зуба или Слоня) выбирается на заставке нажатием на героя и остаётся на всю игру. */
 export type HelperId = 'zuba' | 'slonya';
-let activeHelper: HelperId = 'zuba';
-export const getActiveHelper = (): HelperId => activeHelper;
-export const setActiveHelper = (h: HelperId) => { activeHelper = h; };
+const key = 'anna.helper.v1';
+function readHelper(): HelperId | null {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === 'slonya' || saved === 'zuba') return saved;
+  } catch { /* The current session still works without storage. */ }
+  return null;
+}
+let activeHelper = readHelper();
+export const hasChosenHelper = () => activeHelper !== null;
+export const getActiveHelper = (): HelperId => activeHelper ?? 'zuba';
+export function setActiveHelper(h: HelperId){
+  activeHelper = h;
+  try { localStorage.setItem(key,h); } catch { /* session only */ }
+}
