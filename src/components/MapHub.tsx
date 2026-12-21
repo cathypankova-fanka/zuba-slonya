@@ -1,3 +1,4 @@
+import { Dress } from './PrincessDoll';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { AllGameMode, PLAY_MODES } from '../data/kitchenData';
@@ -43,6 +44,7 @@ interface Burst {
 }
 
 interface MapHubProps {
+  onCastle: () => void;
   characters: CharacterItem[];
   selectedCharacterId: string;
   onSelectCharacter: (character: CharacterItem) => void;
@@ -58,6 +60,7 @@ export const MapHub: React.FC<MapHubProps> = ({
   selectedCharacterId,
   onSelectCharacter,
   onStartMode,
+  onCastle,
   voiceEnabled = true,
   onTap,
 }) => {
@@ -186,7 +189,7 @@ export const MapHub: React.FC<MapHubProps> = ({
   const goTo = (m: MapMarker) => {
     if (suppressClick.current || walking || picking) return;
     onTap?.(3);
-    playVoice(`go_${m.mode}_${(PLAY_MODES as string[]).includes(m.mode) ? 1 : pickGoVariant()}`, voiceEnabled);
+    if (m.mode !== 'wardrobe') playVoice(`go_${m.mode}_${(PLAY_MODES as string[]).includes(m.mode) ? 1 : pickGoVariant()}`, voiceEnabled);
     // встаём рядом со значком (с той стороны, откуда пришли), чтобы значок оставался свободным и в игру можно было вернуться
     const side = helper.x > m.x ? 1 : -1;
     let tx = m.x + side * 330;
@@ -278,6 +281,20 @@ export const MapHub: React.FC<MapHubProps> = ({
           />
         ))}
 
+        <button type="button" aria-label="Замок принцесс"
+          className="absolute cursor-pointer rounded-t-full"
+          style={{ left: 4490, top: 1360, width: 400, height: 320,
+            background: 'radial-gradient(ellipse at 50% 70%, #fff8ac 0%, #ffc55a99 40%, transparent 72%)' }}
+          onClick={() => {
+            if (walking || picking || suppressClick.current) return;
+            lastHelperPos = { ...START_POS };
+            onTap?.(6);
+            onCastle();
+          }}>
+          <img src="/assets/items/accessories/crown.webp" alt="" draggable={false}
+            className="w-[60%] mx-auto pointer-events-none animate-[gentle-float_2s_ease-in-out_infinite] drop-shadow-lg" />
+        </button>
+
         {/* Вывески игр */}
         {markers.map((m, i) => (
           <button
@@ -292,12 +309,14 @@ export const MapHub: React.FC<MapHubProps> = ({
               className="block w-full h-full animate-[gentle-float_3.4s_ease-in-out_infinite]"
               style={{ animationDelay: `${(i % 7) * 0.35}s` }}
             >
-              <img
+              {m.mode === 'wardrobe' ? <span className="block h-full p-[10%] bg-rose-100 rounded-full ring-[10px] ring-white shadow-xl pointer-events-none">
+                <Dress id={0} />
+              </span> : <img
                 src={`/assets/princess/markers/${m.img}.webp`}
                 alt=""
                 draggable={false}
                 className="w-full h-full object-contain rounded-full ring-[10px] ring-white shadow-[0_18px_26px_rgba(60,40,0,0.35)] pointer-events-none"
-              />
+              />}
             </span>
           </button>
         ))}

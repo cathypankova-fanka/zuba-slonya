@@ -1,3 +1,4 @@
+import { earnSticker } from '../utils/wishes';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CloudRain, Dices, RotateCw, Snowflake, Sparkles, Sun } from 'lucide-react';
 import { CHARACTERS, CharacterItem } from '../data/characters';
@@ -459,6 +460,7 @@ export const WeatherDressGame: React.FC<WeatherDressGameProps> = ({
         if (nextMatched.length >= targetCount) {
           setCelebrating(true);
           const nextLvl = recordRoundComplete('weather', mistakesInRound === 0);
+          earnSticker(hero.id,'weather');
           setLevel(nextLvl);
           window.setTimeout(() => {
             setRoundDone(true);

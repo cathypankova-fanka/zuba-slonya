@@ -107,7 +107,7 @@ export const PopcornMission: React.FC<{ character: CharacterItem; soundEnabled: 
   );
 
   return (
-    <CookScreen stepKey={step === 'pop' ? 'fire' : step} stepIdx={idx} total={STEPS.length} done={doneFx}
+    <CookScreen kitchen="italy" stepKey={step === 'pop' ? 'fire' : step} stepIdx={idx} total={STEPS.length} done={doneFx}
       recipe={step !== 'serve' ? <img src={P('popcorn_bucket')} alt="" className="w-[70%] h-[70%] object-contain" /> : undefined}
       tray={tray}>
       {(step === 'kernels' || step === 'fire' || step === 'pop') && (

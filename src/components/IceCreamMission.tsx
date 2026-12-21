@@ -1,3 +1,4 @@
+import { CafeMenu } from './Cafe';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { ICE_CREAM_BASES, ICE_CREAM_FLAVORS, ICE_CREAM_GARNISHES, IceCreamBaseId, IceCreamGarnishId } from '../data/kitchenData';
@@ -169,7 +170,7 @@ export const IceCreamMission: React.FC<{ character: CharacterItem; soundEnabled:
     if (id === recipe.syrup) { soundEngine.playGameOk(soundEnabled); setBottle(id); } else oops(`syr_${id}`);
   };
   const SQ_UP = 46; // сироп капает чуть выше пальца, чтобы палец не закрывал
-  const syrupAt = (e: React.PointerEvent): Pt | null => {
+  const syrupAt = (e: {clientX:number;clientY:number}): Pt | null => {
     const svg = centerRef.current?.querySelector('svg');
     if (!svg) return null;
     const r = svg.getBoundingClientRect();
@@ -190,6 +191,9 @@ export const IceCreamMission: React.FC<{ character: CharacterItem; soundEnabled:
     setSqueeze({ x: e.clientX, y: e.clientY });
     const q = syrupAt(e);
     if (!q) return;
+    drizzleAt(q);
+  };
+  const drizzleAt=(q:Pt)=>{
     setDrizzle((d) => {
       const st = d[d.length - 1] ?? [];
       const last = st[st.length - 1];
@@ -197,7 +201,7 @@ export const IceCreamMission: React.FC<{ character: CharacterItem; soundEnabled:
       return [...d.slice(0, -1), [...st, q]];
     });
     if (onScoop(q)) setSyrupPct((p) => {
-      const n = Math.min(1, p + 0.012);
+      const n = Math.min(1, p + 0.022);
       if (p < 1 && n >= 1) window.setTimeout(() => { syrupDrag.current = false; setSqueeze(null); next('im_ok_syrup'); }, 300);
       return n;
     });
@@ -257,7 +261,12 @@ export const IceCreamMission: React.FC<{ character: CharacterItem; soundEnabled:
     ))
     : step === 'syrup' ? (bottle ? undefined : SYRUPS.map((sy) => (
       <Plate key={sy.id} src={bottleSrc(sy.color)} label={sy.name} plateRef={fRef(`syr_${sy.id}`)}
-        onPick={() => pickBottle(sy.id)} target={centerRef} onDrop={() => pickBottle(sy.id)} wrong={wrong === `syr_${sy.id}`} />
+        onPick={() => pickBottle(sy.id)} target={centerRef}
+        onCarry={(clientX,clientY)=>{
+          if(sy.id!==recipe.syrup||doneFx)return;
+          const q=syrupAt({clientX,clientY:clientY+SQ_UP});
+          if(q&&onScoop(q))drizzleAt(q);
+        }} onDrop={() => pickBottle(sy.id)} wrong={wrong === `syr_${sy.id}`} />
     )))
     : step === 'garnish' ? <LoopScroller>{ICE_CREAM_GARNISHES.map((g) => (
       <Plate key={g.id} src={getIceCreamGarnishAssetUrl(g.id)} label={g.name} plateRef={fRef(g.id)}
@@ -267,18 +276,18 @@ export const IceCreamMission: React.FC<{ character: CharacterItem; soundEnabled:
     : undefined;
 
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'freezer' || step === 'garnish'}
+    <CookScreen kitchen="beach" stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'freezer' || step === 'garnish'}
       recipe={step !== 'pick' && step !== 'serve' ? <Cone base={recipe.base} scoops={recipe.flavors} syrup={recipe.syrupColor} garnish={recipe.garnish} size="68%" /> : undefined}
       tray={tray}>
       {step === 'pick' && (
-        <div className={`grid ${portraitPick ? 'grid-cols-2' : 'grid-cols-4 pr-[min(15vmin,140px)]'} gap-[2.5vmin]`}>
+        <CafeMenu character={character} soundEnabled={soundEnabled} className={`grid ${portraitPick ? 'grid-cols-2' : 'grid-cols-4 pr-[min(15vmin,140px)]'} gap-[2.5vmin]`}>
           {RECIPES.map((r) => (
             <button key={r.id} type="button" aria-label={`рецепт ${r.id}`} onClick={() => { if (doneFx) return; setRecipe(r); next(); }}
               className="rounded-[2.5rem] bg-white/90 shadow-xl p-[1.5vmin] active:scale-95 transition-transform flex justify-center">
               <Cone base={r.base} scoops={r.flavors} syrup={r.syrupColor} garnish={r.garnish} size={portraitPick ? 'min(26vw, 12.5vh, 230px)' : 'min(20vmin, 180px)'} />
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
 
       {step === 'freezer' && (

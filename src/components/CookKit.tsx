@@ -1,3 +1,8 @@
+import { cycleGuest } from './Cafe';
+import { passengerContext } from './PrincessDoll';
+const kitchens = {
+  beach:'/assets/cook/beach.webp',italy:'/assets/cook/italy.webp',bakery:'/assets/cook/bakery.webp'
+};
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { soundEngine } from '../utils/soundEngine';
@@ -23,18 +28,29 @@ export const CookScreen: React.FC<{
   trayLoop?: boolean;
   /** свой фон вместо кухонной столешницы (CSS background) */
   bg?: string;
+  bakery?: boolean;
+  kitchen?: keyof typeof kitchens;
   children: React.ReactNode;
-}> = ({ stepKey, stepIdx, total, recipe, tray, done, trayLoop, bg, children }) => {
+}> = ({ stepKey, stepIdx, total, recipe, tray, done, trayLoop, bg, bakery, kitchen, children }) => {
+  const passenger = React.useContext(passengerContext);
+  const [guest,setGuest] = useState(passenger);
+  const hall = kitchen && (stepKey==='pick'||stepKey==='serve');
   useEffect(() => {
     document.body.dataset.cook = '1';
     return () => { delete document.body.dataset.cook; };
   }, []);
   return (
-  <div className="fixed inset-0 z-[25] overflow-hidden select-none bg-[#F6D9B8]" style={bg ? { background: bg } : undefined}>
+  <passengerContext.Provider value={guest}>
+  <cycleGuest.Provider value={()=>setGuest(g=>g===null?0:g===3?null:g+1)}>
+  <div data-step={stepKey} className={`fixed inset-0 z-[25] overflow-hidden select-none bg-[#F6D9B8] ${kitchen?'cafe-kitchen':''}`} style={bg ? { background: bg } : undefined}>
     {/* столешница */}
-    {!bg && <img src="/assets/cook/counter_land.webp" alt="" draggable={false}
+    {kitchen && <img className={'cafe-scene '+(hall?'cafe-hall':'')} alt="" draggable={false}
+      src={hall?'/assets/cook/cafe.webp':kitchens[kitchen]}/>}
+    {bakery && <img src="/assets/cook/bakery.webp" alt="" draggable={false}
+      className="absolute left-0 w-full object-cover object-center pointer-events-none" style={{top: '-13%', height: '113%'}} />}
+    {!bg && !bakery && !kitchen && <img src="/assets/cook/counter_land.webp" alt="" draggable={false}
       className="absolute inset-0 w-full h-full object-cover pointer-events-none portrait:hidden" />}
-    {!bg && <img src="/assets/cook/counter_port.webp" alt="" draggable={false}
+    {!bg && !bakery && !kitchen && <img src="/assets/cook/counter_port.webp" alt="" draggable={false}
       className="absolute inset-0 w-full h-full object-cover pointer-events-none landscape:hidden" />}
 
     <div className="relative z-10 w-full h-full flex flex-col items-center">
@@ -74,6 +90,8 @@ export const CookScreen: React.FC<{
       </div>
     )}
   </div>
+  </cycleGuest.Provider>
+  </passengerContext.Provider>
   );
 };
 
@@ -173,6 +191,8 @@ export const Plate: React.FC<{
   src: string;
   label: string;
   onPick?: () => void;
+  brush?: (distance:number, point:{x:number;y:number})=>void;
+  onCarry?: (x: number, y: number) => void;
   target?: React.RefObject<HTMLElement | null>;
   onDrop?: (x: number, y: number) => void;
   selected?: boolean;
@@ -181,10 +201,28 @@ export const Plate: React.FC<{
   badge?: number;
   size?: string;
   plateRef?: React.Ref<HTMLButtonElement>;
-}> = ({ src, label, onPick, target, onDrop, selected, dim, wrong, badge, size = 'clamp(62px, 13.5vmin, 120px)', plateRef }) => {
+}> = ({ src, label, onPick, onCarry, brush, target, onDrop, selected, dim, wrong, badge, size = 'clamp(62px, 13.5vmin, 120px)', plateRef }) => {
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const start = useRef<{ x: number; y: number; moved: boolean; mode?: 'drag' | 'scroll'; lx: number; v: number } | null>(null);
   const loop = React.useContext(LoopCtx);
+  const previous = useRef<{x:number;y:number}|null>(null);
+  const paint = (r:DOMRect,cx:number,cy:number,drop=false)=>{
+    if(!brush) return;
+    const x=(cx-r.left)/r.width,y=(cy-r.top)/r.height;
+    if(!drop && (x<0||x>1||y<0||y>1)) {previous.current=null;return}
+    const point={x:Math.min(1,Math.max(0,x)),y:Math.min(1,Math.max(0,y))};
+    const last=previous.current;
+    const distance=last?Math.hypot(point.x-last.x,point.y-last.y):.12;
+    if(distance<.012) return;
+    previous.current=point;
+    brush(Math.min(.35,distance),point);
+  };
+  const aim = useRef<HTMLElement|null>(null);
+  const clearAim = () => {
+    aim.current?.classList.remove('cook-aim','cook-ready');
+    aim.current=null;
+  };
+  useEffect(()=>clearAim,[]);
   const wrongRef = useRef(wrong);
   wrongRef.current = wrong;
   const btnEl = useRef<HTMLButtonElement | null>(null);
@@ -203,7 +241,9 @@ export const Plate: React.FC<{
   };
 
   const down = (e: React.PointerEvent) => {
-    if (dim) return;
+    if (dim || start.current || !e.isPrimary) return;
+    previous.current=null;
+    loop?.fling(0);
     try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
     start.current = { x: e.clientX, y: e.clientY, moved: false, lx: e.clientX, v: 0 };
   };
@@ -214,9 +254,10 @@ export const Plate: React.FC<{
       s.moved = true;
       // в ленте: вбок — листаем, вверх — тянем ингредиент
       const dx = e.clientX - s.x, dy = e.clientY - s.y;
-      s.mode = loop && Math.abs(dx) > Math.abs(dy) * 0.9 ? 'scroll' : 'drag';
+      s.mode = loop && Math.abs(dx) > Math.abs(dy) * 1.8 ? 'scroll' : 'drag';
     }
     if (!s.moved) return;
+    if (s.mode === 'scroll' && e.clientY < s.y-36) s.mode='drag';
     if (s.mode === 'scroll' && loop) {
       const d = e.clientX - s.lx;
       loop.scrollBy(-d);
@@ -224,9 +265,23 @@ export const Plate: React.FC<{
       s.lx = e.clientX;
       return;
     }
+    const zone = target?.current;
+    if (zone) {
+      if(aim.current!==zone){clearAim();aim.current=zone;zone.classList.add('cook-aim')}
+      const r=zone.getBoundingClientRect();
+      zone.classList.toggle('cook-ready',withinDrop(r,e.clientX,e.clientY));
+      paint(r,e.clientX,e.clientY);
+    }
+    onCarry?.(e.clientX, e.clientY);
     if (target || onDrop) setDrag({ x: e.clientX, y: e.clientY });
   };
+  const withinDrop = (r:DOMRect,x:number,y:number) => {
+    const pad=Math.min(46,Math.max(24,r.width*.11));
+    return x>=r.left-pad && x<=r.right+pad && y>=r.top-pad && y<=r.bottom+pad;
+  };
   const up = (e: React.PointerEvent) => {
+    if(!e.isPrimary) return;
+    clearAim();
     const s = start.current;
     start.current = null;
     setDrag(null);
@@ -234,9 +289,10 @@ export const Plate: React.FC<{
     if (!s.moved) { onPick?.(); if (onPick) celebrate(); return; }
     if (s.mode === 'scroll') { loop?.fling(s.v); return; }
     const r = target?.current?.getBoundingClientRect();
-    if (r && e.clientX > r.left - 20 && e.clientX < r.right + 20 && e.clientY > r.top - 20 && e.clientY < r.bottom + 20) {
+    if (r && withinDrop(r,e.clientX,e.clientY)) {
+      paint(r,e.clientX,e.clientY,true);
       onDrop?.(e.clientX, e.clientY);
-      if (onDrop) celebrate({ x: e.clientX, y: e.clientY });
+      if (onDrop || brush) celebrate({ x: e.clientX, y: e.clientY });
     }
   };
 
@@ -247,7 +303,7 @@ export const Plate: React.FC<{
           if (loop && loop.copy !== 1) return;
           if (typeof plateRef === 'function') plateRef(el); else if (plateRef) (plateRef as React.MutableRefObject<HTMLButtonElement | null>).current = el;
         }} type="button" aria-label={label}
-        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { start.current = null; setDrag(null); }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { clearAim(); start.current = null; setDrag(null); }} onLostPointerCapture={()=>{clearAim();start.current=null;setDrag(null)}}
         data-copy-btn={loop?.copy ?? 1}
         className={`relative shrink-0 rounded-full flex items-center justify-center transition-all duration-200 ${
           dim ? 'opacity-35 scale-90' : selected ? 'scale-110 -translate-y-2' : 'active:scale-95'} ${wrong ? 'animate-[wiggle_0.4s]' : ''}`}
@@ -264,7 +320,7 @@ export const Plate: React.FC<{
       </button>
       {drag && createPortal(
         <img src={src} alt="" draggable={false} className="fixed z-[60] pointer-events-none drop-shadow-2xl"
-          style={{ left: drag.x, top: drag.y, width: `calc(${size} * 0.8)`, transform: 'translate(-50%,-60%) scale(1.15)' }} />,
+          style={{ left: drag.x, top: drag.y, width: `calc(${size} * 0.8)`, transform: brush?'translate(-50%,-100%) rotate(-22deg)':'translate(-50%,-78%) scale(1.24)' }} />,
         document.body,
       )}
     </>
@@ -610,3 +666,30 @@ export const BakeOven: React.FC<{ dish: (baked: boolean) => React.ReactNode; sou
     </div>
   );
 };
+
+// Координаты хранятся в долях тарелки, чтобы рисунок сохранился и при подаче.
+export function useMovePieces<T extends {x:number;y:number}>(
+  setPieces: React.Dispatch<React.SetStateAction<T[]>>, yMin:number,yMax:number,
+) {
+  const held=useRef<{index:number;pointer:number}|null>(null);
+  const move=(e:React.PointerEvent<HTMLDivElement>)=>{
+    const item=held.current;
+    if(!item||item.pointer!==e.pointerId) return;
+    const rect=e.currentTarget.getBoundingClientRect();
+    const x=Math.max(.15,Math.min(.85,(e.clientX-rect.left)/rect.width));
+    const y=Math.max(yMin,Math.min(yMax,(e.clientY-rect.top)/rect.height));
+    setPieces(items=>items.map((t,i)=>i===item.index?{...t,x,y}:t));
+  };
+  return {
+    onPointerDown(e:React.PointerEvent<HTMLDivElement>){
+      const piece=(e.target as Element).closest<HTMLElement>('[data-piece]');
+      if(!piece||!e.isPrimary) return;
+      held.current={index:Number(piece.dataset.piece),pointer:e.pointerId};
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove:move,
+    onPointerUp(e:React.PointerEvent<HTMLDivElement>){move(e);held.current=null},
+    onLostPointerCapture(){held.current=null},
+    onPointerCancel(){held.current=null},
+  };
+}

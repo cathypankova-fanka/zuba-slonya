@@ -1,3 +1,5 @@
+import { earnSticker, DishMode } from '../utils/wishes';
+import { passengerContext, PrincessDoll, readOutfits } from './PrincessDoll';
 import React from 'react';
 import { CharacterItem } from '../data/characters';
 import { Reaction } from '../data/reactions';
@@ -51,6 +53,9 @@ export const FeedServe: React.FC<{
   soundEnabled: boolean;
   onRestart: () => void;
 }> = ({ character, reaction, runKey, dish, soundEnabled, onRestart }) => {
+  const mode=React.useContext(DishMode);
+  const princess = React.useContext(passengerContext);
+  const [outfit] = React.useState(() => princess === null ? null : readOutfits()[princess]);
   const [fed, setFed] = React.useState(false);
   const [off, setOff] = React.useState({ x: 0, y: 0 });
   const [dragging, setDragging] = React.useState(false);
@@ -61,6 +66,7 @@ export const FeedServe: React.FC<{
   const feed = () => {
     if (fed) return;
     setFed(true);
+    if (princess===null) earnSticker(character.id,mode);
     setDragging(false);
     // блюдо «улетает» в рот
     const a = avatarRef.current?.getBoundingClientRect();
@@ -99,27 +105,32 @@ export const FeedServe: React.FC<{
 
   return (
     <div className="flex flex-col items-center gap-3 select-none">
-      <div ref={avatarRef} className={`relative rounded-full overflow-hidden shadow-2xl border-4 ${fed ? 'border-white' : 'border-[#FFB800] animate-pulse'}`}
+      <div ref={avatarRef} className={`relative rounded-full overflow-hidden shadow-2xl border-4 ${fed ? 'border-white' : 'border-[#FFB800]'}`}
         style={{ width: 'min(50vw, 30vh)', height: 'min(50vw, 30vh)', background: character.accentBg }}>
-        {fed ? (
+        {princess !== null && outfit ? (
+          <div className={fed ? 'animate-[wiggle_.6s_3]' : ''}><PrincessDoll id={princess} outfit={outfit} closeup/></div>
+        ) : fed ? (
           <ReactionHero character={character} reaction={reaction} runKey={`feed-${runKey}`} eatSrc={`/assets/eat-animations/${character.id}.webp?run=${runKey}`} />
         ) : (
           <img src={character.imageSrc} alt="" draggable={false} className="w-full h-full object-cover object-top" />
         )}
-        {!fed && <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-4xl">😮</span>}
+
       </div>
       {!fed && <div className="text-4xl animate-bounce">⬆️</div>}
       <div
+        aria-label="Угостить гостя" role="button" tabIndex={fed?-1:0}
+        onKeyDown={e=>{if(e.key===' '||e.key==='Enter')feed()}}
         ref={dishRef}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
-        onPointerCancel={up}
-        className="cursor-grab active:cursor-grabbing"
+        onPointerCancel={()=>{start.current=null;setOff({x:0,y:0});setDragging(false)}}
+        className="cursor-grab active:cursor-grabbing relative"
         style={{
           touchAction: 'none',
           transform: `translate(${off.x}px, ${off.y}px) scale(${fed ? 0.1 : dragging ? 1.12 : 1})`,
           opacity: fed ? 0 : 1,
+          pointerEvents:fed?'none':'auto',
           transition: dragging ? 'none' : 'transform 0.6s cubic-bezier(.3,.7,.4,1), opacity 0.6s',
           zIndex: 30,
         }}

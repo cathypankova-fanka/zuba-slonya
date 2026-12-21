@@ -1,3 +1,6 @@
+import { DoneButton } from './ArtKit';
+import { CafeMenu } from './Cafe';
+import { keepCake } from '../utils/partyCake';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { CakeCandleId, CakeFlavorId, CakeRosetteId, CakeToppingId, CAKE_TOPPINGS } from '../data/kitchenData';
@@ -13,7 +16,7 @@ import { BlowBadge } from './PlayKit';
 import { useBlow } from '../utils/useBlow';
 
 const svgUri = (body: string) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>${body}</svg>`);
-const EGG_SRC = svgUri(`<text x='50' y='80' font-size='76' text-anchor='middle'>🥚</text>`);
+const EGG_SRC = '/assets/items/play/egg.webp';
 const swatch = (hex: string) => svgUri(`<path d='M14 62c0-18 14-30 36-30s36 12 36 30c0 14-16 22-36 22S14 76 14 62z' fill='${hex}' stroke='rgba(0,0,0,.15)' stroke-width='3'/><path d='M50 10c10 10 22 16 22 30H28c0-14 12-20 22-30z' fill='${hex}' stroke='rgba(0,0,0,.15)' stroke-width='3'/><ellipse cx='36' cy='52' rx='8' ry='4' fill='#fff' opacity='.5'/>`);
 
 /**
@@ -123,21 +126,16 @@ const CakeSvg: React.FC<{
       <ellipse cx={200} cy={322} rx={168} ry={26} fill="#F3F4F6" stroke="#D1D5DB" strokeWidth={3} />
       {/* бисквит */}
       <g clipPath={`url(#cake-${uid})`}>
-        <rect x={BODY.x} y={BODY.y} width={BODY.w} height={BODY.h} fill={sponge} />
-        <ellipse cx={BOT.cx} cy={BOT.cy} rx={BOT.rx} ry={BOT.ry} fill={sponge} />
-        <rect x={BODY.x} y={222} width={BODY.w} height={12} fill="#fff" opacity={0.55} />
-        <rect x={BODY.x} y={BODY.y} width={BODY.w} height={BODY.h + 40} fill={`url(#sh-${uid})`} />
-        <ellipse cx={TOP.cx} cy={TOP.cy} rx={TOP.rx} ry={TOP.ry} fill={sponge} />
-        <ellipse cx={TOP.cx} cy={TOP.cy} rx={TOP.rx} ry={TOP.ry} fill="#fff" opacity={0.18} />
-        {/* крем */}
-        {blobs.map((b, i) => (
-          <circle key={i} cx={b.x} cy={b.y} r={17} fill={b.c} stroke="rgba(0,0,0,0.08)" strokeWidth={1.5} />
-        ))}
+        <image data-sponge="" href="/assets/cook/sponge.webp" x={60} y={104} width={280} height={235}
+          preserveAspectRatio="none" style={{filter:sponge==='#8A5233'?'brightness(.58) saturate(.72)':''}}/>
+        {blobs.map((b,i)=><circle key={i} cx={b.x} cy={b.y} r={20} fill={b.c}/>)}
+        <rect x={60} y={104} width={280} height={235} fill={`url(#sh-${uid})`}/>
+        <ellipse cx={TOP.cx} cy={TOP.cy} rx={TOP.rx} ry={TOP.ry} fill="#fff" opacity={0.17}/>
+        <path d="M66 144 C83 182 302 186 334 144" fill="none" stroke="#fff" strokeOpacity=".33" strokeWidth="4"/>
       </g>
-      <ellipse cx={TOP.cx} cy={TOP.cy} rx={TOP.rx} ry={TOP.ry} fill="none" stroke="rgba(0,0,0,0.14)" strokeWidth={2} />
       {/* вкусняшки */}
       {tops.map((t, i) => (
-        <image key={i} href={getCakeToppingAssetUrl(t.id as CakeToppingId)} x={t.x - 19} y={t.y - 26} width={38} height={38} />
+        <image key={i} data-piece={i} href={getCakeToppingAssetUrl(t.id as CakeToppingId)} x={t.x - 19} y={t.y - 26} width={38} height={38} />
       ))}
       {/* свечки */}
       {candles.map((c, i) => (
@@ -150,12 +148,15 @@ const CakeSvg: React.FC<{
   );
 };
 
-export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
+export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boolean; onCastle: () => void }> = ({ character, soundEnabled, onCastle }) => {
   const [stepIdx, setStepIdx] = useState(() => (import.meta.env.DEV ? Math.max(0, STEPS.findIndex((x) => x.id === new URLSearchParams(location.search).get('step'))) : 0));
   const step: StepId = STEPS[stepIdx].id;
   const [recipe, setRecipe] = useState<Recipe>(RECIPES[0]);
   const [eggs, setEggs] = useState(0);
   const [turns, setTurns] = useState(0);
+  const mixing = useRef(0);
+  const [angle,setAngle]=useState(-1);
+  const [yolks,setYolks]=useState<{x:number;y:number}[]>([]);
   const [oven, setOven] = useState<'idle' | 'baking' | 'ready'>('idle');
   const [creamId, setCreamId] = useState<CakeRosetteId>('pink');
   const [blobs, setBlobs] = useState<Blob[]>([]);
@@ -168,6 +169,17 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   const [servedKey, setServedKey] = useState(0);
   const reaction = useMemo(() => pickReaction('cake', character.id), [servedKey, character.id]);
   const svgRef = useRef<SVGSVGElement>(null);
+  const [packed, setPacked] = useState(false);
+  useEffect(() => {
+    if (tops.length !== NEED_TOP || !svgRef.current) return;
+    let active = true;
+    const timer=window.setTimeout(()=>{
+      if(!svgRef.current)return;
+      keepCake(svgRef.current).then(()=>{if(active)setPacked(true)})
+        .catch(error=>console.warn('Cake snapshot failed',error));
+    },140);
+    return () => { active = false; clearTimeout(timer); };
+  }, [tops]);
   const bowlRef = useRef<HTMLDivElement | null>(null);
   const drag = useRef<{ a: number; acc: number } | null>(null);
   const smearing = useRef(false);
@@ -199,7 +211,7 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   );
 
   const restart = () => {
-    setStepIdx(0); setEggs(0); setTurns(0); setOven('idle'); setBlobs([]); setCovered(new Set()); setTops([]); setCandles([]); setSmoke(false);
+    setPacked(false); setStepIdx(0); setEggs(0); setTurns(0); mixing.current=0;setYolks([]);setAngle(-1); setOven('idle'); setBlobs([]); setCovered(new Set()); setTops([]); setCandles([]); setSmoke(false);
   };
 
   useEffect(() => {
@@ -218,11 +230,19 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   }, [step]);
 
   // ---------- яйца ----------
-  const crack = () => {
+  const crack = (cx?:number,cy?:number) => {
     resetIdle();
     if (eggs >= 3) return;
     soundEngine.playGamePop(soundEnabled, 2 + eggs);
     const n = eggs + 1;
+    const r=bowlRef.current?.getBoundingClientRect();
+    let x=.2*Math.cos(n*2.1),y=.2*Math.sin(n*2.1);
+    if(r&&cx!=null&&cy!=null){
+      x=(cx-r.left)/r.width-.5; y=(cy-r.top)/r.height-.5;
+      const scale=.26/Math.max(.26,Math.hypot(x,y));
+      x*=scale;y*=scale;
+    }
+    setYolks(prev=>[...prev,{x,y}]);
     setEggs(n);
     if (n === 3) window.setTimeout(() => goNext('ck_ok_eggs'), 500);
   };
@@ -232,7 +252,7 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
     resetIdle();
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     const r = bowlRef.current!.getBoundingClientRect();
-    drag.current = { a: Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)), acc: 0 };
+    drag.current = { a: Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)), acc: mixing.current };
   };
   const bowlMove = (e: React.PointerEvent) => {
     if (!drag.current) return;
@@ -242,6 +262,8 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
     if (d > Math.PI) d -= 2 * Math.PI;
     if (d < -Math.PI) d += 2 * Math.PI;
     drag.current = { a, acc: drag.current.acc + Math.abs(d) };
+    mixing.current=drag.current.acc;
+    setAngle(a);
     const t = Math.min(4, Math.floor(drag.current.acc / (2 * Math.PI)));
     if (t !== turns) {
       setTurns(t);
@@ -270,17 +292,24 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   };
 
   // ---------- работа с тортом ----------
-  const toSvg = (e: React.PointerEvent) => {
+  const toSvg = (e: {clientX:number;clientY:number}) => {
     const r = svgRef.current!.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   };
 
-  const smear = (p: { x: number; y: number }) => {
+  const smear = (p: { x: number; y: number },color=creamId) => {
     if (!inCake(p.x, p.y)) return;
     setBlobs((b) => {
       const last = b[b.length - 1];
-      if (last && Math.hypot(last.x - p.x, last.y - p.y) < 7) return b;
-      return [...b.slice(-400), { x: p.x, y: p.y, c: creamHex(creamId) }];
+      if (last && last.c===creamHex(color) && Math.hypot(last.x - p.x, last.y - p.y) < 7) return b;
+      const point={x:p.x,y:p.y,c:creamHex(color)};
+      if(!last)return [point];
+      const d=Math.hypot(last.x-p.x,last.y-p.y);
+      if(d>75||last.c!==point.c)return [...b.slice(-600),point];
+      const count=Math.ceil(d/14);
+      return [...b.slice(-600),...Array.from({length:count},(_,i)=>({
+        x:last.x+(p.x-last.x)*(i+1)/count,y:last.y+(p.y-last.y)*(i+1)/count,c:point.c
+      }))];
     });
     setCovered((prev) => {
       const next = new Set(prev);
@@ -294,11 +323,16 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
     });
   };
 
+  const movingTop=useRef<number|null>(null);
   const cakeDown = (e: React.PointerEvent) => {
     if (step !== 'cream' && step !== 'top' && step !== 'candles') return;
     resetIdle();
     try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
     const p = toSvg(e);
+    if(step==='top'){
+      const piece=(e.target as Element).getAttribute('data-piece');
+      if(piece!==null){movingTop.current=Number(piece);return}
+    }
     if (step === 'cream') {
       smearing.current = true;
       smear(p);
@@ -308,7 +342,7 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
       if (!recipe.toppings.includes(selTop)) sayAlt();
       const n = [...tops, { ...c, id: selTop }];
       setTops(n);
-      if (n.length === NEED_TOP) window.setTimeout(() => goNext(), 450);
+      if (n.length === NEED_TOP) soundEngine.playStickerChime(soundEnabled);
     } else if (step === 'candles' && candles.length < NEED_CANDLES) {
       const c = clampTop(p.x, p.y);
       soundEngine.playGamePop(soundEnabled, 6 + candles.length);
@@ -318,22 +352,27 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
     }
   };
   const cakeMove = (e: React.PointerEvent) => {
+    if(step==='top' && movingTop.current!==null){
+      const index=movingTop.current;
+      const p=toSvg(e);
+      setTops(items=>items.map((t,i)=>i===index?{...t,...clampTop(p.x,p.y)}:t));
+    }
     if (step === 'cream' && smearing.current) smear(toSvg(e));
   };
-  const cakeUp = () => { smearing.current = false; };
+  const cakeUp = () => { movingTop.current=null; smearing.current = false; };
 
   // перетаскивание вкусняшки из набора на торт
   placeTopRef.current = (id, cx, cy) => {
     const el = svgRef.current;
     if (!el || step !== 'top' || tops.length >= NEED_TOP) return;
     const r = el.getBoundingClientRect();
-    if (cx < r.left || cx > r.right || cy < r.top - 20 || cy > r.bottom) return;
+    if (cx < r.left-45 || cx > r.right+45 || cy < r.top-45 || cy > r.bottom+45) return;
     const c = clampTop(((cx - r.left) / r.width) * W, ((cy - r.top) / r.height) * H);
     soundEngine.playGamePop(soundEnabled, 5 + tops.length);
     if (!recipe.toppings.includes(id)) sayAlt();
     const n = [...tops, { ...c, id }];
     setTops(n);
-    if (n.length === NEED_TOP) window.setTimeout(() => goNext(), 450);
+    if (n.length === NEED_TOP) soundEngine.playStickerChime(soundEnabled);
   };
   const dropCandle = (cx: number, cy: number) => {
     const el = svgRef.current;
@@ -407,7 +446,7 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   const candleBtns = useRef<(HTMLButtonElement | null)[]>([]);
   const hintFromRef = useRef<HTMLButtonElement | null>(null);
   const tapTargetRef = useRef<Element | null>(null);
-  const showGesture = useStepHint(step, 2600, 7000, step !== 'serve' && step !== 'pick' && !doneFx && !blowing && step !== 'bake');
+  const showGesture = useStepHint(step, 2600, 7000, step !== 'serve' && step !== 'pick' && !(step==='top'&&tops.length>=NEED_TOP) && !doneFx && !blowing && step !== 'bake');
   const topShelf = useMemo(() => [...CAKE_TOPPINGS].sort(() => Math.random() - 0.5), [recipe]);
   const nextTopId = recipe.toppings[tops.length % recipe.toppings.length];
 
@@ -431,12 +470,18 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   const tray =
     step === 'eggs' ? [0, 1, 2].map((i) => (
       <Plate key={i} src={EGG_SRC} label="Яичко" plateRef={(el) => { plateEls.current[`egg${i}`] = el; }}
-        onPick={() => i >= eggs && crack()} target={bowlRef} onDrop={() => i >= eggs && crack()} dim={i < eggs} />
+        onPick={() => i >= eggs && crack()} target={bowlRef} onDrop={(x,y) => i >= eggs && crack(x,y)} dim={i < eggs} />
     ))
     : step === 'cream' ? CREAMS.map((c) => (
       <Plate key={c.id} src={swatch(c.hex)} label={c.name} selected={creamId === c.id}
+        target={cakeRef} onCarry={(clientX,clientY)=>{
+          if(!svgRef.current||doneFx) return;
+          const p=toSvg({clientX,clientY});
+          if(inCake(p.x,p.y)){setCreamId(c.id);smear(p,c.id)}
+        }} onDrop={(clientX,clientY)=>{setCreamId(c.id);smear(toSvg({clientX,clientY}),c.id)}}
         onPick={() => { setCreamId(c.id); if (c.id !== recipe.cream) sayAlt(); }} />
     ))
+    : step === 'top' && tops.length >= NEED_TOP ? <div className="flex justify-center"><DoneButton show onClick={()=>goNext()}/></div>
     : step === 'top' ? <LoopScroller>{topShelf.map((t) => (
       <Plate key={t.id} src={getCakeToppingAssetUrl(t.id)} label={t.name} plateRef={(el) => { plateEls.current[t.id] = el; }}
         selected={selTop === t.id} onPick={() => { resetIdle(); setSelTop(t.id); }}
@@ -447,11 +492,18 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
     : undefined;
 
   return (
-    <CookScreen stepKey={step} stepIdx={stepIdx} total={STEPS.length} done={doneFx} trayLoop={step === 'top'}
+    <CookScreen kitchen="bakery" stepKey={step} stepIdx={stepIdx} total={STEPS.length} done={doneFx} trayLoop={step === 'top'}
       recipe={step !== 'pick' && step !== 'serve' ? <img src={getCakeBaseAssetUrl(recipe.cake)} alt="" className="w-[86%] h-[86%] object-contain" /> : undefined}
       tray={tray}>
+      {packed && (
+        <button type="button" aria-label="Отнести торт в замок" onClick={onCastle}
+          className="fixed left-3 top-[24%] z-30 rounded-full border-4 border-white bg-amber-100 shadow-lg active:scale-90"
+          style={{width: 'clamp(54px, 14vmin, 104px)'}}>
+          <img src="/assets/items/accessories/castle.webp" alt="" draggable={false} className="w-full aspect-square object-contain" />
+        </button>
+      )}
       {step === 'pick' && (
-        <div className="flex gap-[3vmin] flex-wrap justify-center">
+        <CafeMenu character={character} soundEnabled={soundEnabled} className="flex gap-[3vmin] flex-wrap justify-center">
           {RECIPES.map((r) => (
             <button key={r.id} type="button" aria-label={r.title}
               onClick={() => { setRecipe(r); setCreamId(r.cream); soundEngine.playGameOk(soundEnabled); window.setTimeout(() => goNext(), 250); }}
@@ -459,31 +511,35 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
               <img src={getCakeBaseAssetUrl(r.cake)} alt="" draggable={false} style={{ width: 'min(26vmin, 230px)', height: 'min(26vmin, 230px)' }} className="object-contain" />
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
 
-      {step === 'eggs' && (
-        <div ref={bowlRef} className="rounded-b-[50%] bg-gradient-to-b from-[#E2E8F0] to-[#94A3B8] shadow-2xl relative overflow-hidden flex items-end justify-center border-t-[10px] border-[#F1F5F9]"
-          style={{ width: 'min(64vmin, 560px)', height: 'min(40vmin, 350px)' }}>
-          <div className="w-full bg-[#FDE68A] transition-all duration-500 relative" style={{ height: `${eggs * 26}%` }}>
-            {[...Array(eggs)].map((_, k) => <span key={k} className="absolute w-[14%] aspect-square rounded-full bg-[#F59E0B] animate-pop-in" style={{ left: `${24 + k * 20}%`, top: '18%' }} />)}
-          </div>
-        </div>
-      )}
-
-      {step === 'mix' && (
-        <div ref={bowlRef} onPointerDown={bowlDown} onPointerMove={bowlMove} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}
-          style={{ touchAction: 'none' }} className="relative cursor-pointer flex flex-col items-center">
-          <div className="rounded-full bg-gradient-to-b from-[#E2E8F0] to-[#94A3B8] shadow-2xl flex items-center justify-center" style={{ width: 'min(62vmin, 540px)', height: 'min(62vmin, 540px)' }}>
-            <div className="w-[82%] h-[82%] rounded-full shadow-inner flex items-center justify-center" style={{ background: `repeating-conic-gradient(from ${turns * 40}deg, ${recipe.sponge} 0 20deg, #FFF3C4 20deg 40deg)`, transform: `rotate(${turns * 90}deg)`, transition: 'transform .4s' }}>
-              <span style={{ fontSize: 'min(16vmin, 140px)' }}>🥄</span>
+      {(step==='eggs'||step==='mix')&&<div className="flex flex-col items-center">
+        <div ref={bowlRef} className="relative touch-none drop-shadow-xl"
+          style={{width:'min(81vw,62vh,550px)',aspectRatio:'1'}}
+          onPointerDown={step==='mix'?bowlDown:undefined}
+          onPointerMove={bowlMove} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}>
+          <img alt="" draggable={false} src="/assets/cook/bowl.webp" className="w-full pointer-events-none"/>
+          <div className="absolute inset-[12%] rounded-full overflow-hidden pointer-events-none">
+            <div className="absolute inset-0 rounded-full" style={{
+              opacity:eggs*.16+turns*.12,
+              background:'radial-gradient(circle at 34% 27%,#fffac8,#fbc759 72%,#cc822c)',
+              boxShadow:'inset 0 1vmin 2vmin #ad740588',transition:'opacity .4s'}}/>
+            <div className="absolute inset-0" style={{transform:step==='mix'?`rotate(${angle}rad)`:'none',opacity:Math.max(0,1-turns*.32)}}>
+              {yolks.map(({x,y},i)=><span key={i} className="absolute w-[41%] h-[36%] rounded-full animate-pop-in"
+                style={{left:(30+x*120)+'%',top:(32+y*120)+'%',background:'linear-gradient(150deg,#fffefa92,#ffeb9570)',boxShadow:'inset 0 2px 3px #fff9,0 4px 5px #b17e3044'}}>
+                <span className="absolute inset-[18%] rounded-full" style={{background:'radial-gradient(ellipse at 29% 27%,white,#ffe674 9%,#ffb900 34%,#f5820d 80%)',boxShadow:'0 .35vmin 1vmin #92431055'}}/>
+              </span>)}
             </div>
+            {step==='mix'&&<svg viewBox="0 0 100 100" className="absolute inset-0" style={{transform:`rotate(${angle}rad)`,opacity:Math.min(.75,turns*.25)}}>
+              {[0,120,240].map(a=><path key={a} transform={`rotate(${a} 50 50)`} d="M50 50Q64 25 86 41Q80 13 47 7Q94 11 94 56Q70 29 50 50" fill="#fff2b6"/>)}
+            </svg>}
           </div>
-          <div className="flex justify-center gap-2 mt-3">
-            {[0, 1, 2, 3].map((i) => <span key={i} className={`w-5 h-5 rounded-full border-[3px] border-white ${i < turns ? 'bg-[#10C97A]' : 'bg-white/70'}`} />)}
-          </div>
+          {step==='mix'&&<img src="/assets/items/play/whisk.webp" draggable={false} alt="" className="absolute w-[38%] pointer-events-none drop-shadow-lg"
+            style={{left:(36+23*Math.cos(angle))+'%',top:(22+23*Math.sin(angle))+'%',transform:'rotate(24deg)'}}/>}
         </div>
-      )}
+        {step==='mix'&&<div className="flex gap-2 mt-3">{[0,1,2,3].map(i=><span key={i} className={`w-5 h-5 rounded-full border-[3px] border-white ${i<turns?'bg-[#10C97A]':'bg-white/70'}`}/>)}</div>}
+      </div>}
 
       {step === 'bake' && (
         <BakeOven soundEnabled={soundEnabled} tray="#94A3B8"

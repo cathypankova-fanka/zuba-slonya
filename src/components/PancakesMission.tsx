@@ -1,9 +1,10 @@
+import { DoneButton } from './ArtKit';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { pickReaction } from '../data/reactions';
 import { soundEngine } from '../utils/soundEngine';
 import { FeedServe } from './MissionKit';
-import { CookScreen, GestureHint, HintKind, Plate, useStepHint } from './CookKit';
+import { useMovePieces, CookScreen, GestureHint, HintKind, Plate, useStepHint } from './CookKit';
 import { P, say, Stove, useHold, useRub, useSteps } from './PlayKit';
 
 /** Блинчики: яйцо+мука+молоко → венчик → 3 блинчика (налить, подождать, перевернуть) → сироп → ягодки → угостить. */
@@ -39,7 +40,7 @@ const Stack: React.FC<{ n: number; syrup: number; tops: Placed[]; w: string }> =
       </svg>
     )}
     {tops.map((t, i) => (
-      <img key={i} src={TOPS.find((x) => x.id === t.id)!.src} alt="" className="absolute w-[24%] pointer-events-none animate-pop-in"
+      <img key={i} draggable={false} data-piece={i} src={TOPS.find((x) => x.id === t.id)!.src} alt="" className="absolute w-[24%] pointer-events-none animate-pop-in"
         style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, transform: 'translate(-50%,-50%)' }} />
     ))}
   </div>
@@ -78,6 +79,14 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
     if (n.length === INGR.length) window.setTimeout(() => next(), 500);
   };
   const cur = step === 'mix' ? INGR.find((i) => !bowl.includes(i.id))?.id : undefined;
+  const dropIngredient=(id:string)=>{
+    if(doneFx || bowl.includes(id)) return;
+    if(id==='egg') setEggTaps(2);
+    if(id==='milk') setMilkAmt(1);
+    if(id==='flour') setFlourAmt(1);
+    pourStop.current();
+    addIngr(id);
+  };
   const tapEgg = () => {
     if (cur !== 'egg' || doneFx) return;
     const n = eggTaps + 1; setEggTaps(n);
@@ -108,7 +117,7 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
   pourStop.current = pourIn.stop;
 
   // ----- жарим: налить (держать) → подождать → перевернуть (смахнуть вверх) -----
-  const pourHold = useHold(step === 'cook' && phase === 'pour' && !doneFx, (dt) => {
+  const pourBatter = (dt:number) => {
     setSize((s) => {
       const n = Math.min(1, s + dt / 1.4);
       if (s < 1 && n >= 1) {
@@ -119,7 +128,8 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
       }
       return n;
     });
-  });
+  };
+  const pourHold = useHold(step === 'cook' && phase === 'pour' && !doneFx,pourBatter);
   const flipDown = (e: React.PointerEvent) => { if (phase === 'flip') flipStart.current = e.clientY; };
   const flipMove = (e: React.PointerEvent) => {
     if (phase !== 'flip' || flipStart.current == null) return;
@@ -138,26 +148,28 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
     }
   };
 
-  const syrupRub = useRub(step === 'syrup' && !doneFx, (d) => {
+  const spreadSyrup = (d:number) => {
     if (d <= 0) return;
     setSyrup((s) => {
       const n = Math.min(1, s + d * 0.35);
       if (s < 1 && n >= 1) window.setTimeout(() => next(), 300);
       return n;
     });
-  });
+  };
+  const syrupRub = useRub(step === 'syrup' && !doneFx,spreadSyrup);
+  const movePieces=useMovePieces(setTops,.08,.33);
   const addTop = (id: string, cx?: number, cy?: number) => {
-    if (doneFx || tops.length >= 4) return;
+    if (doneFx || tops.length >= 12) return;
     const r = centerRef.current?.getBoundingClientRect();
     let x = 0.3 + Math.random() * 0.4, y = 0.12 + Math.random() * 0.1;
     if (r && cx != null && cy != null) { x = Math.min(0.85, Math.max(0.15, (cx - r.left) / r.width)); y = Math.min(0.3, Math.max(0.08, (cy - r.top) / r.height)); }
     soundEngine.playGamePop(soundEnabled, 5 + tops.length);
     const n = [...tops, { id, x, y }]; setTops(n);
-    if (n.length >= 3) window.setTimeout(() => next(), 700);
+    if (n.length === 3) soundEngine.playStickerChime(soundEnabled);
   };
 
   // ---------- подсказки ----------
-  const showGesture = useStepHint(`${step}-${phase}-${made}`, 2400, 7000, step !== 'serve' && !doneFx && !pourHold.holding && phase !== 'wait' && phase !== 'fly');
+  const showGesture = useStepHint(`${step}-${phase}-${made}`, 2400, 7000, step !== 'serve' && tops.length<3 && !doneFx && !pourHold.holding && phase !== 'wait' && phase !== 'fly');
   const nextIngr = INGR.find((i) => !bowl.includes(i.id));
   let hintKind: HintKind = 'drag';
   let hintTarget: React.RefObject<Element | null> = centerRef;
@@ -166,12 +178,18 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
   if (step === 'mix' && nextIngr) { hintKind = nextIngr.id === 'egg' ? 'tap' : 'hold'; hintTarget = actorRef; }
   else if (step === 'whisk') hintKind = 'circle';
   else if (step === 'cook') { hintTarget = panRef; hintKind = phase === 'flip' ? 'swipe' : 'hold'; }
-  else if (step === 'syrup') hintKind = 'rub';
+  else if (step === 'syrup') {hintKind = 'rub';hintTarget=syrupRub.ref}
   else if (step === 'top') { hintItem = TOPS[0].src; hintFrom.current = plateEls.current.strawberry ?? null; }
 
   const pRef = (k: string) => (el: HTMLButtonElement | null) => { plateEls.current[k] = el; };
   const tray =
-    step === 'top' ? TOPS.map((t) => <Plate key={t.id} src={t.src} label={t.name} plateRef={pRef(t.id)} onPick={() => addTop(t.id)} target={centerRef} onDrop={(x, y) => addTop(t.id, x, y)} />)
+    step === 'mix' ? INGR.map(i=><Plate key={i.id} label={i.name} src={i.src} selected={cur===i.id} dim={bowl.includes(i.id)}
+      target={centerRef} onPick={()=>dropIngredient(i.id)} onDrop={()=>dropIngredient(i.id)}/>)
+    : step === 'cook' ? <Plate src={P('batter')} label="Налить тесто" dim={phase!=='pour'} target={panRef}
+        onPick={()=>pourBatter(1.5)} onDrop={()=>pourBatter(1.5)}/>
+    : step === 'syrup' ? <Plate label="Полить сиропом" src="/assets/items/icecream/syrups/caramel.webp" target={syrupRub.ref}
+        brush={spreadSyrup} onPick={()=>spreadSyrup(.65)}/>
+    : step === 'top' ? TOPS.map((t) => <Plate key={t.id} src={t.src} label={t.name} plateRef={pRef(t.id)} onPick={() => addTop(t.id)} target={centerRef} onDrop={(x, y) => addTop(t.id, x, y)} />)
     : undefined;
 
   const portrait = window.innerHeight > window.innerWidth * 1.2;
@@ -193,7 +211,7 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
   );
 
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx}
+    <CookScreen kitchen="bakery" stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx}
       recipe={step !== 'serve' ? <div className="w-[78%]"><Stack n={3} syrup={1} tops={[{ id: 'strawberry', x: 0.4, y: 0.15 }, { id: 'blueberry', x: 0.62, y: 0.2 }]} w="100%" /></div> : undefined}
       tray={tray}>
       {(step === 'mix' || step === 'whisk') && (
@@ -233,20 +251,6 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
           )}
           {step === 'whisk' && <img src={P('whisk')} alt="" className="absolute w-[30%] pointer-events-none" style={{ left: `${38 + Math.cos(whisk * 30) * 14}%`, top: `${-30 + Math.sin(whisk * 30) * 6}%`, transform: 'rotate(-20deg)' }} />}
         </div>
-        {step === 'mix' && (
-          <div className="flex gap-[3vmin]" aria-hidden>
-            {INGR.map((i) => {
-              const done = bowl.includes(i.id);
-              return (
-                <span key={i.id} className={`relative rounded-full bg-white/95 shadow-lg border-4 flex items-center justify-center ${done ? 'border-[#10C97A]' : i.id === cur ? 'border-[#FFB800] animate-pulse' : 'border-white opacity-60'}`}
-                  style={{ width: 'min(17vmin, 96px)', height: 'min(17vmin, 96px)' }}>
-                  <img src={i.src} alt="" className="w-[72%] h-[72%] object-contain" />
-                  {done && <span className="absolute -right-1 -top-1 w-[40%] h-[40%] rounded-full bg-[#10C97A] text-white font-black flex items-center justify-center text-[min(5vmin,26px)]">✓</span>}
-                </span>
-              );
-            })}
-          </div>
-        )}
         </div>
       )}
 
@@ -268,9 +272,9 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
       )}
 
       {(step === 'syrup' || step === 'top') && (
-        <div ref={centerRef} {...(step === 'syrup' ? syrupRub : {})} className="relative cursor-pointer" style={step === 'syrup' ? syrupRub.style : undefined}>
+        <div ref={centerRef} {...(step === 'syrup' ? syrupRub : movePieces)} className="relative cursor-pointer editable-dish touch-none" style={step === 'syrup' ? syrupRub.style : undefined}>
           <Stack n={NEED} syrup={syrup} tops={tops} w="min(46vmin, 400px)" />
-          {step === 'syrup' && <img src="/assets/items/icecream/syrups/caramel.webp" alt="" className="absolute -right-[16%] -top-[14%] w-[16%] pointer-events-none animate-bounce" />}
+          {step === 'top' && <DoneButton className="absolute left-full top-1/2" show={tops.length>=3} onClick={()=>next()}/>}
         </div>
       )}
 

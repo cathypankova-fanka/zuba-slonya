@@ -1,3 +1,6 @@
+import { wishes,hasSticker } from '../utils/wishes';
+import type { AllGameMode } from '../data/kitchenData';
+import { GameIcon } from './TownHub';
 import React, { useEffect, useRef, useState } from 'react';
 import { CHARACTERS, CharacterItem } from '../data/characters';
 import { emotionUrl, hasEmotion } from '../data/emotionAssets';
@@ -15,7 +18,7 @@ type State = 'idle' | 'ringing' | 'talking' | 'calling';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', ''];
 const KEY_COLORS = ['#FF5C8A', '#FF9F43', '#FFD93D', '#6BCB77', '#4D96FF', '#9B5DE5', '#FF5C8A', '#FF9F43', '#FFD93D', '', '#6BCB77', ''];
 
-export const PhoneGame: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
+export const PhoneGame: React.FC<{ character: CharacterItem; soundEnabled: boolean;invite:(hero:CharacterItem,mode:AllGameMode)=>void }> = ({ character, soundEnabled,invite }) => {
   const [state, setState] = useState<State>('idle');
   const [caller, setCaller] = useState<CharacterItem>(() => randomHero(CHARACTERS, character.id));
   const [typed, setTyped] = useState('');
@@ -37,7 +40,7 @@ export const PhoneGame: React.FC<{ character: CharacterItem; soundEnabled: boole
     }, 160);
   };
   const incoming = () => {
-    setCaller(randomHero(CHARACTERS, character.id));
+    setCaller(firstRing.current ? character : randomHero(CHARACTERS,character.id));
     setTyped('');
     setState('ringing');
     ring();
@@ -50,6 +53,7 @@ export const PhoneGame: React.FC<{ character: CharacterItem; soundEnabled: boole
   }, []);
 
   const answer = () => {
+    if(callTimer.current)window.clearTimeout(callTimer.current);
     if (state === 'ringing') {
       stopRing();
       soundEngine.playGameOk(soundEnabled);
@@ -91,11 +95,12 @@ export const PhoneGame: React.FC<{ character: CharacterItem; soundEnabled: boole
 
   const hint = useStepHint(state, 3500, 7000, state === 'ringing' || state === 'talking');
   const imgSrc = hasEmotion(caller.id, 'joy') ? emotionUrl(caller.id, 'joy') : caller.imageSrc;
+  const wish=wishes(caller.id).find(id=>!hasSticker(caller.id,id))??wishes(caller.id)[0];
   const W = 'min(50vmin, 400px)';
 
   return (
     <CookScreen stepKey="phone" stepIdx={0} total={0} bg="radial-gradient(circle at 50% 30%, #FFFDF5 0%, #FDE7C8 60%, #F9C98F 100%)">
-      <div className={`relative rounded-[3.2rem] p-[2.4vmin] shadow-2xl ${state === 'ringing' ? 'animate-[wiggle_0.25s_infinite]' : ''}`}
+      <div className={`relative rounded-[3.2rem] p-[2.4vmin] shadow-2xl ${state === 'ringing' ? 'animate-[wiggle_0.25s_2]' : ''}`}
         style={{ width: W, background: 'linear-gradient(160deg, #F472B6, #A855F7)', boxShadow: '0 20px 40px rgba(120,40,140,.35), inset 0 4px 0 rgba(255,255,255,.4)' }}>
         {/* динамик */}
         <div className="mx-auto mb-[1.6vmin] h-[1.2vmin] w-[28%] rounded-full bg-[#581C87]/60" />
@@ -111,15 +116,16 @@ export const PhoneGame: React.FC<{ character: CharacterItem; soundEnabled: boole
                   style={{ filter: 'brightness(.18) saturate(0) blur(4px)', transform: 'scale(1.1)' }} />
                 <span className="absolute inset-0 flex items-center justify-center font-black text-white/85 animate-pulse" style={{ fontSize: `calc(${W} * 0.2)` }}>?</span>
               </div>
-              <div className="mt-[1vmin]" style={{ fontSize: 'min(7vmin, 56px)' }}>{state === 'ringing' ? '🔔' : '📞'}</div>
+              <div className="mt-[1vmin] animate-[wiggle_.3s_infinite]" style={{ fontSize: 'min(7vmin, 56px)' }}>{state === 'ringing' ? '🔔' : '📞'}</div>
             </div>
           )}
           {state === 'talking' && (
-            <div className="flex flex-col items-center animate-pop-in">
+            <div className="flex items-center gap-[2vmin] animate-pop-in">
               <div className="rounded-full overflow-hidden border-[5px] border-white shadow-xl" style={{ width: `calc(${W} * 0.4)`, height: `calc(${W} * 0.4)`, background: caller.accentBg }}>
                 <img src={imgSrc} alt="" draggable={false} className="w-full h-full object-cover object-top" style={{ animation: 'bob 1.2s ease-in-out infinite' }} />
               </div>
-              <div className="mt-[1vmin]" style={{ fontSize: 'min(6vmin, 48px)' }}>👋</div>
+              <button aria-label={'Играть вместе — '+caller.name} className="town-game" style={{width:`calc(${W} * .33)`}}
+                onClick={()=>invite(caller,wish)}><GameIcon mode={wish}/></button>
             </div>
           )}
           {state === 'ringing' && [0, 1, 2].map((k) => (
@@ -136,7 +142,7 @@ export const PhoneGame: React.FC<{ character: CharacterItem; soundEnabled: boole
         </div>
         <div className="flex justify-between mt-[2vmin] px-[4%]">
           <button ref={greenRef} type="button" aria-label="Зелёная трубка" onClick={answer}
-            className={`rounded-full bg-[#22C55E] flex items-center justify-center active:scale-90 transition-transform ${state === 'ringing' ? 'animate-bounce' : ''}`}
+            className={`rounded-full bg-[#22C55E] flex items-center justify-center active:scale-90 transition-transform ${state === 'ringing' ? 'ring-4 ring-yellow-200' : ''}`}
             style={{ width: `calc(${W} * 0.22)`, height: `calc(${W} * 0.22)`, boxShadow: '0 6px 0 #15803D' }}>
             <svg viewBox="0 0 24 24" className="w-[55%] h-[55%]" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z" /></svg>
           </button>

@@ -130,7 +130,7 @@ const Sheet: React.FC<{ w: string; children: React.ReactNode; sheetRef?: React.R
 
 export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
   const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
-  const [roll, setRoll] = useState(0);
+  const [roll, setRoll] = useState(step==='roll'?0:1);
   const [pin, setPin] = useState<{ x: number; y: number } | null>(null);
   const [shape, setShape] = useState('star');
   const [cookies, setCookies] = useState<Cookie[]>([]);
@@ -151,7 +151,7 @@ export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: 
 
   const restart = () => {
     setRoll(0); setCookies([]); setStrays([]); setFlying([]); advanced.current = ''; doneCookies.current = new Set();
-    cutRef.current = 0; setScrap(false);
+    cutRef.current = 0; occupied.current.clear(); setScrap(false);
     restartSteps();
   };
   useEffect(() => { if (step === 'serve') setServedKey((k) => k + 1); }, [step]);
@@ -179,11 +179,18 @@ export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: 
   // Когда вырезаны все — лишнее тесто снимается, печеньки остаются на доске.
   const cutRef = useRef(0);
   const [scrap, setScrap] = useState(false);
-  const cutAt = (x: number, y: number, shp = shape) => {
-    if (step !== 'cut' || doneFx || cutRef.current >= NEED) return;
-    const dx = (x - 0.5) / 0.44, dy = (y - 0.5) / 0.4;
-    if (dx * dx + dy * dy > 1) return;
-    if (cookies.some((c) => Math.hypot((c.x - x) * 1.6, c.y - y) < 0.26)) return;
+  const occupied=useRef(new Set<number>());
+  // Reserve room for all six cutters, even if a child drops them in the same spot.
+  const cutAt = (cx:number,cy:number,shp=shape)=>{
+    if(step!=='cut'||doneFx||cutRef.current>=NEED)return;
+    const free=Array.from({length:6},(_,i)=>({x:.24+(i%3)*.26,y:i<3?.32:.68,i}))
+      .filter(p=>!occupied.current.has(p.i));
+    const distance=(p:typeof free[number])=>Math.hypot((cx-p.x)*1.6,cy-p.y);
+    const slot=free.sort((a,b)=>distance(a)-distance(b))[0];
+    if(!slot)return;
+    occupied.current.add(slot.i);
+    const x=slot.x+Math.max(-.025,Math.min(.025,cx-slot.x));
+    const y=slot.y+Math.max(-.025,Math.min(.025,cy-slot.y));
     const k = ++cutRef.current;
     setPress({ x, y, id: Date.now(), shape: shp });
     window.setTimeout(() => {
@@ -226,7 +233,7 @@ export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: 
 
   // ---------- 4) глазурь мазками ----------
   const hex = ICINGS.find((i) => i.id === icing)!.hex;
-  const smear = (x: number, y: number) => {
+  const smear = (x: number, y: number, color=hex) => {
     const i = hitCookie(x, y, 1.2);
     if (i < 0) return;
     setCookies((cs) => {
@@ -234,7 +241,7 @@ export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: 
       const p = local(c, x, y);
       const last = c.dabs[c.dabs.length - 1];
       if (last && Math.hypot(last.x - p.x, last.y - p.y) < 0.05) return cs;
-      const dabs = [...c.dabs, { x: p.x, y: p.y, c: hex }];
+      const dabs = [...c.dabs, { x: p.x, y: p.y, c: color }];
       const n = cs.map((k, j) => (j === i ? { ...k, dabs } : k));
       if (!doneCookies.current.has(i) && coverage(dabs) >= COVER) {
         doneCookies.current.add(i);
@@ -266,11 +273,11 @@ export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: 
 
   // ---------- 5) посыпка солонкой ----------
   const kind = SPRINKLES.find((s) => s.id === sprKind)!;
-  const shake = (x: number, y: number, amount: number) => {
+  const shake = (x: number, y: number, amount: number, kindOverride=kind) => {
     const count = Math.min(6, Math.max(1, Math.round(amount * 60)));
     const born = Array.from({ length: count }, () => {
       const tx = x + (Math.random() - 0.5) * 0.1, ty = y + 0.02 + Math.random() * 0.08;
-      return { id: ++flyId.current, x0: x + (Math.random() - 0.5) * 0.02, y0: y - 0.02, x: tx, y: ty, c: kind.colors[Math.floor(Math.random() * kind.colors.length)], k: kind.id, r: Math.random() * 360 };
+      return { id: ++flyId.current, x0: x + (Math.random() - 0.5) * 0.02, y0: y - 0.02, x: tx, y: ty, c: kindOverride.colors[Math.floor(Math.random() * kindOverride.colors.length)], k: kindOverride.id, r: Math.random() * 360 };
     });
     setFlying((f) => [...f.slice(-60), ...born]);
     window.setTimeout(() => {
@@ -322,8 +329,10 @@ export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: 
 
   const tray =
     step === 'cut' ? SHAPES.map((s) => <Plate key={s.id} src={s.cutter} label={s.name} selected={shape === s.id} onPick={() => setShape(s.id)} target={centerRef} onDrop={dropCutter(s.id)} />)
-    : step === 'icing' ? ICINGS.map((i) => <Plate key={i.id} src={swatch(i.hex)} label={i.name} selected={icing === i.id} onPick={() => setIcing(i.id)} />)
-    : step === 'sprinkle' ? SPRINKLES.map((s) => <Plate key={s.id} src={sprSwatch(s.id, s.colors)} label={s.name} selected={sprKind === s.id} onPick={() => setSprKind(s.id)} />)
+    : step === 'icing' ? ICINGS.map((i) => <Plate key={i.id} src={swatch(i.hex)} label={i.name} selected={icing === i.id} onPick={() => setIcing(i.id)}
+        target={sheetRef} brush={(_,p)=>{if(!doneFx){setIcing(i.id);smear(p.x,p.y,i.hex)}}} />)
+    : step === 'sprinkle' ? SPRINKLES.map((s) => <Plate key={s.id} src={sprSwatch(s.id, s.colors)} label={s.name} selected={sprKind === s.id} onPick={() => setSprKind(s.id)}
+        target={sheetRef} brush={(d,p)=>{if(!doneFx){setSprKind(s.id);shake(p.x,p.y-.065,d,s)}}} />)
     : undefined;
 
   const need = step === 'icing' || step === 'sprinkle'
@@ -340,8 +349,7 @@ export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: 
   const SHEET_W = 'min(82vmin, 720px)';
 
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx}
-      bg="radial-gradient(ellipse at 50% 0%, #FFF7ED 0%, #FDE7CF 45%, transparent 70%), repeating-linear-gradient(90deg, #F8D7B4 0 40px, #F3CBA2 40px 80px)"
+    <CookScreen kitchen="bakery" stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx}
       recipe={step !== 'serve' ? <img src={P('cookie_bear')} alt="" className="w-[70%] h-[70%] object-contain" /> : undefined}
       tray={tray}>
       <div className="flex flex-col items-center gap-[2vmin]">

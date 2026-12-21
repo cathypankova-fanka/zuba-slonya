@@ -16,6 +16,7 @@ export interface MapMarker {
 }
 
 export const MAP_MARKERS: MapMarker[] = [
+  { mode: 'wardrobe', img: 'wardrobe', aria: 'Гардероб принцесс', x: 5030, y: 1800 },
   // Дорожка у замка — кухня
   { mode: 'pizza', img: 'pizza', aria: 'Пицца', x: 3900, y: 1950 },
   { mode: 'icecream', img: 'icecream', aria: 'Мороженое', x: 7800, y: 900 },
@@ -58,7 +59,7 @@ export const MAP_MARKERS: MapMarker[] = [
   { mode: 'phone', img: 'phone', aria: 'Телефон', x: 4650, y: 2250 },
   { mode: 'numbers', img: 'numbers', aria: 'Цифры', x: 8250, y: 2450 },
   { mode: 'letters', img: 'letters', aria: 'Буквы', x: 8500, y: 3250 },
-  { mode: 'music', img: 'music', aria: 'Музыка', x: 4650, y: 1500 },
+  { mode: 'music', img: 'music', aria: 'Музыка', x: 4200, y: 1500 },
   { mode: 'house', img: 'house', aria: 'Домик', x: 2150, y: 2700 },
   { mode: 'birthday', img: 'birthday', aria: 'День рождения', x: 4650, y: 700 },
   { mode: 'pasta', img: 'pasta', aria: 'Паста', x: 5150, y: 2450 },

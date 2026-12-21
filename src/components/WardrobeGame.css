@@ -1,0 +1,139 @@
+.dress-up {
+  position: fixed; inset: 0; z-index: 26; overflow: hidden; touch-action: none; user-select: none;
+  background: #ffe2cd url('/assets/princess/bg/salon.webp') center / 100% 100% no-repeat;
+}
+.dress-up button { cursor: pointer; touch-action: none; }
+.dress-up button:active { scale: .94; }
+.dress-up img, .dress-up svg { pointer-events: none; -webkit-user-drag: none; }
+.models, .closet-tabs { display: flex; justify-content: center; gap: 1.6vmin; }
+.models { position: absolute; left: 30%; top: 3%; translate: -50% 0; }
+.models button, .closet-tabs button {
+  width: min(11vmin,120px); aspect-ratio: 1; background: linear-gradient(#fffbee,#ffddbd);
+  border: .45vmin solid white; border-radius: 50%; box-shadow: 0 .55vmin #df8c66,0 1vmin 1.3vmin #6f2a4d50;
+  padding: .5vmin; transition: transform .18s;
+}
+.models [aria-pressed=true], .closet-tabs [aria-pressed=true] {
+  background: linear-gradient(#fffcb8,#ffcd41); border-color: #fffdd9;
+  box-shadow: 0 0 0 .5vmin #ffbc27,0 .9vmin #e6822a; transform: scale(1.09);
+}
+.fitting { position: absolute; left: 30%; bottom: 4%; height: min(79%,64vw); aspect-ratio: 2/3; translate: -50% 0; }
+.fitting::before { content:''; position:absolute; inset: 88% -8% -1%; border-radius:50%; background:radial-gradient(ellipse,#fff1f6,#ffadc7 67%,#fff5b8 69%);
+  box-shadow:0 .8vmin #e39556,0 1.7vmin 1.3vmin #853b333b; }
+.fitting span { position: absolute; inset:0; transform-origin: 50% 94%; animation: doll-spin .55s ease-out; }
+.fitting span > svg,.princess-parade button > svg { filter: drop-shadow(0 .6vmin .55vmin #77354f3b); }
+.closet { position:absolute; width:min(43%,67vh); right:6%; top:13%; height:66%; }
+.closet-tabs { margin-bottom: 2vmin; }
+.closet-tabs button { padding:1vmin; }
+.closet img { width:100%; height:100%; object-fit:contain; }
+.closet-shelves {
+  display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(0,1fr));
+  height:calc(100% - 13vmin); padding:1.2vmin; column-gap:.6vmin; row-gap:2.6vmin;
+  background:linear-gradient(#ffdaa7,#fff5d8 46%,#ffc587 49%,#fff0c4 49.5%,#d4895b 51%,#ffdbb0 52%,#fff6df);
+  border:1.1vmin solid #ffefbf; border-radius:3vmin; box-shadow:0 0 0 .6vmin #cf7c45,inset 0 .8vmin 1.6vmin #aa592152,0 1.6vmin 2vmin #9c454659;
+}
+.closet-shelves button { position:relative; padding:.45vmin; border-radius: 2vmin; min-height:0; animation: doll-in .32s ease-out; }
+.closet-shelves [aria-pressed=true] { background:#fffdec; box-shadow:0 0 0 .5vmin #24c7bd,inset 0 0 1.1vmin #44e8e264; }
+.closet-ghost { position:fixed; translate:-50% -55%; width:24vmin; height:24vmin; pointer-events:none; filter: drop-shadow(0 1.3vmin .8vmin #51224270); }
+.closet-ghost img { width:100%; height:100%; object-fit:contain; }
+.start-parade, .parade-back { position:absolute; bottom:2%; right:22%; width: min(14vmin,125px); filter:drop-shadow(0 .7vmin .55vmin #672f4444); }
+.dress-up.parade { background-image: url('/assets/princess/bg/throne.webp'); }
+.princess-parade { position:absolute; inset:17% 1% 10%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:end; }
+.princess-parade button { height:100%; min-height:0; animation: doll-dance 1.45s ease-in-out infinite; transform-origin: 50% 94%; }
+.parade-back { right:3%; }
+@keyframes doll-dance { 25% {transform:translateY(-4%) rotate(-5deg)} 75%{transform:rotate(5deg)} }
+@keyframes doll-spin { 0% { transform:rotateY(-80deg) scale(.86) } 60%{transform:rotateY(15deg) rotate(4deg) scale(1.03)} }
+@keyframes doll-in { from {transform: translateY(8%) scale(.75);opacity:.2} }
+@media (orientation:portrait) {
+  .dress-up { background-size: auto 100%; }
+  .models { left:53%; top:2%; }
+  .models button { width:min(14vw,9vh); }
+  .fitting { left:50%; bottom:43%; height:44%; }
+  .closet { top:59%; left:6%; width:88%; height:39%; }
+  .closet-tabs button { width:min(13vw,7.5vh); }
+  .closet-shelves { height:calc(100% - min(13vw,7.5vh) - 2vmin); }
+  .start-parade { right:4%; bottom:44%; width:16vmin; }
+  .princess-parade { inset: 7% 3% 8%; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); }
+}
+.closet-salon, .closet-ride {
+  position:absolute; width:clamp(46px,11vmin,104px); border-radius:50%; overflow:hidden;
+  bottom:3.5%; border:.5vmin solid ivory; box-shadow:0 .55vmin #ce7951,0 1vmin 1.25vmin #6a234844;
+}
+.closet-salon { right:36%; }
+.closet-ride { right:8%; }
+.princess-salon { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:4vmin; }
+.beauty-mirror { width:min(48vw,79vh); aspect-ratio:340/306; overflow:hidden; border-radius:44%; background:radial-gradient(ellipse,#fff5c3,#fff3ef 59%,#f9c4dc); box-shadow:0 0 0 1vmin #fff1bd,0 0 0 1.7vmin #e3a34b,0 2vmin 3vmin #65244655; touch-action:none; }
+.beauty-case { width:min(40vw,70vh); border-radius:3vmin; background:linear-gradient(#fffde7,#ffdda7); padding:2vmin 1vmin; box-shadow:0 .8vmin #e9a057,0 1.6vmin 2vmin #75204445; }
+.beauty-case > div { display:flex; justify-content:center; gap:1.6%; margin:4% 0; }
+.beauty-case button {width:12%;aspect-ratio:1;border-radius:50%;background:white; border:.38vmin solid white; box-shadow:0 .5vmin .5vmin #6f264144; }
+.beauty-case [aria-pressed=true] {outline:.55vmin solid #ff9a19;scale:1.06}
+.beauty-case button:disabled {opacity:.4}
+@media (orientation:portrait) {
+ .closet-ride {left:4%;bottom:44%}
+ .closet-salon {right:4%;bottom:54%}
+ .princess-salon {flex-direction:column;gap:5vh}
+ .beauty-mirror {width:min(88vw,48vh)}
+ .beauty-case {width:min(94vw,55vh)}
+}
+.parade-tune {position:absolute;top:3%;left:50%;translate:-50%;width:clamp(48px,10vmin,96px);aspect-ratio:1;border-radius:50%;border:.55vmin solid white;color:white;font-size:clamp(25px,6vmin,56px);font-weight:bold;box-shadow:0 .6vmin #7a4c73;z-index:2;transition:background .12s}
+
+.closet-shelves button{cursor:grab}
+.closet-shelves [data-lifted=true]{opacity:.35}
+.closet-shelves button>svg,.closet-shelves button>img{filter:drop-shadow(0 .55vmin .3vmin #7d381d42)}
+.closet-ghost{z-index:5;translate:-50% -69%;rotate:-7deg}
+.fitting[data-preview=true] span>svg{filter:drop-shadow(0 0 .45vmin white) drop-shadow(0 0 1.6vmin #fff89b)}
+.fitting[data-preview=true]:before{box-shadow:0 0 0 .7vmin #fff,0 0 2vmin 1vmin #ffef57}
+.fitting[data-preview=true]::after{content:'✦';position:absolute;right:4%;top:46%;font-size:7vmin;color:white;text-shadow:0 0 1vmin #ffab13;animation:try-shine .68s infinite alternate}
+.fitting[data-kind=jewel]::after{top:8%}
+.fitting[data-kind=shoes]::after{top:81%}
+@keyframes try-shine{to{scale:.68;rotate:18deg}}
+.closet-undo{position:absolute;left:4%;bottom:6%;width:clamp(44px,9vmin,84px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:linear-gradient(white,#ffdb8d);border:.6vmin solid white;box-shadow:0 .6vmin #d87e47,0 1vmin 1vmin #50222538;color:#b55838}
+.closet-undo svg{width:65%;height:65%;stroke-width:3}
+.beauty-mirror{position:relative;flex-shrink:0;box-shadow:0 0 0 .8vmin #fffbe1,0 0 0 1.45vmin #fac350,0 0 0 2vmin #e39050,0 2.6vmin 3.2vmin #8b354b66}
+.beauty-mirror>svg{position:absolute;inset:0}
+.beauty-case{width:min(42vw,64vh);padding:2vmin;border:.6vmin solid #fff9dd;border-radius:6vmin;background:linear-gradient(160deg,#fff1fc,#ffd1dc 59%,#ffa6c2);box-shadow:0 1vmin #dd648c,0 1.7vmin 2.4vmin #89184957}
+.beauty-case>div{margin:0;gap:2%;align-items:center}
+.beauty-case .makeup-paints{padding:3% 0}
+.makeup-paints button{background:radial-gradient(ellipse at 32% 20%,#fff9,transparent 37%),linear-gradient(155deg,transparent 50%,#58244333);box-shadow:inset 0 .45vmin .6vmin #64224c44,0 .4vmin .3vmin #9c2a5566}
+.beauty-case .makeup-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:1vmin;padding:3%;background:#fff5e0;box-shadow:inset 0 .45vmin 1vmin #ab5a4655;border-radius:3vmin;margin:2% 0 4%}
+.beauty-case .makeup-tools button{width:100%;border-radius:26%;display:grid;place-items:center;background:linear-gradient(white,#ffedcc);padding:6%;cursor:grab}
+.beauty-case .makeup-tools button[aria-pressed=true]{background:linear-gradient(#fffcd7,#ffda8b)}
+.beauty-case .makeup-tools svg{filter:drop-shadow(0 .4vmin .18vmin #89385444)}
+.beauty-case .makeup-actions button{margin:0 2%;width:18%}
+.makeup-actions button[aria-pressed]{display:grid;place-items:center;background:linear-gradient(white,#ffc3e2);border:.5vmin solid white;color:#bc5285;box-shadow:0 .4vmin #df7b9d}
+.makeup-actions button[aria-pressed=true]{background:#5ad8c4;color:white}
+.makeup-actions svg{width:70%;height:70%}
+.makeup-tip{position:fixed;pointer-events:none;width:clamp(45px,11vmin,92px);translate:-28% -14%;filter:drop-shadow(0 4px 4px #91275a66);rotate:-72deg}
+.makeup-guide{position:absolute;width:15%;aspect-ratio:1;translate:-50% -50%;border:2px dashed white;border-radius:50%;box-shadow:0 0 .6vmin #ff82c6;pointer-events:none;animation:makeup-hint 2s .75s infinite both}
+@keyframes makeup-hint{0%,95%,100%{opacity:0;scale:.85}40%{opacity:.9;scale:1.07}}
+@media(orientation:portrait){
+  .closet-undo{bottom:54%}
+  .beauty-mirror{width:min(90vw,49vh)}
+  .beauty-case{width:min(92vw,44vh);padding:1.5vmin}
+  .princess-salon{gap:3vh;justify-content:center;padding-top:5vh}
+}
+@media(orientation:portrait) and (min-aspect-ratio: 4/5){
+  .beauty-case{width:65vw}
+  .beauty-case .makeup-tools{grid-template-columns:repeat(8,1fr);padding:2%}
+  .beauty-case .makeup-actions button{width:13%}
+  .beauty-case .makeup-paints{padding:1% 0}
+  .beauty-mirror{width:48vh}
+}
+body:has(.dress-up) .helper-corner{display:none}
+.models.salon-models{z-index:2;top:max(1.5%,env(safe-area-inset-top));left:27%}
+.salon-models button{width:clamp(38px,9vmin,85px)}
+.beauty-case .makeup-actions button:not([aria-pressed]){background:transparent;box-shadow:none;border:0}
+.beauty-case .makeup-tools button{min-width:0;min-height:0}
+.beauty-case .makeup-tools button svg{width:100%;height:100%}
+@media(orientation:portrait){
+  .models.salon-models{left:52%}
+  .salon-models button{width:min(12vw,8vh)}
+  .princess-salon{padding-top:10vh}
+  .beauty-mirror{width:min(88vw,44vh)}
+  .beauty-case{width:min(92vw,43vh)}
+}
+@media(orientation:portrait) and (min-aspect-ratio:4/5){
+  .beauty-case{width:65vw}
+}
+@media(orientation:landscape){
+  .beauty-mirror{margin-top:7vh}
+}

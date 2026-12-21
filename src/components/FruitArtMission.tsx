@@ -1,3 +1,5 @@
+import { Brush, Hand, Images, Undo2, X } from 'lucide-react';
+import { CafeMenu } from './Cafe';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { pickReaction } from '../data/reactions';
@@ -45,6 +47,7 @@ const ring = (p: PieceId, n: number, cx: number, cy: number, rad: number, s = 1,
     return { p, x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad, r: outward ? (a * 180) / Math.PI + 90 : 0, s };
   });
 const PICS: Pic[] = [
+  { id: 'free', name: 'Своя картинка', slots: [] },
   { id: 'cat', name: 'Котик', slots: [
     { p: 'apple_wedge', x: 0.27, y: 0.2, r: -35 }, { p: 'apple_wedge', x: 0.73, y: 0.2, r: 35, s: 1 },
     { p: 'kiwi_round', x: 0.36, y: 0.42 }, { p: 'kiwi_round', x: 0.64, y: 0.42 },
@@ -155,9 +158,18 @@ const fruitsFor = (pic: Pic) => {
 
 interface Placed { p: PieceId; x: number; y: number; r: number; s: number; slot?: number }
 
+const albumKey='anna.fruit.gallery.v1';
+function readGallery():Placed[][]{
+  try{
+    const saved=JSON.parse(localStorage.getItem(albumKey)??'[]');
+    return saved.filter((page:Placed[])=>Array.isArray(page)&&page.length>0&&page.length<=80&&
+      page.every(q=>q&&Object.hasOwn(PIECES,q.p)&&[q.x,q.y,q.r,q.s].every(Number.isFinite))).slice(0,6);
+  }catch{return []}
+}
+
 /** тарелка с кусочками (ghost — бледный образец) */
 const FruitPlate: React.FC<{ size: string; placed: Placed[]; ghost?: Slot[]; boxRef?: React.Ref<HTMLDivElement>; onGrab?: (i: number, e: React.PointerEvent) => void; dragging?: number | null }> = ({ size, placed, ghost, boxRef, onGrab, dragging }) => (
-  <div ref={boxRef} className="relative shrink-0 rounded-full" style={{ width: size, height: size, background: 'radial-gradient(circle at 50% 45%, #FFFFFF 0 60%, #F1F5F9 66%, #FFFFFF 72%, #E2E8F0 100%)', boxShadow: '0 14px 26px rgba(0,0,0,.22)' }}>
+  <div ref={boxRef} className="relative shrink-0 rounded-full" style={{ width: size, height: size, background: 'radial-gradient(circle at 50% 45%, #FFFEF8 0 52%, #F5E7D1 55%, #FFFDF7 59%, #FFF 62%, #81DBD4 63%, #35AAA7 65%, #FFFBEF 66%, #D7B997 71%)', boxShadow: '0 .5vmin #dfc5a5,0 1vmin 1.5vmin #703a184a' }}>
     {ghost?.map((g, i) => (
       <img key={`g${i}`} src={PIECES[g.p].src} alt="" draggable={false} className="absolute pointer-events-none"
         style={{ left: `${g.x * 100}%`, top: `${g.y * 100}%`, width: `${PIECES[g.p].w * (g.s ?? 1) * 100}%`, transform: `translate(-50%,-50%) rotate(${g.r ?? 0}deg)`, opacity: 0.22, filter: 'grayscale(.4)' }} />
@@ -174,8 +186,9 @@ const FruitPlate: React.FC<{ size: string; placed: Placed[]; ghost?: Slot[]; box
 const picPlaced = (pic: Pic): Placed[] => pic.slots.map((s) => ({ p: s.p, x: s.x, y: s.y, r: s.r ?? 0, s: s.s ?? 1 }));
 
 export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
-  const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
+  const { idx, step, doneFx, next, setIdx, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
   const [pic, setPic] = useState<Pic>(PICS[0]);
+  const free = pic.id === 'free';
   const need = useMemo(() => fruitsFor(pic), [pic]);
   const [dirt, setDirt] = useState<Record<string, number>>({});
   const [peelIdx, setPeelIdx] = useState(0);
@@ -184,6 +197,18 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
   const [cutIdx, setCutIdx] = useState(0);
   const [chops, setChops] = useState(0);
   const [placed, setPlaced] = useState<Placed[]>([]);
+  const [gallery,setGallery]=useState(readGallery);
+  const [albumOpen,setAlbumOpen]=useState(false);
+  const [brush,setBrush]=useState<PieceId|null>(null);
+  const history=useRef<Placed[][]>([]);
+  const remember=()=>{history.current=[...history.current.slice(-39),placed]};
+  const line=useRef<{id:number;last:Placed|null;count:number;initial:number}|null>(null);
+  const [portrait,setPortrait]=useState(()=>matchMedia('(orientation: portrait)').matches);
+  useEffect(()=>{
+    const resize=()=>setPortrait(matchMedia('(orientation: portrait)').matches);
+    window.addEventListener('resize',resize);
+    return ()=>window.removeEventListener('resize',resize);
+  },[]);
   const [bubbles, setBubbles] = useState<{ id: number; x: number; y: number }[]>([]);
   const [servedKey, setServedKey] = useState(0);
   const reaction = useMemo(() => pickReaction('cake', character.id), [servedKey, character.id]);
@@ -205,7 +230,7 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
   // пропускаем шаги, если чистить/резать нечего
   useEffect(() => { if (step === 'peel' && toPeel.length === 0 && !doneFx) next(); }, [step, toPeel.length, doneFx, next]);
 
-  const restart = () => { setDirt({}); setPeelIdx(0); setStrokes(0); setStrips([]); setCutIdx(0); setChops(0); setPlaced([]); restartSteps(); };
+  const restart = () => { setBrush(null);history.current=[];setDirt({}); setPeelIdx(0); setStrokes(0); setStrips([]); setCutIdx(0); setChops(0); setPlaced([]); restartSteps(); };
 
   // ---------- мыть ----------
   const washMove = (e: React.PointerEvent) => {
@@ -280,9 +305,9 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
 
   // ---------- выкладывать ----------
   const filled = new Set(placed.map((q) => q.slot).filter((s) => s !== undefined));
-  const left = (p: PieceId) => pic.slots.filter((s) => s.p === p).length + 4 - placed.filter((q) => q.p === p).length; // +4 запасных — можно и своё
+  const left = (p: PieceId) => free ? 80 - placed.length : pic.slots.filter((s) => s.p === p).length + 4 - placed.filter((q) => q.p === p).length; // +4 запасных — можно и своё
   const put = (p: PieceId, at?: { x: number; y: number }) => {
-    if (doneFx || left(p) <= 0) return;
+    if (doneFx || moving!==null || line.current || left(p) <= 0) return;
     let best = -1, bd = at ? 0.16 : Infinity;
     pic.slots.forEach((s, i) => {
       if (s.p !== p || filled.has(i)) return;
@@ -294,6 +319,7 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
       ? { p, x: slot.x, y: slot.y, r: slot.r ?? 0, s: slot.s ?? 1, slot: best }
       : { p, x: at?.x ?? 0.3 + Math.random() * 0.4, y: at?.y ?? 0.3 + Math.random() * 0.4, r: Math.random() * 360, s: 1 };
     soundEngine.playGamePop(soundEnabled, 4 + (placed.length % 5));
+    remember();
     setPlaced((pl) => [...pl, q]);
   };
   const dropAt = (p: PieceId) => (cx: number, cy: number) => {
@@ -305,10 +331,13 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
   };
   // уже положенный кусочек можно двигать по тарелке; утащил за край — вернулся на полочку
   const [moving, setMoving] = useState<number | null>(null);
+  const grabStart = useRef({ x: 0, y: 0 });
   const grab = (i: number, e: React.PointerEvent) => {
-    if (step !== 'arrange' || doneFx) return;
+    if (step !== 'arrange' || doneFx || brush || !e.isPrimary) return;
+    remember();
     e.preventDefault();
     try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    grabStart.current = { x: e.clientX, y: e.clientY };
     setMoving(i);
     setPlaced((pl) => pl.map((q, k) => (k === i ? { ...q, slot: undefined } : q)));
   };
@@ -316,14 +345,49 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
     const r = plateRef.current!.getBoundingClientRect();
     return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
   };
+  // Sample by distance, so a fast swipe and a slow one leave the same trail.
+  const draw=(e:React.PointerEvent)=>{
+    const stroke=line.current;
+    if(!brush||!stroke||stroke.id!==e.pointerId||doneFx)return;
+    const {x,y}=plateXY(e);
+    if(Math.hypot(x-.5,y-.5)>.411){stroke.last=null;return}
+    const gap=Math.min(.115,PIECES[brush].w*.84);
+    const start=stroke.last;
+    const distance=start?Math.hypot(x-start.x,y-start.y):0;
+    const count=Math.min(80-stroke.count,start?Math.floor(distance/gap):1);
+    if(count<=0)return;
+    const dots=Array.from({length:count},(_,i)=>({
+      p:brush, r:start?Math.atan2(y-start.y,x-start.x)*180/Math.PI:0,
+      s:gap/PIECES[brush].w,
+      x:start?start.x+(x-start.x)*(i+1)*gap/distance:x,
+      y:start?start.y+(y-start.y)*(i+1)*gap/distance:y
+    }));
+    if(stroke.count===stroke.initial)remember();
+    stroke.last=dots[dots.length-1];
+    stroke.count+=dots.length;
+    setPlaced(old=>old.concat(dots));
+    soundEngine.playGamePop(soundEnabled,3+stroke.count%6);
+  };
+
+  const beginLine=(e:React.PointerEvent)=>{
+    if(!brush||!e.isPrimary||doneFx)return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    line.current={id:e.pointerId,last:null,count:placed.length,initial:placed.length};
+    draw(e);
+  };
   const moveGrab = (e: React.PointerEvent) => {
-    if (moving == null) return;
+    if (moving == null || !e.isPrimary) return;
     const { x, y } = plateXY(e);
     setPlaced((pl) => pl.map((q, k) => (k === moving ? { ...q, x, y } : q)));
   };
   const dropGrab = (e: React.PointerEvent) => {
-    if (moving == null) return;
+    if (moving == null || !e.isPrimary) return;
     const i = moving; setMoving(null);
+    if (free && Math.hypot(e.clientX - grabStart.current.x, e.clientY - grabStart.current.y) < 8) {
+      setPlaced(pl => pl.map((q, k) => k === i ? { ...q, r: q.r + 45 } : q));
+      soundEngine.playGameFlip(soundEnabled);
+      return;
+    }
     const { x, y } = plateXY(e);
     if (Math.hypot(x - 0.5, y - 0.5) > 0.55) { // за край — убираем обратно
       soundEngine.playGamePop(soundEnabled, 1);
@@ -340,11 +404,22 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
       return pl.map((z, k) => (k === i ? (sl ? { ...z, x: sl.x, y: sl.y, r: sl.r ?? 0, s: sl.s ?? 1, slot: best } : { ...z, x, y }) : z));
     });
   };
-  const allFilled = filled.size >= pic.slots.length;
-  const finish = () => { if (doneFx || filled.size < Math.ceil(pic.slots.length * 0.6)) return; next('fa_ok'); };
+  const canServe = free ? placed.length > 0 : filled.size >= Math.ceil(pic.slots.length * 0.6);
+  const allFilled = free ? placed.length > 0 : filled.size >= pic.slots.length;
+  const finish = () => {
+    if (doneFx || !canServe || moving!==null || line.current) return;
+    const image=placed.map(({p,x,y,r,s})=>({p,x,y,r,s}));
+    const saved=[image,...gallery.filter(page=>JSON.stringify(page)!==JSON.stringify(image))].slice(0,6);
+    setGallery(saved);
+    try{localStorage.setItem(albumKey,JSON.stringify(saved))}catch{/* keep session gallery */}
+    if (free) {
+      soundEngine.playGameOk(soundEnabled);
+      setIdx(STEPS.indexOf('serve'));
+    } else next('fa_ok');
+  };
 
   // ---------- подсказки ----------
-  const pieceTypes = useMemo(() => Array.from(new Set(pic.slots.map((s) => s.p))), [pic]);
+  const pieceTypes = useMemo(() => free ? Object.keys(PIECES) as PieceId[] : Array.from(new Set(pic.slots.map((s) => s.p))), [pic, free]);
   const nextSlot = pic.slots.findIndex((_, i) => !filled.has(i));
   const showGesture = useStepHint(`${step}-${peelIdx}-${cutIdx}`, 2600, 7000, step !== 'pick' && step !== 'serve' && !doneFx);
   let hintKind: HintKind = 'rub';
@@ -355,17 +430,24 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
   if (step === 'peel') { hintKind = 'swipe'; hintTarget = fruitRef; }
   else if (step === 'cut') { hintKind = 'tap'; hintTarget = fruitRef; }
   else if (step === 'arrange') {
-    if (allFilled) { hintKind = 'tap'; hintTarget = doneRef; }
+    if (brush && !placed.length) {hintKind='circle';hintTarget=plateRef;}
+    else if (free && !placed.length) {
+      hintKind = 'drag'; hintTarget = plateRef; hintItem = PIECES.kiwi_round.src; fromRef.current = plateEls.current.kiwi_round ?? null;
+    } else if (allFilled) { hintKind = 'tap'; hintTarget = doneRef; }
     else if (nextSlot >= 0) { hintKind = 'drag'; hintTarget = plateRef; hintItem = PIECES[pic.slots[nextSlot].p].src; fromRef.current = plateEls.current[pic.slots[nextSlot].p] ?? null; }
   }
 
-  const portrait = window.innerHeight > window.innerWidth * 1.2;
-  const PLATE = portrait ? 'min(88vw, 50vh, 560px)' : 'min(62vmin, 560px)';
+
+  const PLATE = portrait ? 'min(88vw, 47vh, 560px)' : 'min(57vmin, 560px)';
   const BIG = portrait ? 'min(62vw, 34vh, 380px)' : 'min(44vmin, 380px)';
 
   const tray = step === 'arrange' ? <LoopScroller>{pieceTypes.map((p) => (
     <Plate key={p} src={PIECES[p].src} label={PIECES[p].name} plateRef={(el) => { plateEls.current[p] = el; }}
-      target={plateRef} onDrop={dropAt(p)} badge={Math.max(0, left(p))} dim={left(p) <= 0} />
+      target={plateRef} selected={brush===p} onPick={() => {
+        if(line.current)return;
+        if(brush){setBrush(p);soundEngine.playGamePop(soundEnabled,5)}
+        else put(p);
+      }} onDrop={(x,y)=>{if(line.current)return;if(brush)setBrush(p);dropAt(p)(x,y)}} badge={free ? undefined : Math.max(0, left(p))} dim={left(p) <= 0} />
   ))}</LoopScroller> : step === 'cut' || step === 'peel' ? <div className="h-[min(14vmin,110px)]" aria-hidden /> : undefined;
 
   const cur = step === 'peel' ? toPeel[peelIdx] : step === 'cut' ? toCut[cutIdx] : undefined;
@@ -376,19 +458,42 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
   );
 
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'arrange'}
-      recipe={step !== 'pick' && step !== 'serve' ? <div className="w-[86%]"><FruitPlate size="100%" placed={picPlaced(pic)} /></div> : undefined}
+    <CookScreen kitchen="beach" stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'arrange'}
+      recipe={!free && step !== 'pick' && step !== 'serve' ? <div className="w-[86%]"><FruitPlate size="100%" placed={picPlaced(pic)} /></div> : undefined}
       tray={tray}>
       {step === 'pick' && (
-        <div className={`grid ${portrait ? 'grid-cols-3' : 'grid-cols-5 pr-[min(15vmin,140px)]'} gap-[2vmin] px-3 max-h-full overflow-y-auto py-2`}>
+        <CafeMenu character={character} soundEnabled={soundEnabled} className={`grid ${portrait ? 'grid-cols-3' : 'grid-cols-5 pr-[min(15vmin,140px)]'} gap-[2vmin] px-3 max-h-full overflow-y-auto py-2`}>
           {PICS.map((p) => (
-            <button key={p.id} type="button" aria-label={p.name} onClick={() => { if (doneFx) return; setPic(p); next(); }}
-              className="rounded-[1.6rem] bg-white/70 shadow-xl p-[1.2vmin] active:scale-95 transition-transform flex justify-center">
+            <button key={p.id} type="button" aria-label={p.name} onClick={() => { if (doneFx) return; setPic(p);
+                if (p.id === 'free') { setIdx(STEPS.indexOf('arrange')); soundEngine.playStickerChime(soundEnabled); }
+                else next(); }}
+              className="relative rounded-full p-[1.2vmin] active:scale-95 transition-transform flex justify-center">
+              {p.id === 'free' && <img src="/assets/items/accessories/magic_wand.webp" alt="" className="absolute w-[67%] self-center z-10 animate-[gentle-float_2s_ease-in-out_infinite]" />}
               <FruitPlate size={portrait ? 'min(26vw, 14vh)' : 'min(17vmin, 160px)'} placed={picPlaced(p)} />
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
+
+      {step==='pick'&&<>
+        <button aria-label="Рисовать фруктами" className="fruit-shortcut cafe-control absolute bottom-[26%] left-[3%] portrait:bottom-[21%]"
+          onClick={()=>{
+            setPic(PICS[0]);setBrush('blueberry');setIdx(STEPS.indexOf('arrange'));
+            soundEngine.playStickerChime(soundEnabled);
+          }}><Brush/></button>
+      </>}
+      {step==='pick'&&gallery.length>0&&<>
+        <button aria-label="Мои фруктовые картинки" className="fruit-shortcut cafe-control absolute bottom-[26%] right-[3%] portrait:bottom-[21%]" onClick={()=>setAlbumOpen(true)}><Images/></button>
+        {albumOpen&&<div className="absolute inset-0 z-30 bg-purple-950/60 backdrop-blur-md grid place-items-center" onClick={()=>setAlbumOpen(false)}>
+          <button aria-label="Закрыть альбом" className="cafe-control absolute top-[3%] right-[4%]"><X/></button>
+          <div className="flex flex-wrap justify-center max-w-[91vw] portrait:max-w-[85vw] gap-[3vmin]">
+            {gallery.map((image,i)=><button key={i} aria-label={'Дорисовать '+(i+1)} onClick={()=>{
+              setPic(PICS[0]);setPlaced(image);setBrush(null);history.current=[];
+              setAlbumOpen(false);setIdx(STEPS.indexOf('arrange'));soundEngine.playStickerChime(soundEnabled);
+            }}><FruitPlate size={portrait?'min(38vw,23vh)':'min(26vw,32vh)'} placed={image}/></button>)}
+          </div>
+        </div>}
+      </>}
 
       {step === 'wash' && (
         <div className="flex flex-col items-center gap-[3vmin]">
@@ -464,11 +569,28 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
       )}
 
       {step === 'arrange' && (
-        <div className="flex flex-col items-center gap-[3vmin]">
-          <div onPointerMove={moveGrab} onPointerUp={dropGrab} onPointerCancel={dropGrab}>
+        <div className="flex items-center gap-[3vmin] portrait:flex-col">
+          <div data-fruit-canvas className="touch-none relative" onPointerDown={beginLine}
+            onPointerMove={brush?draw:moveGrab}
+            onPointerUp={e=>{if(!e.isPrimary)return;if(brush){if(line.current?.id===e.pointerId)line.current=null}else dropGrab(e)}}
+            onPointerCancel={e=>{if(!e.isPrimary)return;line.current=null;if(moving!==null){setPlaced(history.current.pop()??placed);setMoving(null)}}}>
             <FruitPlate size={PLATE} placed={placed} ghost={pic.slots.filter((_, i) => !filled.has(i))} boxRef={plateRef} onGrab={grab} dragging={moving} />
           </div>
-          <DoneButton ref={doneRef} show={filled.size >= Math.ceil(pic.slots.length * 0.6)} onClick={finish} />
+          <div className="flex items-center gap-[3vmin] landscape:flex-col landscape:min-h-[28vmin] portrait:min-w-[28vmin] justify-center">
+            {free&&<button type="button" className="cafe-control relative" aria-label="Фруктовая кисть" aria-pressed={!!brush}
+              style={brush?{background:'linear-gradient(#9affed,#33d5ce)',color:'#126782'}:undefined}
+              onClick={()=>{
+                if(moving!==null||line.current)return;
+                setBrush(brush?null:'blueberry');soundEngine.playStickerChime(soundEnabled);
+              }}>
+              {brush?<Hand/>:<Brush/>}
+              <img alt="" className="absolute -bottom-[10%] -right-[13%] w-[52%] pointer-events-none" src={PIECES[brush??'blueberry'].src}/>
+            </button>}
+            {history.current.length>0&&<button type="button" aria-label="Отменить действие" className="cafe-control" onClick={()=>{
+              if(moving===null&&!line.current&&!doneFx){setPlaced(history.current.pop()??placed);soundEngine.playGameFlip(soundEnabled)}
+            }}><Undo2/></button>}
+            <DoneButton ref={doneRef} show={canServe} onClick={finish} />
+          </div>
         </div>
       )}
 
@@ -477,7 +599,7 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
           dish={<FruitPlate size="min(34vmin, 260px)" placed={placed} />} />
       )}
 
-      <GestureHint show={showGesture} kind={hintKind} target={hintTarget} from={hintKind === 'drag' ? fromRef : undefined} itemSrc={hintKind === 'drag' ? hintItem : undefined} />
+      <GestureHint show={showGesture&&(!brush||!placed.length)} kind={hintKind} target={hintTarget} from={hintKind === 'drag' ? fromRef : undefined} itemSrc={hintKind === 'drag' ? hintItem : undefined} />
     </CookScreen>
   );
 };

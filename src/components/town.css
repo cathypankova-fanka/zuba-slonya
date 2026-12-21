@@ -1,0 +1,57 @@
+.town{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#95df57 url('/assets/town/park.webp') center/100% 100% no-repeat;user-select:none;touch-action:none}
+.town img,.town-stamp img{height:100%;width:100%;object-fit:cover;object-position:center top;pointer-events:none}
+.town button,.town-back{cursor:pointer;transition:scale .16s}
+.town button:active,.town-back:active{scale:.91}
+.town-building{display:block;width:100%;height:100%;background:url('/assets/town/shops.webp') no-repeat;background-size:300% 200%;pointer-events:none;filter:drop-shadow(0 .75vmin .5vmin #4a440e52)}
+.town-streets{position:absolute;inset:9% 9% 20%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);place-items:end center;gap:4vh 1vw}
+.town-streets button{height:min(33vh,25vw);aspect-ratio:1;position:relative;animation:town-arrive .38s both}
+.town-streets button:before{content:'';position:absolute;left:-4%;bottom:-3%;width:108%;height:17%;border-radius:50%;background:#43752166;filter:blur(.6vmin)}
+.town-streets button:hover .town-building {translate:0 -1vmin}
+.town-round,.town-buddy,.town-portrait,.town-game,.town-like{background:linear-gradient(white,#ffebbf);border:.6vmin solid white;box-shadow:0 .7vmin #d8884e,0 1vmin 1.6vmin #5b39264d;border-radius:50%;display:grid;place-items:center;aspect-ratio:1}
+.town-round{width:clamp(48px,10vmin,92px);color:#0083ae;font-size:6vmin}
+.town-round svg{width:66%;height:66%;stroke-width:3}
+.town-map,.town-back,.town-buddy{position:absolute;left:max(2vmin,env(safe-area-inset-left));top:max(2vmin,env(safe-area-inset-top));z-index:39}
+.town-buddy,.town-portrait{width:clamp(60px,13vmin,118px)}
+.town-buddy{left:auto;right:max(3vmin,env(safe-area-inset-right))}
+.town-buddy img,.town-portrait img{border-radius:50%;position:absolute}
+.town-buddy svg,.town-portrait svg{position:absolute;width:50%;height:50%;bottom:-6%;right:-10%;filter:drop-shadow(0 3px 1px #8f4e3e55)}
+.town-buddy .town-crown,.town-portrait .town-crown{left:-15%;top:-12%;rotate:-27deg;color:#ff8c18}
+.town-pins,.town-wishes,.town-stamp{display:flex;align-items:center;justify-content:center;gap:2vmin;position:absolute;bottom:max(2.4%,env(safe-area-inset-bottom));left:50%;translate:-50% 0;padding:1.2vmin 2vmin;border-radius:10vmin;background:linear-gradient(#fff9e0,#ffd697);border:.6vmin solid white;box-shadow:0 .8vmin #cc763c,0 1.3vmin 2vmin #60320b44}
+.town-pins>svg{width:6vmin;height:6vmin}
+.town-game{width:13vmin;position:relative;overflow:hidden;box-shadow:0 .55vmin #dc9956,0 .8vmin 1vmin #5b39264d}
+.town-game>*{position:absolute;inset:0}
+.town-game img{object-fit:contain;object-position:center}
+.town-room,.town-album{position:absolute;inset:0;background:#fff2b31c;backdrop-filter:blur(.55vmin);display:grid;place-items:center}
+.town-room>.town-building{position:absolute;width:15vmin;height:15vmin;top:1.5%}
+.town-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4vmin 6vmin;animation:town-arrive .3s ease-out}
+.town-tile{position:relative}
+.town-tile .town-game,.town-wish .town-game{width:min(27vmin,25vw);border-width:1vmin}
+.town-like{position:absolute;bottom:-2%;right:-5%;width:clamp(40px,8vmin,78px)}
+.town-like svg{width:76%;height:76%;color:#fff}
+.town-turn{position:absolute;bottom:max(3%,env(safe-area-inset-bottom));display:flex;align-items:center;gap:2.4vmin}
+.town-turn button[aria-current]{background:#fff8cc;border:.5vmin solid white;box-shadow:0 .45vmin #b68144;border-radius:50%;width:3.3vmin;aspect-ratio:1}
+.town-turn button[aria-current=true]{background:#ff588a;scale:1.22}
+.town-portrait{position:absolute;top:6%;width:37vmin;border-width:1vmin}
+.town-portrait svg{background:#ff7c86;color:white;border:.7vmin solid white;border-radius:50%;padding:5%;width:35%;height:35%}
+.town-portrait .town-crown{background:none;border:none;padding:0}
+.town-wishes{bottom:9%;gap:3vmin;padding:3vmin}
+.town-wish>svg{width:9vmin;height:9vmin;margin:-3vmin auto 0;color:white;position:relative;filter:drop-shadow(0 3px 2px #91422166)}
+.town-picker{position:absolute;inset:0;z-index:45;background:#4f235b99;display:grid;place-items:center;padding:3vmin;touch-action:pan-y}
+.town-stamp{position:fixed;bottom:auto;top:12%;pointer-events:none;z-index:100;animation:town-arrive .5s both}
+.town-stamp img,.town-stamp span,.town-stamp svg{height:10vmin;width:10vmin;border-radius:50%;overflow:hidden;color:white}
+@keyframes town-arrive{from{transform:translateY(4vmin) scale(.8);opacity:0}70%{transform:scale(1.035)}}
+@media (orientation:portrait){
+  .town-streets{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);inset:10% 5% 16%;gap:1.5vh 1vw}
+  .town-streets button{height:min(23vh,41vw)}
+  .town-pins .town-game{width:15vw}
+  .town-grid{grid-template-columns:repeat(2,1fr);gap:3vh 8vw}
+  .town-tile .town-game{width:min(21vh,37vw)}
+  .town-portrait{top:16%;width:min(36vh,60vw)}
+  .town-wishes{bottom:18%}
+  .town-round{width:13vmin}
+}
+.town-invite{position:absolute;z-index:4;right:calc(max(3vmin,env(safe-area-inset-right)) + clamp(64px,14vmin,128px));top:max(2vmin,env(safe-area-inset-top));width:clamp(42px,8vmin,70px);aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(#ff98b1,#fc4672);border:.6vmin solid white;color:white;border-radius:50%;box-shadow:0 .6vmin #ca3869,0 1vmin 1vmin #50222538}
+.town-invite svg{width:72%;height:72%}
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 5/4){.town-invite{right:25%;width:7vmin}}
+.town-invite{top:max(1vmin,env(safe-area-inset-top))}
+@media(orientation:landscape){.town-invite{width:7.5vmin;right:max(2vmin,env(safe-area-inset-right));top:calc(4vmin + clamp(60px,13vmin,118px))}}

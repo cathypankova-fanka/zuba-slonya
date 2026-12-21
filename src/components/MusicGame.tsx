@@ -1,3 +1,5 @@
+import { BARS, Note, rememberSong } from '../utils/paradeSong';
+import { passengerContext, PrincessDoll, readOutfits } from './PrincessDoll';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS, CharacterItem } from '../data/characters';
 import { hasReactionAnim, reactionAnimUrl } from '../data/reactionAssets';
@@ -11,10 +13,6 @@ import { HeroFace, say, shuffle } from './PlayKit';
  * Пока ребёнок играет — герои на сцене танцуют; перестал — замирают и ждут. ⭐ — «сыграй песенку» по подсветке.
  */
 
-const BARS = [
-  { f: 261.6, c: '#EF4444' }, { f: 293.7, c: '#F97316' }, { f: 329.6, c: '#FACC15' }, { f: 349.2, c: '#22C55E' },
-  { f: 392.0, c: '#06B6D4' }, { f: 440.0, c: '#3B82F6' }, { f: 493.9, c: '#8B5CF6' }, { f: 523.3, c: '#EC4899' },
-];
 // «Маленькая звёздочка» (народная мелодия)
 const SONG = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0];
 const DRUMS = [
@@ -29,6 +27,10 @@ const DRUMS = [
 interface Fx { id: number; x: number; y: number; c: string }
 
 export const MusicGame: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
+  const passenger = React.useContext(passengerContext);
+  const [outfits] = useState(readOutfits);
+  const notes = useRef<Note[]>([]);
+  const lastNote = useRef(0);
   const band = useMemo(() => [shuffle(CHARACTERS.filter((c) => c.id !== character.id))[0], character, shuffle(CHARACTERS.filter((c) => c.id !== character.id))[1]], [character]);
   const [inst, setInst] = useState<'xylo' | 'drums'>('xylo');
   const [lastHit, setLastHit] = useState(0);
@@ -60,6 +62,12 @@ export const MusicGame: React.FC<{ character: CharacterItem; soundEnabled: boole
 
   const playBar = (i: number, e: { clientX: number; clientY: number }) => {
     soundEngine.playXylo(soundEnabled, BARS[i].f);
+    const time = performance.now();
+    const delta = Math.round(time-lastNote.current);
+    if (delta > 2400) notes.current = [];
+    notes.current = [...notes.current.slice(-23), {bar:i,delay:Math.max(100,Math.min(850,delta))}];
+    if (notes.current.length >= 3) rememberSong(notes.current);
+    lastNote.current = time;
     setPressed(`b${i}`); window.setTimeout(() => setPressed((p) => (p === `b${i}` ? null : p)), 140);
     hit(e.clientX, e.clientY, BARS[i].c);
     if (song !== null && SONG[song] === i) {
@@ -93,12 +101,18 @@ export const MusicGame: React.FC<{ character: CharacterItem; soundEnabled: boole
   const H = portrait ? '36vw' : 'min(30vh, 250px)';
   const U = portrait ? 'vw' : 'vmin';
   return (
-    <CookScreen stepKey="music" stepIdx={0} total={0} bg="radial-gradient(circle at 50% 0%, #FDE68A 0%, #FBCFE8 35%, #C4B5FD 70%, #818CF8 100%)">
+    <CookScreen stepKey="music" stepIdx={0} total={0} bg={passenger !== null ? "linear-gradient(#fff0cc22,#ffaa6780),url('/assets/princess/bg/throne.webp') center / cover" : "radial-gradient(circle at 50% 0%, #FDE68A 0%, #FBCFE8 35%, #C4B5FD 70%, #818CF8 100%)"}>
       <div className={`relative w-full h-full flex flex-col items-center justify-between pb-[2vmin] ${portrait ? 'pt-[10vh]' : 'pt-[1vmin]'}`}>
         {/* сцена с танцующими героями */}
         <div ref={stageRef} className="relative flex items-end justify-center gap-[4vmin]" style={{ height: H }}>
           <div className="absolute -bottom-[1.5vmin] left-[-6vmin] right-[-6vmin] h-[4vmin] rounded-[50%] bg-[#7C3AED]/40 blur-[2px]" />
           {band.map((h, i) => {
+            if (passenger !== null) {
+              const id = (passenger + [1,0,2][i]) % outfits.length;
+              return <div key={id} className={dancing ? 'r-dance' : ''} style={{height:i===1?'100%':'86%',aspectRatio:'2/3',animationDelay:i*.14+'s'}}>
+                <PrincessDoll id={id} outfit={outfits[id]}/>
+              </div>;
+            }
             const anim = dancing && hasReactionAnim(h.id, 'dance') ? reactionAnimUrl(h.id, 'dance') : null;
             const size = i === 1 ? `calc(${H} * 0.95)` : `calc(${H} * 0.75)`;
             return (

@@ -1,3 +1,4 @@
+import { CafeMenu } from './Cafe';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { SOUP_INGREDIENTS, SoupIngredientId } from '../data/kitchenData';
@@ -243,11 +244,11 @@ export const SoupMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   );
 
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'pantry'}
+    <CookScreen kitchen="italy" stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'pantry'}
       recipe={step !== 'pick' && step !== 'serve' ? <img src={dishUrl} alt="" className="w-[88%] h-[88%] object-contain" /> : undefined}
       tray={trayNode}>
       {step === 'pick' && (
-        <div className="grid grid-cols-2 gap-[3vmin]">
+        <CafeMenu character={character} soundEnabled={soundEnabled} className="grid grid-cols-2 gap-[3vmin]">
           {RECIPES.map((r) => (
             <button key={r.id} type="button" aria-label={`рецепт ${r.id}`} onClick={() => { if (doneFx) return; setRecipe(r); soundEngine.playGameOk(soundEnabled); window.setTimeout(() => next(), 250); }}
               className="rounded-[2.5rem] bg-white/90 shadow-xl p-[1.5vmin] active:scale-95 transition-transform flex flex-col items-center gap-1">
@@ -255,7 +256,7 @@ export const SoupMission: React.FC<{ character: CharacterItem; soundEnabled: boo
               <div className="flex gap-1">{r.items.map((p) => <img key={p} src={ing(p)} alt="" className="w-[6vmin] h-[6vmin] max-w-12 max-h-12 object-contain" />)}</div>
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
 
       {step === 'pantry' && (

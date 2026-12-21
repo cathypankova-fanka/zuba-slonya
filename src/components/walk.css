@@ -1,0 +1,106 @@
+.town .town-streets{inset:6% 9% 31%;gap:11vh 1vw}
+.town .town-streets button{height:min(26vh,25vw)}
+.town-walk{position:absolute;inset:0;pointer-events:none}
+.town-walk button{
+  --size:clamp(48px,12vh,145px);
+  position:absolute;left:var(--x);top:var(--y);translate:-50% -94%;
+  height:var(--size);width:max(46px, var(--size) * .76);pointer-events:auto;
+  touch-action:none;animation:stroll 20s ease-in-out infinite;
+}
+.town-walk button:nth-child(1){--x:9%;--y:43%;--path:23vw;animation-delay:-3s}
+.town-walk button:nth-child(2){--x:91%;--y:43%;--path:-23vw;animation-delay:-13s}
+.town-walk button:nth-child(3){--x:41%;--y:43%;--path:18vw;animation-delay:-6s}
+.town-walk button:nth-child(4){--x:6%;--y:80%;--path:35vw;animation-delay:-8s}
+.town-walk button:nth-child(5){--x:94%;--y:80%;--path:-35vw;animation-delay:-18s}
+@keyframes stroll{
+  0%,100%{transform:translateX(0)}
+  47%,53%{transform:translateX(var(--path))}
+}
+.town-walk button:before{content:'';position:absolute;bottom:-4%;left:10%;width:80%;height:13%;background:radial-gradient(ellipse,#48320a99,transparent 71%)}
+.walk-doll{position:absolute;inset:0;margin:auto;width:calc(var(--size)*.76);filter:drop-shadow(0 2px 1px #39211644);animation:footfall .44s ease-in-out infinite}
+.walk-doll *{position:absolute;pointer-events:none}
+.walk-face{left:6%;width:88%;height:63%;top:-1%;overflow:hidden;border-radius:49% 49% 47% 47%;transform-origin:50% 90%;animation:head-turn .88s ease-in-out infinite alternate}
+.town .walk-face img{max-width:none;object-fit:fill}
+.walk-face:is([data-id=bunny],[data-id=fox],[data-id=cat],[data-id=dragon]){border-radius:16% 16% 48% 48%;clip-path:polygon(0 0,25% 0,50% 26%,75% 0,100% 0,100% 100%,0 100%)}
+.walk-coat,.walk-arm{background:radial-gradient(ellipse at 38% 30%,#ffffff66,transparent 42%),linear-gradient(155deg,transparent 50%,#51054255),var(--coat)}
+.walk-coat{left:22%;bottom:16%;width:56%;height:31%;border-radius:50% 50% 35% 35%;box-shadow:inset 0 -3px #ffffff66}
+.walk-coat svg{left:27%;top:31%;width:46%;height:50%}
+.walk-leg,.walk-arm{left:27%;bottom:1%;width:18%;height:23%;border-radius:40%;background-color:#514794;transform-origin:50% 0;animation:walking .88s ease-in-out infinite}
+.walk-leg:after,.walk-arm:after{content:'';position:absolute;bottom:-3%;width:143%;left:-24%;height:56%;border-radius:55% 55% 35% 35%;background:radial-gradient(at 36% 24%,white,#ffe2bb 67%,#b06259)}
+.walk-arm{background-color:var(--coat);left:20%;bottom:20%;height:22%;rotate:24deg}
+.walk-arm:after{background:radial-gradient(at 35% 20%,#fff5cd,#ffaf77);border-radius:50%;width:113%;left:-6%}
+.walk-arm.other{left:62%;rotate:-24deg}
+.walk-leg.other{left:55%}
+.walk-doll .other{animation-delay:-.44s}
+@keyframes footfall{50%{transform:translateY(-4%)}}
+@keyframes walking{0%,100%{transform:rotate(18deg)}25%{transform:translateY(-13%) scaleY(.76)}50%{transform:rotate(-18deg)}75%{transform:scaleY(1.04)}}
+@keyframes head-turn{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.town-walk[data-paused=true] *,.town-walk button:is(:active,:focus-visible),.town-walk button:active *{animation-play-state:paused!important}
+.walk-meet{margin:auto;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:hidden}
+.walk-meet::backdrop{background:#37205385;backdrop-filter:blur(4px)}
+.walk-card{position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center;gap:6vmin;width:fit-content;height:fit-content;animation:town-arrive .32s both}
+.walk-close{position:absolute;right:-2vmin;top:-3vmin;z-index:2}
+.walk-portrait{height:min(37vmin,30vw);aspect-ratio:1;overflow:hidden;border:1vmin solid white;border-radius:50%;box-shadow:0 1.2vmin #ff87a7,0 2vmin 3vmin #48153555;translate:0 9vmin}
+.walk-bubble{position:relative;display:flex;align-items:center;gap:2vmin;padding:4vmin 2vmin calc(max(44px,10vmin) + 6vmin);background:#fff9eb;border:1vmin solid white;border-radius:11vmin;box-shadow:0 1.2vmin #fac584,0 2vmin 3vmin #48153555}
+.walk-bubble:before{content:'';position:absolute;right:99%;bottom:23%;border:4vmin solid transparent;border-right:6vmin solid white;border-bottom-width:0}
+.walk-start{position:relative}
+.walk-start .town-game{width:min(35vmin,30vw);animation:town-arrive .32s both}
+.walk-start>svg{position:absolute;right:-4%;bottom:0;background:linear-gradient(#a7ec44,#39c338);width:34%;height:34%;padding:5%;border-radius:50%;border:.7vmin solid white;color:white;box-shadow:0 .7vmin #268b31}
+.walk-stars{position:absolute;bottom:2.5vmin;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:2vmin}
+.walk-stars .town-game{width:max(44px,10vmin);overflow:visible}
+.walk-stars .town-game img{border-radius:50%}
+.walk-stars .town-game[aria-pressed=true]{border-color:#ffba22;box-shadow:0 0 0 .45vmin white,0 0 0 .95vmin #ff982c;scale:1.07}
+.walk-stars .town-game svg{inset:auto -12% -10% auto;width:48%;height:48%;color:white;filter:drop-shadow(0 2px 1px #92471577)}
+@media(orientation:portrait){
+  .town .town-streets{inset:10% 5% 25%;gap:9vh 1vw}
+  .town .town-streets button{height:min(15.66vh,36vw)}
+  .town-walk button{--size:clamp(46px,9.5vh,115px)}
+  .town-walk button:nth-child(-n+2){--y:34%}
+  .town-walk button:nth-child(3){--y:59%;--x:16%;--path:68vw}
+  .town-walk button:nth-child(4){--x:11%;--path:30vw;--y:84%}
+  .town-walk button:nth-child(5){--x:89%;--path:-30vw;--y:84%}
+  .walk-card{flex-direction:column-reverse}
+  .walk-portrait{translate:-16vw 0;height:35vmin}
+  .walk-bubble:before{right:60%;bottom:auto;top:100%;border:5vmin solid transparent;border-top:7vmin solid white;border-left-width:0}
+  .walk-start .town-game{width:42vmin}
+}
+@media(prefers-reduced-motion:reduce){.town-walk *{animation-play-state:paused!important}}
+
+.walk-face:is([data-id=dad],[data-id=mom],[data-id=uncle],[data-id=grandpa],[data-id=alex],[data-id=milo],[data-id=tim]){left:14%;width:72%}
+.walk-face:is([data-id=bunny],[data-id=dragon]){left:12%;width:76%}
+.town-walk button:not(:nth-child(3)) .walk-doll{animation:footfall .44s ease-in-out infinite,walk-in .48s ease-out}
+@keyframes walk-in{from{scale:.45;opacity:0}70%{scale:1.08}}
+@media(orientation:portrait) and (min-aspect-ratio: 3/5){
+  .town .town-pins .town-game{width:min(12vh,15vw)}
+  .town .town-pins{padding:.75vh 1.5vw;gap:1vw;bottom:2vh}
+  .town-walk button:nth-child(n+4){--y:82%}
+  .town .town-streets{bottom:27%}
+  .town-walk button:nth-child(3){--y:57%}
+}
+@media(prefers-reduced-motion:reduce){
+  .town-walk button:not(:nth-child(3)) .walk-doll{animation:none}
+}
+@media(orientation:landscape){
+  .town .town-streets button:nth-child(n+4){height:min(24.5vh,25vw)}
+}
+/* One guest stops and waves. The invitation is part of the same touch target. */
+.town-walk button[data-wave=true]{animation-play-state:paused;z-index:1}
+.town-walk button[data-wave=true] .walk-doll{animation:none}
+.town-walk [data-wave=true] .walk-leg,.town-walk [data-wave=true] .walk-arm{animation:none}
+.town-walk [data-wave=true] .walk-arm.other{animation:wave-hand .42s ease-in-out infinite alternate;transform-origin:50% 10%;z-index:1}
+@keyframes wave-hand{from{transform:rotate(-67deg)}to{transform:rotate(-108deg)}}
+.walk-thought{position:absolute;left:50%;bottom:108%;translate:-50% 0;transform-origin:50% 110%;animation:thought-pop .38s ease-out both}
+.walk-thought:before{content:'';position:absolute;left:40%;bottom:-8%;width:21%;height:23%;background:white;rotate:45deg;border-radius:20%;box-shadow:2px 2px 3px #60320b44}
+.walk-thought .town-game{width:clamp(42px,calc(var(--size) * .81),99px);border:clamp(3px,.55vmin,6px) solid white;box-shadow:0 .4vmin 1vmin #60320b55}
+@keyframes thought-pop{from{transform:scale(.3);opacity:0}70%{transform:scale(1.09)}}
+.walk-bubble{touch-action:none}
+@media(prefers-reduced-motion:reduce){
+  .walk-thought,.town-walk [data-wave=true] .walk-arm.other{animation:none}
+}
+.walk-thought[data-side=left],.walk-thought[data-side=right]{bottom:20%;translate:0;transform-origin:50% 70%}
+.walk-thought[data-side=left]{left:auto;right:calc(100% + 4px)}
+.walk-thought[data-side=right]{left:calc(100% + 4px)}
+.walk-thought[data-side=left]:before{left:87%;bottom:32%}
+.walk-thought[data-side=right]:before{left:-8%;bottom:32%}
+.walk-thought[data-side=above]{bottom:100%}
+.walk-thought[data-side=above] .town-game{width:clamp(42px,8vmin,85px)}

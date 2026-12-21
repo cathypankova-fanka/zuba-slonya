@@ -1,3 +1,4 @@
+import { partyCake } from '../utils/partyCake';
 import React, { useMemo, useRef, useState } from 'react';
 import { CharacterItem, CHARACTERS } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
@@ -17,7 +18,7 @@ const FOODS = [
   { id: 'grape', name: 'Виноградинка', src: P('grape') },
   { id: 'juice', name: 'Сок', src: getDrinkRecipeAssetUrl('juice_orange') ?? '' },
   { id: 'cocktail', name: 'Коктейль', src: getDrinkRecipeAssetUrl('cocktail_berry') ?? '' },
-  { id: 'cake', name: 'Тортик', src: '/assets/cake/cakes/pink.webp' },
+  { id: 'cake', name: 'Тортик', get src() { return partyCake(); } },
   { id: 'cookie_bear', name: 'Печенька-мишка', src: P('cookie_bear') },
   { id: 'melon', name: 'Дынька', src: P('melon') },
 ];

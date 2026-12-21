@@ -1,0 +1,77 @@
+.pz-room {
+  position:fixed; inset:0; z-index:25; overflow:hidden; user-select:none; touch-action:none;
+  background: #e9aa67 url('/assets/items/pizza/shop.webp') center / 100% 100% no-repeat;
+}
+.pz-room img {pointer-events:none}
+.pz-customer {position:absolute; bottom:23%; left:34%; width:min(56vw,68vh); height:60%; transform:translateX(-50%);animation:pz-arrive .55s both;filter:drop-shadow(0 1vmin 1vmin #4f1d1940)}
+.pz-center {left:50%;width:min(90vw,68vh)}
+.pz-cloud,.pz-key,.pz-stars,.pz-address {background:linear-gradient(white,#fff1ce);border:.6vmin solid white;box-shadow:0 .9vmin #df9c58,0 1.8vmin 2.2vmin #69321655}
+.pz-cloud {position:absolute;top:17%;left:56%;display:grid;justify-items:center;gap:1vmin;padding:2vmin 3vmin;border-radius:6vmin;animation:pz-pop .4s .3s both}
+.pz-cloud::before {content:'';position:absolute;left:-4vmin;bottom:23%;border:3vmin solid transparent;border-right:4vmin solid #fffaef;border-left:none}
+.pz-cloud>div+div img {width:min(8vmin,8vw);aspect-ratio:1;object-fit:contain}
+.pz-actions {position:absolute;inset:auto 0 4% 0;display:flex;justify-content:center;align-items:center;gap:4vmin}
+.pz-key {width:15vmin;height:15vmin;border-radius:5vmin;display:flex;align-items:center;justify-content:center;font-size:8vmin;color:white;transition:transform .15s}
+.pz-key:active,.pz-cloud:active {scale:.94}
+.pz-green,.pz-blue {width:25vmin;background:linear-gradient(#8bea58,#1fb575);box-shadow:0 .9vmin #11815a,0 1.8vmin 2.2vmin #69321655}
+.pz-blue {background:linear-gradient(#71e9ff,#3598fe);box-shadow:0 .9vmin #2661ba,0 1.8vmin 2.2vmin #69321655}
+.pz-blue img {width:68%;filter:drop-shadow(0 .5vmin .4vmin #153f6a66)}
+.pz-stars {position:absolute;top:2%;left:50%;transform:translateX(-50%);display:flex;gap:.8vmin;padding:.5vmin 2vmin;border-radius:5vmin}
+.pz-stars svg {width:5vmin;height:5vmin}
+.pz-pack {display:grid;place-items:center;background:url('/assets/cook/bakery.webp') center/cover}
+.pz-carton,.pz-plate {position:relative;padding:2vmin;background:#f2c583;border:1vmin solid #bf7341;box-shadow:0 2vmin #ae5831,0 4vmin 4vmin #73321366,inset 0 0 3vmin #a8653a;border-radius:2vmin;transform:perspective(110vh) rotateX(21deg) translateY(-7%)}
+.pz-lid {position:absolute;inset:-1vmin;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#ff6954 0 3vmin,ivory 3vmin 6vmin);box-shadow:inset 0 0 0 1vmin #ffc57a;transform-origin:top;transform:rotateX(130deg);transition:transform .7s ease-in;border-radius:2vmin;font-size:25vmin}
+.pz-lid.closed {transform:none}
+.pz-plate {position:absolute;left:50%;bottom:2%;transform:translateX(-50%) perspective(100vh) rotateX(37deg);border-radius:50%;background:white;border-color:#44d7b6;box-shadow:0 1vmin #139881,0 2vmin 2vmin #69321677,inset 0 0 2vmin #92b4ac}
+.pz-plate span {position:absolute;left:-12%;bottom:5%;font-size:10vmin}
+.pz-love {position:absolute;bottom:-12%;width:7vmin;height:7vmin;animation:pz-float 2s both;pointer-events:none}
+.pz-town,.pz-outside {background:url('/assets/items/pizza/town.webp') 97% 12% / auto 180%;display:grid;place-items:center}
+.pz-town:before {content:'';position:absolute;inset:-10%;background:inherit;filter:blur(16px)}
+.pz-map {width:min(100vw,150vh);height:min(100vh,78vw);position:relative;background:url('/assets/items/pizza/town.webp') center/100% 100%;touch-action:none}
+.pz-address {position:absolute;left:79%;width:14%;height:20%;top:1%;border-radius:50%;overflow:hidden}
+.pz-truck,.pz-dot {position:absolute;display:grid;place-items:center;pointer-events:none}
+.pz-truck {width:17%;filter:drop-shadow(0 1vmin .6vmin #74361188)}
+.pz-dot {width:1.6%;aspect-ratio:1;background:white;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 2px 3px #be662f88}
+.pz-dot svg {position:absolute;width:420%;height:420%;filter:drop-shadow(0 2px 2px #e87202)}
+@media(orientation:portrait){
+  .pz-room:not(.pz-town,.pz-outside,.pz-pack){background-size:auto 100%}
+  .pz-customer:not(.pz-center){width:70vw;height:60vw;left:36%}
+  .pz-cloud{left:auto;right:5%;top:14%}
+  .pz-map {height:min(86vh,122vw)}
+  .pz-truck {width:23%}
+  .pz-address {width:20%;height:16%;left:76%}
+  .pz-actions {bottom:7%}
+}
+@keyframes pz-arrive {from{translate:0 10%;opacity:0}70%{translate:0 -3%}}
+@keyframes pz-pop {from{scale:0}70%{scale:1.08}to{scale:1}}
+@keyframes pz-float {to{transform:translateY(-120vh) rotate(45deg)}}
+@keyframes pz-drop {from{scale:1.6;opacity:.5}70%{scale:.95}to{scale:1}}
+.pz-outside {background:url('/assets/items/pizza/door.webp') center / cover}
+.pz-art {display:flex;gap:1.4vmin;padding:1vmin 0}
+.pz-art button {display:grid;place-items:center;width:clamp(44px,11vmin,88px);aspect-ratio:1;border:4px solid white;border-radius:50%;background:#fff7de;box-shadow:0 .7vmin #dc9956,0 1vmin 1.5vmin #68361955;color:#924327}
+.pz-art button:last-child {background:#20bd7b;box-shadow:0 .7vmin #11815a;animation:pz-pop .5s both}
+.pz-art button:active {scale:.92}
+.pz-art svg {width:75%;height:75%}
+@media (orientation:portrait){
+  .pz-center {height:min(53vh,81vw)}
+  .pz-cloud {top:11%}
+  .pz-map {height:min(80vh,99vw)}
+}
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 6/5) {
+  .pz-customer:not(.pz-center){width:48vw;left:30%}
+  .pz-cloud {left:54%}
+}
+.pz-controls {position:absolute;inset:0;display:grid;place-items:center;touch-action:none}
+.pz-destination,.pz-pedal {display:none}
+@media (max-aspect-ratio: 3/4) {
+  .pz-town:before {background:linear-gradient(#6ccefa,#fff5c7 42%,#9ddb77 65%,#26977d);filter:none}
+  .pz-map {box-shadow:0 0 0 1.4vmin ivory,0 2vmin 4vmin #4c602a99}
+  .pz-destination,.pz-pedal {position:absolute;display:flex;align-items:center;justify-content:center;gap:3vw;color:white}
+  .pz-destination {height:min(17vw,14vh);top:calc(25% - 33vw);font-size:min(14vw,12vh);filter:drop-shadow(0 1vmin 1vmin #076a8755)}
+  .pz-destination>svg:last-child,.pz-destination>img {width:17vw}
+  .pz-destination>svg:nth-child(2){width:8vw;height:8vw;stroke-width:4}
+  .pz-pedal {bottom:calc(25% - 33vw);background:linear-gradient(#66dcff,#168dee);border:1vmin solid white;box-shadow:0 1.4vmin #1264a7,0 2vmin 2vmin #0a6e57;border-radius:12vw;padding:1vmin 5vmin}
+  .pz-pedal svg {height:12vw;width:12vw}
+  .pz-pedal span {display:flex}
+  .pz-pedal span svg {height:8vw;width:8vw}
+  .pz-controls:active .pz-pedal {scale:.93}
+}

@@ -1,3 +1,4 @@
+import { earnSticker,wishes,hasSticker } from '../utils/wishes';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dices, RotateCw, Sparkles } from 'lucide-react';
 import { CHARACTERS, CharacterItem } from '../data/characters';
@@ -321,7 +322,8 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({ initialCharacter, soundE
   const loadRound = useCallback(
     async (targetHero: CharacterItem, targetLevel: number) => {
       const baseGrid = getPuzzleGrid(targetLevel);
-      let picked = pickPuzzle(targetHero.imageSrc, baseGrid);
+      const portraitWish=wishes(targetHero.id).includes('puzzle')&&!hasSticker(targetHero.id,'puzzle');
+      let picked = portraitWish ? {src:targetHero.imageSrc,grid:baseGrid} : pickPuzzle(targetHero.imageSrc, baseGrid);
       // страховка: если кадр не загрузился — собираем портрет героя
       if (picked.src !== targetHero.imageSrc) {
         const ok = await new Promise<boolean>((resolve) => {
@@ -425,6 +427,7 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({ initialCharacter, soundE
         if (placedCount >= nextPieces.length) {
           setCelebrating(true);
           const nextLvl = recordRoundComplete('puzzle', mistakesInRound === 0);
+          earnSticker(hero.id,'puzzle');
           setLevel(nextLvl);
           window.setTimeout(() => {
             setRoundDone(true);

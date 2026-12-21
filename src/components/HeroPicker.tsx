@@ -1,3 +1,4 @@
+import { hasSticker,wishes } from '../utils/wishes';
 import React from 'react';
 import { CharacterItem } from '../data/characters';
 
@@ -16,10 +17,13 @@ export const HeroPicker: React.FC<{
         return (
           <button key={c.id} type="button" aria-label={`герой ${c.name}`} onClick={() => onPick(c)}
             style={{ backgroundColor: c.accentBg, animationDelay: `${i * 0.03}s` }}
-            className={`aspect-square rounded-3xl overflow-hidden cursor-pointer outline-none transition-all duration-300 active:scale-90 animate-pop-in ${
+            className={`relative aspect-square rounded-3xl overflow-hidden cursor-pointer outline-none transition-all duration-300 active:scale-90 animate-pop-in ${
               sel ? 'ring-[6px] ring-[#FF6B4A] scale-105 shadow-xl' : 'shadow-[0_5px_0_rgba(0,0,0,0.12)]'
             } ${pickedId && !sel ? 'opacity-30 scale-90' : ''}`}>
             <img src={c.imageSrc} alt="" className="w-full h-full object-cover object-top pointer-events-none" draggable={false} />
+            {wishes(c.id).some(id=>hasSticker(c.id,id))&&<span className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-black/30 py-1">
+              {wishes(c.id).map(id=><span key={id} className="w-[18%] aspect-square rounded-full border border-white" style={{background:hasSticker(c.id,id)?'#ffcd29':'#ffffff77'}}/>)}
+            </span>}
           </button>
         );
       })}

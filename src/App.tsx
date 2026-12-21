@@ -16,7 +16,11 @@ import { FaceArtStage, ToolMode } from './components/FaceArtStage';
 import { FeedGame } from './components/FeedGame';
 import { ModeTabSvg } from './components/KitchenIllustrations';
 import { KitchenStage } from './components/KitchenStage';
-import { MapHub } from './components/MapHub';
+import { Ride, RoyalLift } from './components/RoyalLift';
+import { passengerContext } from './components/PrincessDoll';
+import { CastleRoom } from './components/CastleRoom';
+import { TownHub, TownPage, StickerFlash } from './components/TownHub';
+import { DishMode } from './utils/wishes';
 import { SplashScreen } from './components/SplashScreen';
 import { HelperCorner } from './components/HelperCorner';
 import { PizzaMission } from './components/PizzaMission';
@@ -126,10 +130,11 @@ const EMPTY_TSHIRT: CharacterTShirtState = {
 };
 
 const MODE_TITLES: Record<AllGameMode, string> = {
+  wardrobe: 'Гардероб принцесс',
   face: 'Аквагрим',
   tshirt: 'Футболка',
   wash: 'Мытьё',
-  pizza: 'Пицца',
+  pizza: 'Пиццерия Анны',
   icecream: 'Мороженое',
   drinks: 'Напитки',
   soup: 'Суп',
@@ -191,12 +196,15 @@ const stageBackground = (mode: string) =>
     : '/assets/princess/bg/bg_playground.webp';
 
 export default function App() {
+  const [ride, setRide] = useState<Ride | null>(null);
+  const returnToCastle = useRef(false);
+  const [inCastle, setInCastle] = useState(false);
   const [screen, setScreen] = useState<'menu' | 'play'>(import.meta.env.DEV && new URLSearchParams(location.search).get('mode') ? 'play' : 'menu');
-  const [splashDone, setSplashDone] = useState(import.meta.env.DEV && !!new URLSearchParams(location.search).get('mode'));
+  const [splashDone, setSplashDone] = useState(import.meta.env.DEV && (!!new URLSearchParams(location.search).get('mode')||new URLSearchParams(location.search).has('town')));
   // dev: ?mode=pizza открывает игру сразу (для проверки вёрстки)
   const devMode = import.meta.env.DEV ? (new URLSearchParams(location.search).get('mode') as AllGameMode | null) : null;
   const [gameMode, setGameMode] = useState<AllGameMode>(devMode ?? 'face');
-  const [randomHero, setRandomHero] = useState<(typeof CHARACTERS)[number] | null>(null);
+  const [town,setTown]=useState<TownPage>({area:'town',page:0});
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>((import.meta.env.DEV && new URLSearchParams(location.search).get('hero')) || 'baby');
 
   const [toolMode, setToolMode] = useState<ToolMode>('paint');
@@ -1551,13 +1559,7 @@ export default function App() {
   const handleStartMode = useCallback(
     (mode: AllGameMode) => {
       setGameMode(mode);
-      playVoice(`name_${mode}`, soundEnabled);
-      // В играх с героем (кроме рисования и футболки) герой каждый раз случайный
-      setRandomHero(
-        mode === 'feed' || mode === 'puzzle' || mode === 'weather'
-          ? CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)]
-          : null,
-      );
+      if (mode !== 'wardrobe') playVoice(`name_${mode}`, soundEnabled);
       if (mode !== 'tshirt') {
         setSelectedTShirtStickerUid(null);
       }
@@ -1574,12 +1576,36 @@ export default function App() {
   const handleReturnToMenu = useCallback(() => {
     setSelectedTShirtStickerUid(null);
     setPraiseBubble(null);
+    if (ride?.inside) {
+      setRide({...ride,inside:false});
+      soundEngine.playTapPop(soundEnabled, 1);
+      return;
+    }
+    if (returnToCastle.current) {
+      returnToCastle.current = false;
+      setInCastle(true);
+    }
     setScreen('menu');
     soundEngine.playTapPop(soundEnabled, 1);
-  }, [soundEnabled]);
+  }, [soundEnabled, ride]);
 
+  if (ride && !ride.inside) return <RoyalLift ride={ride} setRide={setRide} soundEnabled={soundEnabled}
+    exit={()=>{setRide(null);handleReturnToMenu();}}
+    enter={mode=>{
+      setRide({...ride,inside:true});
+      handleStartMode(mode === 'salon' || mode === 'parade' ? 'wardrobe' : mode);
+    }}/>;
+
+  if (inCastle) return (
+    <CastleRoom soundEnabled={soundEnabled}
+      onExit={() => { returnToCastle.current = false; setInCastle(false); handleReturnToMenu(); }}
+      onPlay={mode => { returnToCastle.current = true; setInCastle(false); handleStartMode(mode); }} />
+  );
 
   return (
+    <passengerContext.Provider value={ride?.model ?? null}>
+    <DishMode.Provider value={gameMode}>
+    <StickerFlash/>
     <DragProvider>
     <div
       className={`relative h-[100dvh] flex flex-col text-[#24211D] overflow-hidden ${screen === 'play' ? 'toy-stage-bg' : 'bg-[#FAF8F4]'}`}
@@ -1587,29 +1613,30 @@ export default function App() {
     >
       {/* Верхняя полоска: только иконки (домик и звук), без заголовков и текста */}
       {screen === 'play' ? (
-        <header className="relative z-40 flex items-center justify-between gap-2 px-3 sm:px-5 py-2 shrink-0">
+        <header className="pointer-events-none [&>button]:pointer-events-auto [&>div]:pointer-events-auto relative z-40 flex items-center justify-between gap-2 px-3 sm:px-5 py-2 shrink-0">
           <button
             type="button"
             onClick={handleReturnToMenu}
-            aria-label="В дом"
+            aria-label={ride ? 'Вернуться в лифт' : 'В дом'}
             className="w-14 h-14 sm:w-16 sm:h-16 cursor-pointer outline-none active:scale-90 transition-transform drop-shadow-[0_5px_5px_rgba(0,0,0,0.25)]"
           >
-            <img src="/assets/design/ui/btn_home.webp" alt="" draggable={false} className="w-full h-full object-contain pointer-events-none" />
+            <img src={ride ? '/assets/design/ui/btn_back.webp' : '/assets/design/ui/btn_home.webp'} alt="" draggable={false} className="w-full h-full object-contain pointer-events-none" />
           </button>
           <div className="flex items-center gap-2 shrink-0">
             <PWAInstallButton />
           </div>
         </header>
       ) : (
-        <div className="absolute right-3 top-3 z-40 flex items-center gap-2">
+        <div className="absolute right-3 bottom-[20%] z-40 flex items-center gap-2">
           <PWAInstallButton />
         </div>
       )}
 
-      {screen === 'play' && <HelperCorner />}
+      {screen === 'play' && gameMode !== 'wardrobe' && gameMode !== 'pizza' && gameMode !== 'lift' && <HelperCorner />}
       {!splashDone && <SplashScreen voiceEnabled={soundEnabled} characters={CHARACTERS} selectedCharacterId={activeCharacter.id} onSelectCharacter={handleSelectCharacter} onDone={() => setSplashDone(true)} />}
       {screen === 'menu' ? (
-        <MapHub
+        <TownHub view={town} go={setTown}
+          onCastle={() => setInCastle(true)}
           characters={CHARACTERS}
           selectedCharacterId={activeCharacter.id}
           onSelectCharacter={handleSelectCharacter}
@@ -1619,7 +1646,11 @@ export default function App() {
         />
       ) : (PLAY_MODES as string[]).includes(gameMode) || REMADE_MODES.includes(gameMode) ? (
         <main className="flex-1 min-h-0">
-          <PlayRouter mode={gameMode} character={activeCharacter} soundEnabled={soundEnabled} />
+          <PlayRouter invite={(hero,mode)=>{
+            handleSelectCharacter(hero);
+            setTown({area:'album',page:0});
+            handleStartMode(mode);
+          }} ride={ride} onSelect={model=>{if(ride) setRide({...ride,model});}} onRide={model=>setRide({model, floor:ride?.floor ?? (gameMode === 'lift' ? 1 : 3),inside:false})} mode={gameMode} character={activeCharacter} soundEnabled={soundEnabled} />
         </main>
       ) : gameMode === 'feed' ||
         gameMode === 'shadow' ||
@@ -1637,7 +1668,7 @@ export default function App() {
           <div className="rotate-hint" aria-hidden><span>📱</span></div>
           {gameMode === 'feed' && (
             <FeedGame
-              initialCharacter={randomHero ?? activeCharacter}
+              initialCharacter={activeCharacter}
               soundEnabled={soundEnabled}
             />
           )}
@@ -1655,13 +1686,13 @@ export default function App() {
           )}
           {gameMode === 'puzzle' && (
             <PuzzleGame
-              initialCharacter={randomHero ?? activeCharacter}
+              initialCharacter={activeCharacter}
               soundEnabled={soundEnabled}
             />
           )}
           {gameMode === 'weather' && (
             <WeatherDressGame
-              initialCharacter={randomHero ?? activeCharacter}
+              initialCharacter={activeCharacter}
               soundEnabled={soundEnabled}
             />
           )}
@@ -1769,7 +1800,7 @@ export default function App() {
             ) : gameMode === 'sandwich' ? (
               <SandwichMission character={activeCharacter} soundEnabled={soundEnabled} />
             ) : gameMode === 'cake' ? (
-              <CakeMission character={activeCharacter} soundEnabled={soundEnabled} />
+              <CakeMission onCastle={() => {setRide(null);setInCastle(true);}} character={activeCharacter} soundEnabled={soundEnabled} />
             ) : gameMode === 'drinks' ? (
               <DrinksMission character={activeCharacter} soundEnabled={soundEnabled} />
             ) : (
@@ -1936,5 +1967,7 @@ export default function App() {
       <OfflineIndicator />
     </div>
     </DragProvider>
+    </DishMode.Provider>
+    </passengerContext.Provider>
   );
 }

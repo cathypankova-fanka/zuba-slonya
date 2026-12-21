@@ -402,3 +402,11 @@ body[data-cook='1'] .helper-corner {
 @keyframes shakeX { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(7px); } }
 /* кубик-ходилка: кубик крутится при броске */
 @keyframes diceRoll { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.12); } 100% { transform: rotate(360deg) scale(1); } }
+
+@keyframes lift-walk {
+  0% {left:26.5%;transform:scale(.88)}
+  25% {transform:translateY(-13%) rotate(-7deg)}
+  50% {transform:translateY(0)}
+  75% {transform:translateY(-13%) rotate(7deg)}
+  100% {left:70%;transform:scale(1)}
+}

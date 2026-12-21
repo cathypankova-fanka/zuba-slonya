@@ -1,3 +1,6 @@
+import { Face } from './PrincessDoll';
+import { MakeupIcon } from './Makeup';
+import { earnSticker } from '../utils/wishes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { FACE_ART_MASKS, faceArtMaskToDataUrl } from '../data/faceArtMasks';
@@ -15,7 +18,7 @@ import { say, shuffle, useReveal, useSteps } from './PlayKit';
 
 const STEPS = ['pick', 'wash', 'paint', 'draw', 'dress', 'mirror'] as const;
 const VOICES = { pick: 'fm_pick', wash: 'fm_wash', paint: 'fm_paint2', draw: 'fm_draw', dress: 'fm_dress', mirror: 'fm_mirror' };
-const BG = 'radial-gradient(circle at 50% 35%, #FFF7FB 0%, #FCE7F3 50%, #E9D5FF 100%)';
+const BG = "url('/assets/princess/bg/salon.webp') center / cover";
 const TOOLS: ArtTool[] = ['brush', 'heart', 'star', 'flower', 'butterfly', 'dots', 'blush', 'sun', 'moon'];
 
 type Slot = 'hat' | 'eyes' | 'nose' | 'neck' | 'ears' | 'clip';
@@ -36,8 +39,8 @@ const maskSrc = (id: string) => {
 
 interface Spot { x: number; y: number; r: number; o: number }
 
-export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
-  const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
+export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boolean; openSalon:()=>void }> = ({ character, soundEnabled, openSalon }) => {
+  const { idx, step, doneFx, next, setIdx, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
   const [runKey, setRunKey] = useState(0);
   const choices = useMemo(() => shuffle(FACE_ART_MASKS).slice(0, 6), [runKey]);
   const [maskId, setMaskId] = useState(choices[0].id);
@@ -126,7 +129,8 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
 
   const H = step === 'paint' || step === 'draw' ? 'min(50vh, 460px, calc((100vw - 110px) * 4 / 3))' : 'min(58vh, 520px, calc((100vw - 110px) * 4 / 3))';
   const mirror = step === 'mirror';
-  const ready = step === 'paint' ? rv.pct > 0.55 : step === 'draw' ? paint.activity >= 5 : step === 'dress' ? Object.values(worn).some(Boolean) : false;
+  useEffect(()=>{if(mirror) earnSticker(character.id,'face')},[mirror,character.id]);
+  const ready = step === 'paint' ? rv.pct > 0.55 : step === 'draw' ? paint.activity > 0 : step === 'dress' ? Object.values(worn).some(Boolean) : false;
   const goNext = () => {
     if (finished.current || doneFx) return;
     finished.current = true;
@@ -139,7 +143,7 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   const stage = (
     <div ref={stageRef} className="relative overflow-hidden select-none"
       style={{ height: H, aspectRatio: '3 / 4', borderRadius: mirror ? '50% / 46%' : '2rem', background: character.accentBg, touchAction: 'none',
-        border: mirror ? '14px solid #F5C451' : '6px solid #fff', boxShadow: mirror ? '0 0 0 6px #B7791F, 0 20px 40px rgba(120,60,20,.35)' : '0 16px 30px rgba(0,0,0,.18)' }}
+        border: mirror ? '14px solid #F5C451' : '7px solid #ffedac', boxShadow: mirror ? '0 0 0 6px #B7791F, 0 20px 40px rgba(120,60,20,.35)' : '0 0 0 4px #d79146,0 16px 30px rgba(0,0,0,.18)' }}
       onPointerDown={(e) => { if (step === 'draw') { paint.bind.onPointerDown(e); return; } try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* ignore */ } rubAt(e); }}
       onPointerMove={(e) => { if (step === 'draw') { paint.bind.onPointerMove(e); return; } if (e.buttons || e.pointerType === 'touch') rubAt(e); }}
       onPointerUp={() => { paint.bind.onPointerUp(); setFinger(null); }} onPointerCancel={() => { paint.bind.onPointerCancel(); setFinger(null); }}>
@@ -192,7 +196,22 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
       recipe={step === 'paint' ? <img src={maskSrc(def.id)} alt="" className="w-[86%] object-contain" /> : undefined}
       tray={tray}>
       {step === 'pick' ? (
-        <div className="grid grid-cols-3 gap-[3vmin]">
+        <div className="grid grid-cols-3 gap-[2vmin]">
+          {(['draw', 'dress'] as const).map(mode => (
+            <button type="button" key={mode} aria-label={mode === 'draw' ? 'Свободный макияж' : 'Примерить украшения'}
+              onClick={() => { soundEngine.playStickerChime(soundEnabled); setIdx(STEPS.indexOf(mode)); }}
+              className="relative rounded-[2rem] shadow-xl flex justify-center overflow-hidden bg-amber-100 active:scale-95"
+              style={{ width: 'min(26vmin, 220px)', height: 'min(22vmin, 186px)' }}>
+              <img src={character.imageSrc} alt="" className="h-full object-contain" />
+              <img src={accSrc(mode === 'draw' ? 'rainbow' : 'glasses_heart')} alt=""
+                className="absolute right-0 bottom-0 w-1/2 drop-shadow-md" />
+            </button>
+          ))}
+          <button type="button" aria-label="Салон принцессы" onClick={openSalon}
+            className="relative rounded-[2rem] shadow-xl overflow-hidden bg-pink-100 active:scale-95"
+            style={{width:'min(26vmin, 220px)',height:'min(22vmin, 186px)'}}>
+            <Face id={1}/><span className="absolute right-0 bottom-0 w-1/2"><MakeupIcon tool="lip" color="#ff4187"/></span>
+          </button>
           {choices.map((m) => (
             <button key={m.id} type="button" aria-label={m.name}
               onClick={() => { setMaskId(m.id); soundEngine.playGameOk(soundEnabled); window.setTimeout(() => next(), 250); }}
@@ -206,6 +225,12 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
         <div className="flex items-center gap-[3vmin]">
           <div className={`transition-transform duration-500 ${photo.taken ? 'rotate-[-4deg] p-[1.6vmin] pb-[6vmin] bg-white shadow-2xl rounded-lg' : ''}`}>{stage}</div>
           <div className="flex flex-col items-center gap-[3vmin]" style={{ width: 'min(14vmin, 112px)' }}>
+            {step === 'draw' && paint.activity > 0 && (
+              <button type="button" aria-label="Смыть рисунок" onClick={() => { paint.clear(); soundEngine.playGameFlip(soundEnabled); }}
+                className="w-[min(11vmin,86px)] rounded-full active:scale-90">
+                <img src="/assets/design/ui/btn_replay.webp" alt="" draggable={false} />
+              </button>
+            )}
             {(step === 'paint' || step === 'draw' || step === 'dress') && <DoneButton ref={doneRef} show={ready} onClick={goNext} />}
             {mirror && !photo.taken && (
               <button ref={photoRef} type="button" aria-label="Фото" onClick={() => { photo.shoot(); say('fm_photo', soundEnabled); }}

@@ -1,0 +1,150 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {ArrowLeft,ChevronLeft,ChevronRight,Crown,Heart,Map as MapIcon,Star,Users,BookHeart} from 'lucide-react';
+import { MAP_MARKERS } from '../data/mapLayout';
+import type { AllGameMode } from '../data/kitchenData';
+import { CHARACTERS } from '../data/characters';
+import { useCachedTv,useOnline } from '../utils/tvCache';
+import { hasSticker,wishes } from '../utils/wishes';
+import { HeroPicker } from './HeroPicker';
+import { MapHub } from './MapHub';
+import { Dress } from './PrincessDoll';
+import { playVoice } from '../utils/voice';
+import { TownWalk } from './TownWalk';
+import './town.css';
+
+type Place = AllGameMode|'castle';
+const places:{title:string;items:Place[]}[]=[
+  {title:'Кафе Анны',items:['pizza','cake','icecream','pancakes','cookies','fruitart','milkshake','drinks','skewers','burger','pasta','soup','sandwich','popcorn','picnic']},
+  {title:'Замок принцесс',items:['castle','wardrobe','lift','face','birthday','weather']},
+  {title:'Мастерская',items:['coloring','tshirt','face','fruitart','music','letters','numbers','emotions','simon']},
+  {title:'Дом и сад',items:['house','wash','doctor','feed','bedtime','garden','laundry','phone','tv','rain']},
+  {title:'Путешествия и магазины',items:['train','delivery','shoplist','shopheroes','shadow','coins','fishing','picnic']},
+  {title:'Парк игр',items:['puzzle','memory','bubbles','popit','marble','dice','bigsmall','domino','straws','simon']},
+];
+const defaultPins:Place[]=['lift','pizza','fruitart','wardrobe','icecream'];
+const pinKey='anna.town.pins.v1';
+const marker=(mode:Place)=>MAP_MARKERS.find(m=>m.mode===mode);
+const title=(mode:Place)=>marker(mode)?.aria??'Комната принцесс';
+function readPins():Place[]{
+  try{
+    const ids=JSON.parse(localStorage.getItem(pinKey)??'null');
+    if(Array.isArray(ids))return ids.filter(id=>id==='castle'||marker(id)).slice(0,5);
+  }catch{/* use defaults */}
+  return defaultPins;
+}
+function Building({id}:{id:number}){
+  return <span className="town-building" style={{backgroundPosition:(id%3)*50+'% '+(id<3?'0%':'100%')}}/>;
+}
+export function GameIcon({mode}:{mode:Place}){
+  if(mode==='castle') return <Building id={1}/>;
+  if(mode==='wardrobe')return <span className="block h-full p-[8%] bg-rose-100"><Dress id={0}/></span>;
+  return <img alt="" draggable={false} src={`/assets/princess/markers/${marker(mode)?.img}.webp`}/>;
+}
+export function StickerFlash(){
+  const [stamp,setStamp]=useState<{id:string;mode:AllGameMode}|null>(null);
+  useEffect(()=>{
+    let timer:number;
+    const onEarn=(e:Event)=>{
+      setStamp((e as CustomEvent).detail);
+      clearTimeout(timer);
+      timer=window.setTimeout(()=>setStamp(null),2300);
+    };
+    window.addEventListener('anna-sticker',onEarn);
+    return ()=>{clearTimeout(timer);window.removeEventListener('anna-sticker',onEarn)};
+  },[]);
+  return stamp?<div className="town-stamp" role="status" aria-label="Новая наклейка">
+    <img alt="" src={CHARACTERS.find(c=>c.id===stamp.id)?.imageSrc}/><Star fill="#ffd532"/><span><GameIcon mode={stamp.mode}/></span>
+  </div>:null;
+}
+export type TownPage={area:number|'town'|'album'|'map';page:number};
+const home:TownPage={area:'town',page:0};
+type Props=React.ComponentProps<typeof MapHub>&{view:TownPage;go:(view:TownPage)=>void};
+export function TownHub({view,go,...props}:Props){
+  const {characters,selectedCharacterId,onSelectCharacter,onStartMode,onCastle,onTap,voiceEnabled=true}=props;
+  const {area,page}=view;
+  const online=useOnline(),cache=useCachedTv();
+  const [picking,setPicking]=useState(false);
+  const [pins,setPins]=useState(readPins);
+  const swiped=useRef(false);
+  const down=useRef<{x:number;y:number}|null>(null);
+  const guest=characters.find(c=>c.id===selectedCharacterId)??characters[0];
+  const visible=(id:Place)=>id!=='tv'||online||!!cache?.size;
+  const list=typeof area==='number'?places[area].items.filter(visible):[];
+  const pages=Math.ceil(list.length/6);
+  const active=Math.min(page,Math.max(0,pages-1));
+  const move=(next:TownPage)=>{onTap?.(3);go(next)};
+  const open=(id:Place)=>id==='castle'?onCastle():onStartMode(id);
+  const flip=(n:number)=>{if(pages>1)move({area,page:(active+pages+n)%pages})};
+  const pin=(mode:Place)=>{
+    const next=pins.includes(mode)?pins.filter(x=>x!==mode):[mode,...pins].slice(0,5);
+    setPins(next);onTap?.(6);
+    try{localStorage.setItem(pinKey,JSON.stringify(next))}catch{/* session only */}
+  };
+  const goals=wishes(guest.id);
+  const complete=goals.every(id=>hasSticker(guest.id,id));
+  const back=<button className="town-round town-back" aria-label="В городок" onClick={()=>move(home)}><ArrowLeft/></button>;
+  if(area==='map')return <><MapHub {...props}/>{back}</>;
+  return <main className="town" aria-label="Городок Анны">
+    {area!=='town'&&back}
+    {area==='town'&&<>
+      <button className="town-round town-map" aria-label="Большая карта" onClick={()=>move({area:'map',page:0})}><MapIcon/></button>
+      <section className="town-streets">
+        {places.map(({title},i)=><button key={title} aria-label={title} onClick={()=>move({area:i,page:0})}>
+          <Building id={i}/>
+        </button>)}
+      </section>
+      <TownWalk key={guest.id} people={characters} companion={guest} paused={picking}
+        sound={voiceEnabled} onTap={()=>onTap?.(4)} icon={GameIcon} title={title}
+        onPlay={(friend,mode)=>{onSelectCharacter(friend);onStartMode(mode)}}/>
+      <nav className="town-pins" aria-label="Любимые игры">
+        <Heart fill="#ff507b" color="white"/>
+        {pins.filter(visible).map(id=><button key={id} className="town-game" aria-label={title(id)} onClick={()=>open(id)}><GameIcon mode={id}/></button>)}
+        {!pins.filter(visible).length&&<button className="town-round" aria-label="Вернуть любимые игры" onClick={()=>{setPins(defaultPins);try{localStorage.removeItem(pinKey)}catch{}}}>+</button>}
+      </nav>
+    </>}
+    {area==='town'&&<button className="town-invite" aria-label="Выбрать гостя" onClick={()=>setPicking(true)}><Users/></button>}
+    {area!=='album'&&<button className="town-buddy" aria-label={'Желания гостя '+guest.name} onClick={()=>move({area:'album',page:0})}>
+      <img src={guest.imageSrc} alt=""/><BookHeart fill="#ff7197" color="white"/>
+      {complete&&<Crown className="town-crown" fill="#ffcb29"/>}
+    </button>}
+    {typeof area==='number'&&<section className="town-room" aria-label={places[area].title}
+      onClickCapture={e=>{if(swiped.current&&e.detail){e.stopPropagation();swiped.current=false}}}
+      onPointerDown={e=>{swiped.current=false;down.current={x:e.clientX,y:e.clientY}}}
+      onPointerCancel={()=>down.current=null}
+      onPointerUp={e=>{
+        if(!down.current)return;
+        const dx=e.clientX-down.current.x,dy=e.clientY-down.current.y;
+        down.current=null;
+        if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)){swiped.current=true;flip(dx<0?1:-1)}
+      }}>
+      <Building id={area}/>
+      <div className="town-grid" key={active}>
+        {list.slice(active*6,active*6+6).map(id=><div key={id} className="town-tile">
+          <button className="town-game" aria-label={title(id)} onClick={()=>open(id)}><GameIcon mode={id}/></button>
+          <button className="town-like" aria-label={'Любимое — '+title(id)} aria-pressed={pins.includes(id)} onClick={()=>pin(id)}>
+            <Heart fill={pins.includes(id)?'#ff4275':'#e3cfb6'}/>
+          </button>
+        </div>)}
+      </div>
+      {pages>1&&<div className="town-turn">
+        <button className="town-round" aria-label="Назад" onClick={()=>flip(-1)}><ChevronLeft/></button>
+        {Array.from({length:pages},(_,i)=><button key={i} aria-label={'Страница '+(i+1)} aria-current={active===i} onClick={()=>move({area,page:i})}/>)}
+        <button className="town-round" aria-label="Дальше" onClick={()=>flip(1)}><ChevronRight/></button>
+      </div>}
+    </section>}
+    {area==='album'&&<section className="town-album">
+      <button className="town-portrait" aria-label="Сменить героя" onClick={()=>setPicking(true)}>
+        <img src={guest.imageSrc} alt={guest.name}/><Users/>{complete&&<Crown className="town-crown" fill="#ffcb29"/>}
+      </button>
+      <div className="town-wishes">
+        {goals.map(mode=><button key={mode} className="town-wish" aria-label={title(mode)} onClick={()=>open(mode)}>
+          <span className="town-game"><GameIcon mode={mode}/></span>
+          <Star aria-label={hasSticker(guest.id,mode)?'Получено':'Желание'} fill={hasSticker(guest.id,mode)?'#ffcb29':'#c6b6bf'}/>
+        </button>)}
+      </div>
+    </section>}
+    {picking&&<div className="town-picker" onClick={()=>setPicking(false)}>
+      <HeroPicker characters={characters} selectedId={guest.id} onPick={c=>{onSelectCharacter(c);playVoice('hero_'+c.id,voiceEnabled,undefined,'replace');setPicking(false);go({area:'album',page:0})}}/>
+    </div>}
+  </main>;
+}

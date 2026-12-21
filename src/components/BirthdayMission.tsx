@@ -1,3 +1,4 @@
+import { partyCake } from '../utils/partyCake';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS, CharacterItem } from '../data/characters';
 import { hasReactionAnim, reactionAnimUrl } from '../data/reactionAssets';
@@ -192,7 +193,7 @@ export const BirthdayMission: React.FC<{ character: CharacterItem; soundEnabled:
                 {Array.from({ length: age }).map((_, k) => <span key={k} className={`w-[3.6vmin] h-[3.6vmin] rounded-full border-4 border-white ${k < candles ? 'bg-[#22C55E]' : 'bg-white/60'}`} />)}
               </div>
               <button ref={cakeRef} type="button" aria-label="Торт" onClick={addCandle} className="relative" style={{ width: 'min(40vmin, 340px)' }}>
-                <img src="/assets/cake/cakes/pink.webp" alt="" draggable={false} className="w-full pointer-events-none drop-shadow-xl" />
+                <img src={partyCake()} alt="" draggable={false} className="w-full pointer-events-none drop-shadow-xl" />
                 <div className="absolute left-[18%] right-[18%] top-[2%] flex justify-around items-end pointer-events-none">
                   {Array.from({ length: candles }).map((_, k) => (
                     <div key={k} className="relative flex flex-col items-center animate-pop-in">

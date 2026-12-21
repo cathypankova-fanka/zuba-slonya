@@ -1,3 +1,4 @@
+import { CafeMenu } from './Cafe';
 import React, { useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { pickReaction } from '../data/reactions';
@@ -177,8 +178,25 @@ export const MilkshakeMission: React.FC<{ character: CharacterItem; soundEnabled
     </div>
   );
 
+  const dragStart=useRef<{x:number;y:number}|null>(null);
+  const [offset,setOffset]=useState({x:0,y:0});
+  const releaseJar=()=>{dragStart.current=null;setOffset({x:0,y:0})};
   const blender = (
-    <div ref={jarRef} onClick={step === 'pour' ? pour : undefined} className={`relative ${blending ? 'animate-[wiggle_0.15s_infinite]' : ''}`} style={{ width: JAR, height: `calc(${JAR} * 1.375)` }}>
+    <div ref={jarRef} onPointerDown={e=>{
+        if(step!=='pour'||pouring)return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dragStart.current={x:e.clientX,y:e.clientY};
+      }} onPointerMove={e=>{
+        const start=dragStart.current;
+        if(start)setOffset({x:e.clientX-start.x,y:e.clientY-start.y});
+      }} onPointerCancel={releaseJar} onPointerUp={e=>{
+        const start=dragStart.current,r=glassRef.current?.getBoundingClientRect();
+        if(start&&r&&(Math.hypot(e.clientX-start.x,e.clientY-start.y)<14||
+          (e.clientX>r.left-55&&e.clientX<r.right+55&&e.clientY>r.top-90&&e.clientY<r.bottom+40)))pour();
+        releaseJar();
+      }} className={`relative ${blending ? 'animate-[wiggle_0.15s_infinite]' : ''}`} style={{touchAction:'none',zIndex:step==='pour'?3:undefined,
+        transform:step==='pour'?(pouring?'translate(22%,-16%) rotate(35deg)':`translate(${offset.x}px,${offset.y}px)`):undefined,
+        transition:dragStart.current?'none':'transform .32s', width: JAR, height: `calc(${JAR} * 1.375)` }}>
       <img src={P('blender')} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
       {/* содержимое кувшина (поверх стекла) */}
       <div className="absolute overflow-hidden" style={{ left: '9%', width: '60%', top: '6%', height: '53%', borderRadius: '0 0 18% 18%' }}>
@@ -194,11 +212,11 @@ export const MilkshakeMission: React.FC<{ character: CharacterItem; soundEnabled
   );
 
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'fruit' || step === 'top'}
+    <CookScreen kitchen="beach" stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'fruit' || step === 'top'}
       recipe={step !== 'pick' && step !== 'serve' ? <ShakeGlass color={recipe.color} level={0.85} tops={recipe.tops} size="38%" /> : undefined}
       tray={tray}>
       {step === 'pick' && (
-        <div className="flex gap-[3vmin] flex-wrap justify-center items-end">
+        <CafeMenu character={character} soundEnabled={soundEnabled} className="flex gap-[3vmin] flex-wrap justify-center items-end">
           {RECIPES.map((r) => (
             <button key={r.id} type="button" aria-label={`милкшейк ${r.id}`} onClick={() => { setRecipe(r); soundEngine.playGameOk(soundEnabled); window.setTimeout(() => next(), 250); }}
               className="rounded-[2.5rem] bg-white/90 shadow-xl px-[2.5vmin] pt-[7vmin] pb-[2vmin] active:scale-95 transition-transform">
@@ -206,7 +224,7 @@ export const MilkshakeMission: React.FC<{ character: CharacterItem; soundEnabled
               <div className="flex justify-center gap-1 mt-2">{r.items.map((x) => <img key={x} src={item(x).src} alt="" className="w-[6vmin] h-[6vmin] object-contain" />)}</div>
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
 
       {(step === 'milk' || step === 'fruit' || step === 'lid' || step === 'blend' || step === 'pour') && (

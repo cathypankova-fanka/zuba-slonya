@@ -1,3 +1,4 @@
+import { CafeMenu } from './Cafe';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { SandwichBreadId, SandwichFillingId, SANDWICH_FILLINGS } from '../data/kitchenData';
@@ -122,7 +123,7 @@ export const SandwichMission: React.FC<{ character: CharacterItem; soundEnabled:
     if (step === 'spread') addBlob(e);
     if (step === 'cut') swipe.current = { sx: e.clientX, sy: e.clientY };
   };
-  const addBlob = (e: React.PointerEvent) => {
+  const addBlob = (e: {clientX:number;clientY:number}) => {
     const r = boardRef.current!.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     if (x < 0.1 || x > 0.9 || y < 0.1 || y > 0.9) return;
@@ -189,7 +190,7 @@ export const SandwichMission: React.FC<{ character: CharacterItem; soundEnabled:
         <>
           {step === 'spread' ? (
             blobs.map((b, i) => (
-              <span key={i} className="absolute rounded-full" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: '13%', height: '13%', transform: 'translate(-50%,-50%)', background: recipe.spread === 'jam' ? '#E11D48' : recipe.spread === 'cream_cheese' ? '#FFFBEB' : '#FEF08A', opacity: 0.9 }} />
+              <span key={i} className="absolute rounded-full" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: '17%', height: '17%', transform: 'translate(-50%,-50%)', background: `url(${getSandwichSpreadAssetUrl(recipe.spread)}) center/420%`, boxShadow:'inset 0 3px 4px #ffffff42' }} />
             ))
           ) : (
             getSandwichSpreadAssetUrl(recipe.spread) && <img src={getSandwichSpreadAssetUrl(recipe.spread)!} alt="" className="absolute inset-[16%] w-[68%] h-[68%] object-contain" />
@@ -223,7 +224,10 @@ export const SandwichMission: React.FC<{ character: CharacterItem; soundEnabled:
 
   const spreadUrl = getSandwichSpreadAssetUrl(recipe.spread);
   const tray =
-    step === 'spread' && spreadUrl ? <Plate src={spreadUrl} label="Намазка" />
+    step === 'spread' && spreadUrl ? <Plate src={spreadUrl} label="Намазка" target={boardRef} brush={(_,p)=>{
+      const r=boardRef.current!.getBoundingClientRect();
+      addBlob({clientX:r.left+p.x*r.width,clientY:r.top+p.y*r.height});
+    }} />
     : step === 'layers' ? <LoopScroller>{shelf.map((f) => (
       <Plate key={f} src={getSandwichFillingAssetUrl(f)} label={nameOf(f)}
         plateRef={(el) => { plateEls.current[f] = el; }}
@@ -235,11 +239,11 @@ export const SandwichMission: React.FC<{ character: CharacterItem; soundEnabled:
     : undefined;
 
   return (
-    <CookScreen stepKey={step} stepIdx={stepIdx} total={STEPS.length} done={doneFx} trayLoop={step === 'layers'}
+    <CookScreen kitchen="italy" stepKey={step} stepIdx={stepIdx} total={STEPS.length} done={doneFx} trayLoop={step === 'layers'}
       recipe={step !== 'pick' && step !== 'serve' ? <SandwichPicture r={recipe} size="86%" closed={false} /> : undefined}
       tray={tray}>
       {step === 'pick' && (
-        <div className={`grid ${window.innerHeight > window.innerWidth * 1.2 ? 'grid-cols-2' : 'grid-cols-4 pr-[min(15vmin,140px)]'} gap-[2.5vmin]`}>
+        <CafeMenu character={character} soundEnabled={soundEnabled} className={`grid ${window.innerHeight > window.innerWidth * 1.2 ? 'grid-cols-2' : 'grid-cols-4 pr-[min(15vmin,140px)]'} gap-[2.5vmin]`}>
           {RECIPES.map((r) => (
             <button key={r.id} type="button" aria-label={r.title}
               onClick={() => { if (doneFx) return; setRecipe(r); soundEngine.playGameOk(soundEnabled); window.setTimeout(() => goNext(), 250); }}
@@ -247,7 +251,7 @@ export const SandwichMission: React.FC<{ character: CharacterItem; soundEnabled:
               <SandwichPicture r={r} size={window.innerHeight > window.innerWidth * 1.2 ? 'min(34vw, 15vh)' : 'min(22vmin, 200px)'} closed={false} />
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
 
       {(step === 'spread' || step === 'layers' || step === 'top' || step === 'cut') && (

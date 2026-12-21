@@ -1,3 +1,4 @@
+import { CafeMenu } from './Cafe';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { pickReaction } from '../data/reactions';
@@ -170,8 +171,8 @@ export const BurgerMission: React.FC<{ character: CharacterItem; soundEnabled: b
   };
 
   // ---------- кетчуп ----------
-  const ketchupRub = useRub(step === 'ketchup' && !doneFx, (d, p) => {
-    setBottleAt(p);
+  const ketchupStroke = (d:number,p:{x:number;y:number},carried=false)=>{
+    if(!carried) setBottleAt(p);
     if (d <= 0 && ketchup.length) return;
     // кетчуп ложится на верхний слой: середина его видимой поверхности
     const last = layer(order[order.length - 1]);
@@ -192,7 +193,8 @@ export const BurgerMission: React.FC<{ character: CharacterItem; soundEnabled: b
       if (k.length < KETCHUP && n.length >= KETCHUP) window.setTimeout(() => next(), 600);
       return n;
     });
-  });
+  };
+  const ketchupRub = useRub(step === 'ketchup' && !doneFx,ketchupStroke);
 
   const putLid = () => { if (doneFx || stack.includes('bun_top')) return; soundEngine.playGamePop(soundEnabled, 8); setStack((s) => [...s, 'bun_top']); window.setTimeout(() => next(), 900); };
 
@@ -247,6 +249,8 @@ export const BurgerMission: React.FC<{ character: CharacterItem; soundEnabled: b
     : step === 'build' ? <LoopScroller>{shelf.map((l) => (
       <Plate key={l.id} src={l.src} label={l.name} plateRef={pRef(l.id)} onPick={() => addLayer(l.id)} target={stackRef} onDrop={() => addLayer(l.id)} wrong={wrong === l.id} />
     ))}</LoopScroller>
+    : step === 'ketchup' ? <Plate label="Кетчуп" src={bottleSrc('#DC2626')} target={stackRef}
+        brush={(d,p)=>{if(!doneFx)ketchupStroke(d,p,true)}}/>
     : step === 'lid' ? <Plate src={P('bun_top')} label="Верхняя булочка" plateRef={pRef('bun_top')} onPick={putLid} target={stackRef} onDrop={putLid} dim={stack.includes('bun_top')} />
     : step === 'cut' || step === 'fry' || step === 'salt' ? <div className="h-[min(14vmin,110px)]" aria-hidden />
     : undefined;
@@ -297,12 +301,12 @@ export const BurgerMission: React.FC<{ character: CharacterItem; soundEnabled: b
   );
 
   return (
-    <CookScreen stepKey={step === 'flip' ? 'grill' : step === 'lid' ? 'ketchup' : step} stepIdx={idx} total={STEPS.length} done={doneFx}
+    <CookScreen kitchen="italy" stepKey={step === 'flip' ? 'grill' : step === 'lid' ? 'ketchup' : step} stepIdx={idx} total={STEPS.length} done={doneFx}
       trayLoop={step === 'build'}
       recipe={step !== 'pick' && step !== 'serve' ? <div className="w-[70%]"><Burger layers={finishedBurger} w="100%" /></div> : undefined}
       tray={tray}>
       {step === 'pick' && (
-        <div className={`grid ${portrait ? 'grid-cols-3 px-3' : 'grid-cols-6 pl-3 pr-[min(15vmin,140px)]'} gap-[2vmin]`}>
+        <CafeMenu character={character} soundEnabled={soundEnabled} className={`grid ${portrait ? 'grid-cols-3 px-3' : 'grid-cols-6 pl-3 pr-[min(15vmin,140px)]'} gap-[2vmin]`}>
           {RECIPES.map((r) => (
             <button key={r.id} type="button" aria-label={r.name} onClick={() => { if (doneFx) return; setRecipe(r); next(); }}
               className="rounded-[1.6rem] bg-white/90 shadow-xl p-[1.5vmin] flex flex-col items-center gap-1 active:scale-95 transition-transform">
@@ -310,7 +314,7 @@ export const BurgerMission: React.FC<{ character: CharacterItem; soundEnabled: b
               <div className="flex justify-center flex-wrap gap-0.5 max-w-[26vw] sm:max-w-none">{r.mid.map((x, i) => <img key={i} src={layer(x).src} alt="" className="w-[min(5.5vmin,34px)] h-[min(5.5vmin,34px)] object-contain" />)}</div>
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
 
       {(step === 'grill' || step === 'flip') && (

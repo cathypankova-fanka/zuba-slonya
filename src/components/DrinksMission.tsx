@@ -1,3 +1,4 @@
+import { CafeMenu } from './Cafe';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { DrinkAddonId, DrinkCategoryId, DRINK_ADDONS, DRINK_FLAVORS, DrinkState } from '../data/kitchenData';
@@ -223,11 +224,11 @@ export const DrinksMission: React.FC<{ character: CharacterItem; soundEnabled: b
   );
 
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={steps.length} done={doneFx} trayLoop={step === 'top'}
+    <CookScreen kitchen="beach" stepKey={step} stepIdx={idx} total={steps.length} done={doneFx} trayLoop={step === 'top'}
       recipe={step !== 'pick' && step !== 'serve' ? <img src={recipeImg} alt="" className="w-[80%] h-[80%] object-contain" /> : undefined}
       tray={tray}>
       {step === 'pick' && (
-        <div className="grid grid-cols-3 gap-[2.5vmin]">
+        <CafeMenu character={character} soundEnabled={soundEnabled} className="grid grid-cols-3 gap-[2.5vmin]">
           {RECIPES.map((r) => (
             <button key={r.flavor} type="button" aria-label={flavorOf(r.flavor).name}
               onClick={() => { if (busy.current || doneFx) return; setRecipe(r); next(); }}
@@ -235,7 +236,7 @@ export const DrinksMission: React.FC<{ character: CharacterItem; soundEnabled: b
               <img src={getDrinkRecipeAssetUrl(r.flavor) ?? ''} alt="" draggable={false} className="object-contain" style={{ width: 'min(22vmin, 190px)', height: 'min(22vmin, 190px)' }} />
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
 
       {(needRow || step === 'stir') ? <div className="flex flex-col items-center gap-[3vmin] min-h-0">
@@ -251,7 +252,7 @@ export const DrinksMission: React.FC<{ character: CharacterItem; soundEnabled: b
       {(step === 'pour' || step === 'ice' || step === 'stir' || step === 'top') && (
         <div ref={centerRef} className="relative"
           onPointerDown={stirDown} onPointerMove={stirMove} onPointerUp={stirUp} onPointerCancel={stirUp}
-          style={{ width: 'min(96vmin, 860px)', height: 'min(72vmin, 640px, calc(100dvh - 340px))', touchAction: 'none' }}>
+          style={{ width: 'min(96vmin, 860px)', height: 'min(80vw, 55dvh, 640px)', touchAction: 'none' }}>
           <DrinksPourCanvas drink={drink} soundEnabled={soundEnabled} isCarryingDish={false} isCrumbsPhase={false}
             minimal zoom={1.25} canPour={step === 'pour' && !!bottle && !doneFx}
             onSetPourLevel={setLevel} onStirDrink={() => setStirAngle((x) => x + 1)}

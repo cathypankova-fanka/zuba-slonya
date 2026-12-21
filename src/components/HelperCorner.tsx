@@ -11,7 +11,6 @@ const BY_EVENT: Record<string, string[]> = {
   idle: ['wave', 'bigeyes', 'raspberry', 'partypop', 'sleepy'],
 };
 const RANDOM_PLAY = ['sleepy', 'peekaboo', 'wave', 'bigeyes', 'dance'];
-const ALL = [...IDLES, 'dance', 'jumpspin', 'partypop', 'superhero', 'wave', 'bigeyes', 'dizzy', 'raspberry', 'peekaboo', 'sleepy'];
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 /** Маленький помощник в углу: циклы ожидания (ping-pong), случайные шалости и реакции на события игры. */
@@ -30,7 +29,6 @@ export const HelperCorner: React.FC = () => {
   };
 
   useEffect(() => {
-    ALL.forEach((n) => { const i = new Image(); i.src = url(n); }); // прогрев кэша
     const onEvt = (e: Event) => {
       const k = (e as CustomEvent<string>).detail;
       play(pick(BY_EVENT[k] ?? BY_EVENT.idle));

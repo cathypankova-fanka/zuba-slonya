@@ -1,3 +1,5 @@
+import { useMovePieces } from './CookKit';
+import { CafeMenu } from './Cafe';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { pickReaction } from '../data/reactions';
@@ -78,7 +80,7 @@ const PastaDish: React.FC<{ width: string; children?: React.ReactNode; sauce?: R
         </div>
       )}
       {tops.map((t, i) => (
-        <span key={i} className="absolute pointer-events-none" style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, width: `${21 * t.k}%`, transform: `translate(-50%,-50%) rotate(${t.rot}deg)` }}>
+        <span key={i} data-piece={i} className="absolute pointer-events-none" style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, width: `${21 * t.k}%`, transform: `translate(-50%,-50%) rotate(${t.rot}deg)` }}>
           <img src={ing(t.id).src} alt="" draggable={false} className="w-full animate-pop-in drop-shadow" />
         </span>
       ))}
@@ -156,8 +158,8 @@ export const PastaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
     const n = [...inPan, id]; setInPan(n);
     if (recipe.items.every((x) => n.includes(x))) window.setTimeout(() => next(), 900);
   };
-  const pourRub = useRub(step === 'pour' && !doneFx, (_d, p) => {
-    setPourAt(p);
+  const pourSauce = (_d:number, p:{x:number;y:number}, carried=false) => {
+    if(!carried) setPourAt(p);
     // точка в коробке тарелки → в коробку соуса (left 20% w 60%, top 4% h 52%)
     const sx = (p.x - 0.19) / 0.62, sy = (p.y - 0.05) / 0.48;
     if (sx < -0.05 || sx > 1.05 || sy < -0.05 || sy > 1.05) return;
@@ -170,7 +172,8 @@ export const PastaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
       setCover(v);
       if (v >= 0.85 && v - added / CELLS.length < 0.85) window.setTimeout(() => { setCover(1); next(); }, 400);
     }
-  });
+  };
+  const pourRub = useRub(step==='pour' && !doneFx,pourSauce);
   const addTop = (id: string, at?: { x: number; y: number }) => {
     if (doneFx || tops.length >= 40) return;
     soundEngine.playGamePop(soundEnabled, 5 + (tops.length % 4));
@@ -182,6 +185,7 @@ export const PastaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
     const r = dishRef.current?.getBoundingClientRect();
     addTop(id, r ? { x: Math.min(0.85, Math.max(0.15, (x - r.left) / r.width)), y: Math.min(0.7, Math.max(0.1, (y - r.top) / r.height)) } : undefined);
   };
+  const movePieces=useMovePieces(setTops,.1,.7);
   const finishTop = () => { if (doneFx || tops.length < 1) return; next(); };
 
   // ---------- подсказки ----------
@@ -304,12 +308,12 @@ export const PastaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
   );
 
   return (
-    <CookScreen stepKey={step === 'pasta' || step === 'stir' ? 'fire' : step} stepIdx={idx} total={STEPS.length} done={doneFx}
+    <CookScreen kitchen="italy" stepKey={step === 'pasta' || step === 'stir' ? 'fire' : step} stepIdx={idx} total={STEPS.length} done={doneFx}
       trayLoop={step === 'sauce' || step === 'top'}
       recipe={step !== 'pick' && step !== 'serve' ? <PastaDish width="88%" sauce={recipe} blobs="full" tops={[]} /> : undefined}
       tray={tray}>
       {step === 'pick' && (
-        <div className={`grid ${portrait ? 'grid-cols-3 px-3' : 'grid-cols-6 pl-3 pr-[min(15vmin,140px)]'} gap-[2vmin]`}>
+        <CafeMenu character={character} soundEnabled={soundEnabled} className={`grid ${portrait ? 'grid-cols-3 px-3' : 'grid-cols-6 pl-3 pr-[min(15vmin,140px)]'} gap-[2vmin]`}>
           {RECIPES.map((r) => (
             <button key={r.id} type="button" aria-label={r.name} onClick={() => { if (doneFx) return; setRecipe(r); next(); }}
               className="rounded-[1.6rem] bg-white/90 shadow-xl p-[1.5vmin] flex flex-col items-center gap-1 active:scale-95 transition-transform">
@@ -317,7 +321,7 @@ export const PastaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
               <div className="flex justify-center gap-1">{r.items.map((x) => <img key={x} src={ing(x).src} alt="" className="w-[min(6.5vmin,44px)] h-[min(6.5vmin,44px)] object-contain" />)}</div>
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
 
       {(step === 'fire' || step === 'pasta' || step === 'stir') && (
@@ -384,7 +388,7 @@ export const PastaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
 
       {step === 'pour' && (
         <div className="flex flex-col items-center gap-[3vmin]">
-          <img src={recipe.bowl} alt="" className="w-[min(22vmin,150px)] pointer-events-none animate-gentle-float" style={{ visibility: pourAt ? 'hidden' : 'visible' }} />
+          <Plate src={recipe.bowl} label="Полить соусом" target={dishRef} brush={(d,p)=>pourSauce(d,p,true)}/>
           <PastaDish width={DISH} sauce={recipe} blobs={cover >= 1 ? 'full' : blobs} tops={[]} boxRef={(el: HTMLDivElement | null) => { (pourRub.ref as React.MutableRefObject<HTMLDivElement | null>).current = el; (dishRef as React.MutableRefObject<HTMLDivElement | null>).current = el; }}
             onPointerDown={pourRub.onPointerDown} onPointerMove={pourRub.onPointerMove}
             onPointerUp={() => { pourRub.onPointerUp(); setPourAt(null); }} onPointerCancel={() => { pourRub.onPointerCancel(); setPourAt(null); }}
@@ -405,7 +409,7 @@ export const PastaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
 
       {step === 'top' && (
         <div className="flex flex-col items-center gap-[3vmin]">
-          <PastaDish width={DISH} sauce={recipe} blobs="full" tops={tops} boxRef={dishRef} />
+          <PastaDish width={DISH} sauce={recipe} blobs="full" tops={tops} boxRef={dishRef} className="editable-dish touch-none" {...movePieces} />
           <DoneButton ref={doneRef} show={tops.length >= 3} onClick={finishTop} />
         </div>
       )}

@@ -1,3 +1,4 @@
+import { CafeMenu } from './Cafe';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { pickReaction } from '../data/reactions';
@@ -102,18 +103,18 @@ export const SkewersMission: React.FC<{ character: CharacterItem; soundEnabled: 
 
   const W = 'min(92vmin, 820px)';
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'build'}
+    <CookScreen kitchen="beach" stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'build'}
       recipe={step !== 'pick' && step !== 'serve' ? <div className="w-[88%]"><Skewer items={pattern} w="100%" /></div> : undefined}
       tray={tray}>
       {step === 'pick' && (
-        <div className="flex flex-col gap-[2.5vmin]">
+        <CafeMenu character={character} soundEnabled={soundEnabled} className="flex flex-col gap-[2.5vmin]">
           {PATTERNS.map((p, i) => (
             <button key={i} type="button" aria-label={`шашлычок ${i + 1}`} onClick={() => { setPattern(p); soundEngine.playGameOk(soundEnabled); window.setTimeout(() => next(), 250); }}
               className="rounded-full bg-white/90 shadow-xl px-[3vmin] py-[1vmin] active:scale-95 transition-transform">
-              <Skewer items={p} w="min(64vmin, 560px)" />
+              <div className="wide-order"><Skewer items={p} w="100%" /></div>
             </button>
           ))}
-        </div>
+        </CafeMenu>
       )}
 
       {step === 'cut' && (

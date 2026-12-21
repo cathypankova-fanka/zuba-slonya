@@ -1,0 +1,76 @@
+.royal-room {
+  position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none;
+  background: #ffdfad url('/assets/princess/bg/throne.webp') center / 100% 100% no-repeat;
+}
+.royal-stage { position: relative; margin: auto; height: 100%; max-width: 180vh; }
+.royal-room button { cursor: pointer; touch-action: none; }
+.royal-room img { pointer-events: none; -webkit-user-drag: none; }
+.royal-actor { position: absolute; translate: -50% 0; pointer-events: none; }
+.royal-actor::before {
+  content: ''; position: absolute; bottom: -3%; left: 10%; width: 80%; height: 12%;
+  background: radial-gradient(ellipse,#75321e61,transparent 70%);
+}
+.royal-body, .royal-motion { width: 100%; height: 100%; position: relative; }
+.royal-motion { transform-origin: center bottom; }
+.royal-sprite { transform-origin: center bottom; animation: royal-breathe 3s ease-in-out infinite; }
+.royal-toy { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; }
+.royal-sprite { width: 100%; height: 100%; object-fit: contain; object-position: center bottom;
+  filter: drop-shadow(0 .75vmin .55vmin #78370a38); }
+.royal-zuba { width: min(25%,33vh); aspect-ratio: .93; }
+.royal-slonya { width: min(37%,54vh); aspect-ratio: 1.12; }
+.royal-guest { left: 50%; bottom: 59%; height: 33%; width: min(24%,22vh); }
+.royal-cake { left: 50%; bottom: 6%; width: min(24%,32vh); aspect-ratio: 1.1; }
+.royal-crown { position: absolute; width: 54%; left: 23%; bottom: 86%; pointer-events: auto; }
+.royal-crown img { width: 100%; filter: drop-shadow(0 .5vmin .4vmin #7e34174f) drop-shadow(0 0 .9vmin #ffec79); }
+.royal-cake .royal-crown { bottom: 72%; }
+.royal-cake .royal-crown img { animation: royal-float 1.8s ease-in-out infinite; }
+.royal-slonya .royal-crown { width: 36%; left: 30%; bottom: 81%; }
+.royal-zuba .royal-crown { width: 75%; left: 20%; bottom: 65%; }
+.royal-zuba .royal-crown img { rotate: -13deg; }
+.royal-guest .royal-crown { width: min(54%,12vh); left: 50%; translate: -50% 0; bottom: 78%; }
+.royal-next,.royal-bake {
+  position: absolute; border: .5vmin solid #fff3cc; background: linear-gradient(#fffcdf,#ffcc87);
+  box-shadow: 0 .55vmin #dc8542, 0 1vmin 1.5vmin #92351b55; border-radius: 50%;
+  width: clamp(52px,12vmin,114px); aspect-ratio: 1; z-index: 8;
+}
+.royal-next { left: 62%; top: 21%; }
+.royal-next img, .royal-bake img { width: 84%; height: 84%; margin: auto; object-fit: contain; }
+.royal-next svg { position: absolute; right: -14%; bottom: -5%; width: 46%; border-radius: 50%; background: #04b8b2; border: 2px solid white; }
+.royal-bake { right: 2%; bottom: 3%; background: linear-gradient(#80fff1,#12bcca); }
+.royal-home { position: absolute; left: 2%; top: 2%; width: clamp(52px,10vmin,92px); z-index: 10; }
+.royal-next:active, .royal-home:active, .royal-bake:active { scale: .88; }
+.royal-rain, .royal-sparks { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+.royal-rain img { position: absolute; top: -12%; width: 8vmin; animation: royal-fall 2.1s ease-in forwards; }
+.royal-sparks img { position: absolute; width: 18%; left: 41%; top: 17%; animation: royal-star 1s ease-out forwards; }
+.royal-bite { position: absolute; top: 35%; left: 35%; width: 40%; animation: royal-nibble 1.6s both; }
+.fx-royal { animation: royal-bow 1.25s both; }
+.royal-zuba .fx-royal .royal-crown img { animation: royal-hide 1.75s both; }
+.fx-eat, .fx-hihi { animation: royal-laugh .38s 4; }
+.fx-play { animation: royal-hop .6s; }
+.fx-vau { animation: royal-float 1.2s 2; }
+.fx-piu { animation: royal-hop .75s 3; }
+.royal-cake .fx-piu { animation: royal-grow 2.6s; }
+.fx-oi { animation: royal-bow .85s 3; }
+@keyframes royal-breathe { 50% { transform: scale(1.015,1.025); } }
+@keyframes royal-float { 50% { transform: translateY(-14%) rotate(5deg); } }
+@keyframes royal-bow { 30% { transform: scale(1.05,.8) rotate(9deg); } 65% { transform: scale(.96,1.09) rotate(-4deg); } }
+@keyframes royal-hide { 25%,65% { transform: translateY(57%) scale(1.32); } }
+@keyframes royal-hop { 40% { transform: translateY(-22%) rotate(-7deg); } 75% { transform: scale(1.07,.91); } }
+@keyframes royal-grow { 35%,75% { transform: scale(1.55); } }
+@keyframes royal-laugh { 30% { transform: rotate(4deg) scale(1.03,.96); } 70% { transform: rotate(-4deg); } }
+@keyframes royal-nibble { from { transform: translateY(100%) scale(.3); } 30%,55% { transform: scale(1); } to { transform: scale(0); } }
+@keyframes royal-fall { to { transform: translate(-3vw,120vh) rotate(320deg); } }
+@keyframes royal-star { to { transform: translateY(-360%) scale(.4); opacity: 0; } }
+@media (orientation: portrait) {
+  .royal-room { background-size: 112vh 100%; }
+  .royal-next { left: 71%; }
+  .royal-guest { width: 32%; height: min(33%,48vw); }
+  .royal-cake { width: 37%; }
+  .royal-zuba { width: 32%; }
+  .royal-slonya { width: 43%; }
+}
+
+.royal-chest { position: absolute; z-index: 18; left: 2%; bottom: 1%; width: clamp(70px,17vmin,155px); filter: drop-shadow(0 .6vmin .4vmin #70452866); }
+.royal-chest:active { scale: .9; }
+.royal-choices { position: absolute; inset: 0; z-index: 17; display: grid; place-content: center; background: #42215166; backdrop-filter: blur(6px); }
+.royal-choices button { width: min(22vmin,170px); aspect-ratio: 1; }

@@ -1,3 +1,4 @@
+import { earnSticker } from '../utils/wishes';
 import React, { useEffect, useRef, useState } from 'react';
 import { STICKERS } from '../data/artTools';
 import { CharacterItem } from '../data/characters';
@@ -74,6 +75,7 @@ export const TShirtMission: React.FC<{ character: CharacterItem; soundEnabled: b
   useEffect(() => { finished.current = false; }, [step]);
   useEffect(() => {
     if (step === 'show') soundEngine.playGameReward(soundEnabled);
+    if(step==='show') earnSticker(character.id,'tshirt');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, runKey]);
   useEffect(() => {
@@ -183,7 +185,7 @@ export const TShirtMission: React.FC<{ character: CharacterItem; soundEnabled: b
 
   return (
     <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'stickers'}
-      bg="radial-gradient(circle at 50% 35%, #FFFDF5 0%, #FDF2E1 55%, #F8D9B5 100%)" tray={tray}>
+      bg="url('/assets/princess/bg/salon.webp') center / cover" tray={tray}>
       {(step === 'base' || step === 'paint' || step === 'stickers') && (
         <div className="flex items-center gap-[3vmin]">
           <div {...(step === 'paint' ? paint.bind : {})}>{shirtNode('main', W, true)}</div>
