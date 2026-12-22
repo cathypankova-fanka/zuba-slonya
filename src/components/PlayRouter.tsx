@@ -58,7 +58,7 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'popcorn': return <PopcornMission {...p} />;
     case 'skewers': return <SkewersMission {...p} />;
     case 'picnic': return <PicnicMission {...p} />;
-    case 'bedtime': return <FriendVisit exceptId={character.id} soundEnabled={soundEnabled}>{(f, nr) => <BedtimeMission character={f} soundEnabled={soundEnabled} onNewRound={nr} />}</FriendVisit>;
+    case 'bedtime': return <FriendVisit initial={character} soundEnabled={soundEnabled}>{(f, nr) => <BedtimeMission character={f} soundEnabled={soundEnabled} onNewRound={nr} />}</FriendVisit>;
     case 'doctor': return <DoctorMission {...p} />;
     case 'garden': return <GardenMission {...p} />;
     case 'laundry': return <LaundryMission {...p} />;
@@ -89,7 +89,7 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
       ? <WardrobeGame start="salon" initialModel={ride?.model} soundEnabled={soundEnabled} onSelect={onSelect} onRide={onRide}/>
       : <FaceMission {...p} openSalon={()=>setSalon(true)} />;
     case 'tshirt': return <TShirtMission {...p} />;
-    case 'wash': return <FriendVisit exceptId={character.id} soundEnabled={soundEnabled}>{(f, nr) => <BathMission character={f} soundEnabled={soundEnabled} onNewRound={nr} />}</FriendVisit>;
+    case 'wash': return <FriendVisit initial={character} soundEnabled={soundEnabled}>{(f, nr) => <BathMission character={f} soundEnabled={soundEnabled} onNewRound={nr} />}</FriendVisit>;
     default: return null;
   }
 };

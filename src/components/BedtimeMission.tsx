@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
 import { CookScreen, GestureHint, HintKind, Plate, useStepHint } from './CookKit';
@@ -8,7 +8,13 @@ import { HeroFace, P, say, useRub, useSteps } from './PlayKit';
 
 const STEPS = ['teeth', 'pajamas', 'book', 'lamp', 'night'] as const;
 const VOICES = { teeth: 'bt_teeth', pajamas: 'bt_pajamas', book: 'bt_book', lamp: 'bt_lamp' };
-const PAGES = [['🐻', '🌲', '🍯'], ['🐰', '🥕', '🌼'], ['🦉', '🌙', '⭐'], ['😴', '💤', '🛏️']];
+const PAGES = [
+  ['bear','bunny_sticker','hot_air_balloon'],
+  ['hot_air_balloon','cloud_sticker','owl_sticker'],
+  ['owl_sticker','moon_sticker','star_sticker'],
+  ['bear','star_sticker','heart_sticker']
+];
+const illustration=(id:string)=>`/assets/items/accessories/${id}.webp`;
 
 export const BedtimeMission: React.FC<{ character: CharacterItem; soundEnabled: boolean; onNewRound?: () => void }> = ({ character, soundEnabled, onNewRound }) => {
   const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
@@ -35,11 +41,19 @@ export const BedtimeMission: React.FC<{ character: CharacterItem; soundEnabled: 
     });
   });
   const wearPj = () => { if (pj || doneFx) return; soundEngine.playGamePop(soundEnabled, 5); setPj(true); window.setTimeout(() => next(), 700); };
-  const flip = () => {
+  const swipe=useRef<number|null>(null);
+  const turned=useRef(false);
+  const [friend,setFriend]=useState('bear');
+  useEffect(()=>{
+    if(step!=='book'||page!==PAGES.length-1)return;
+    const t=window.setTimeout(()=>next(),2500);
+    return ()=>clearTimeout(t);
+  },[page,step,next]);
+  const flip = (direction=1) => {
     if (doneFx) return;
     soundEngine.playEraseSwoosh?.(soundEnabled);
-    const n = page + 1; setPage(n);
-    if (n >= PAGES.length - 1) window.setTimeout(() => next(), 900);
+    if(page===PAGES.length-1&&direction===1){next();return}
+    setPage(Math.max(0,page+direction));
   };
   const lampOff = () => {
     if (dark || doneFx) return;
@@ -56,9 +70,9 @@ export const BedtimeMission: React.FC<{ character: CharacterItem; soundEnabled: 
   else if (step === 'lamp') hintTarget = lampRef;
 
   const HERO = 'min(52vmin, 440px)';
-  const bg = dark || step === 'night'
-    ? 'radial-gradient(circle at 70% 20%, #3B3F8F 0%, #1B1D4A 55%, #0E0F2E 100%)'
-    : 'linear-gradient(#C7B8F5 0%, #E9DDFB 55%, #D9C3A5 56%, #C9AE8A 100%)';
+  const bg = step==='teeth'?"url('/assets/design/bg/bathroom.webp') center / cover":
+    dark?"linear-gradient(#130f4966,#0b0b4388),url('/assets/design/bg/bedroom_night.webp') center / cover":
+    "linear-gradient(#ffd7b326,#ffbe9f26),url('/assets/design/bg/bedroom_night.webp') center / cover";
 
   const heroWithPj = (size: string, emotion: string) => (
     <HeroFace hero={character} emotion={emotion} size={size}>
@@ -67,8 +81,10 @@ export const BedtimeMission: React.FC<{ character: CharacterItem; soundEnabled: 
   );
 
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} bg={bg}
-      tray={step === 'pajamas' && !pj ? <Plate src={P('pajamas')} label="Пижамка" plateRef={(el) => { pjPlate.current = el; }} onPick={wearPj} target={heroRef} onDrop={wearPj} /> : undefined}>
+    <CookScreen homeScene stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} bg={bg}
+      tray={step === 'pajamas' && !pj ? <Plate src={P('pajamas')} label="Пижамка" plateRef={(el) => { pjPlate.current = el; }} onPick={wearPj} target={heroRef} onDrop={wearPj} /> : step==='lamp'&&!dark?['bear','kitty','bunny_sticker','penguin'].map((id,i)=>
+        <Plate key={id} src={illustration(id)} label={['Мишка','Котёнок','Зайка','Пингвин'][i]} selected={id===friend} target={heroRef}
+          onPick={()=>{setFriend(id);soundEngine.playGamePop(soundEnabled,i+4)}} onDrop={()=>{setFriend(id);soundEngine.playGamePop(soundEnabled,i+4)}}/>):undefined}>
       {step === 'teeth' && (
         <div {...rub} className="relative cursor-pointer">
           {heroWithPj(HERO, 'laugh')}
@@ -85,28 +101,34 @@ export const BedtimeMission: React.FC<{ character: CharacterItem; soundEnabled: 
       {step === 'pajamas' && <div ref={heroRef}>{heroWithPj(HERO, pj ? 'joy' : 'curious')}</div>}
 
       {step === 'book' && (
-        <div className="flex items-center gap-[4vmin]">
-          {heroWithPj('min(30vmin, 260px)', 'joy')}
-          <button ref={bookRef} type="button" aria-label="Листать сказку" onClick={flip}
-            className="relative flex rounded-2xl shadow-2xl active:scale-95 transition-transform" style={{ width: 'min(56vmin, 480px)', height: 'min(38vmin, 320px)', perspective: '900px' }}>
-            {[0, 1].map((side) => (
-              <div key={side} className={`flex-1 bg-[#FFFBEB] ${side ? 'rounded-r-2xl' : 'rounded-l-2xl'} border-4 border-[#93C5FD] flex flex-wrap items-center justify-center content-center gap-2 text-[9vmin]`}>
-                {PAGES[Math.min(page, PAGES.length - 1)].slice(side ? 1 : 0, side ? 3 : 1).map((e, i) => <span key={`${page}-${i}`} className="animate-pop-in">{e}</span>)}
-              </div>
-            ))}
-            <div key={page} className="absolute right-0 top-0 w-1/2 h-full bg-[#FEF3C7] rounded-r-2xl origin-left pointer-events-none" style={{ animation: page > 0 ? 'pageflip 0.6s ease-in forwards' : 'none', opacity: 0 }} />
+        <div className="flex items-center portrait:flex-col gap-[6vmin]">
+          {heroWithPj('min(25vmin, 230px)', 'joy')}
+          <button ref={bookRef} type="button" aria-label="Листать сказку" className="night-book"
+            onPointerDown={e=>{swipe.current=e.clientX;turned.current=false;e.currentTarget.setPointerCapture(e.pointerId)}}
+            onPointerCancel={()=>{swipe.current=null}}
+            onPointerUp={e=>{
+              if(swipe.current===null)return;
+              const dx=e.clientX-swipe.current;swipe.current=null;
+              if(Math.abs(dx)>30){turned.current=true;flip(dx<0?1:-1)}
+            }}
+            onClick={e=>{if(!turned.current||!e.detail)flip()}}>
+            <span key={page} className={'story-page story-'+page}>
+              {PAGES[page].map(id=><img key={id} src={illustration(id)} alt=""/>)}
+            </span>
+            <span className="page-lights">{PAGES.map((_,i)=><i key={i} aria-current={page===i}/>)}</span>
           </button>
         </div>
       )}
 
       {(step === 'lamp' || step === 'night') && (
         <div className="relative flex items-end gap-[3vmin]">
-          <div className="relative" style={{ width: 'min(64vmin, 560px)' }}>
+          <div className="relative" ref={heroRef} style={{ width: 'min(60vmin, 530px)' }}>
             <img src={P('bed')} alt="" draggable={false} className="w-full pointer-events-none" style={{ filter: dark ? 'brightness(.55) saturate(.8)' : undefined }} />
             <div className="absolute" style={{ left: '20%', top: '12%' }}>
               <HeroFace hero={character} emotion={dark ? 'sleepy' : 'joy'} size="min(19vmin, 165px)" />
             </div>
             <img src={P('blanket')} alt="" className="absolute pointer-events-none" style={{ left: '22%', top: '38%', width: '62%', filter: dark ? 'brightness(.6)' : undefined }} />
+            <img key={friend} src={illustration(friend)} alt="" className="absolute w-[28%] top-[25%] right-[21%] animate-pop-in" style={{filter:dark?'brightness(.65)':'drop-shadow(0 3px 4px #65403366)'}}/>
             {dark && <div className="absolute left-[34%] top-[0%] text-[7vmin] animate-pulse">💤</div>}
           </div>
           <button ref={lampRef} type="button" aria-label="Лампа" onClick={lampOff} className="relative active:scale-95 transition-transform" style={{ width: 'min(20vmin, 170px)' }}>

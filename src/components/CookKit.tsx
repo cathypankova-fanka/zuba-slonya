@@ -1,3 +1,4 @@
+import './HomeScenes.css';
 import { cycleGuest } from './Cafe';
 import { passengerContext } from './PrincessDoll';
 const kitchens = {
@@ -28,10 +29,11 @@ export const CookScreen: React.FC<{
   trayLoop?: boolean;
   /** свой фон вместо кухонной столешницы (CSS background) */
   bg?: string;
+  homeScene?: boolean;
   bakery?: boolean;
   kitchen?: keyof typeof kitchens;
   children: React.ReactNode;
-}> = ({ stepKey, stepIdx, total, recipe, tray, done, trayLoop, bg, bakery, kitchen, children }) => {
+}> = ({ stepKey, stepIdx, total, recipe, tray, done, trayLoop, bg, bakery, kitchen, homeScene, children }) => {
   const passenger = React.useContext(passengerContext);
   const [guest,setGuest] = useState(passenger);
   const hall = kitchen && (stepKey==='pick'||stepKey==='serve');
@@ -42,7 +44,7 @@ export const CookScreen: React.FC<{
   return (
   <passengerContext.Provider value={guest}>
   <cycleGuest.Provider value={()=>setGuest(g=>g===null?0:g===3?null:g+1)}>
-  <div data-step={stepKey} className={`fixed inset-0 z-[25] overflow-hidden select-none bg-[#F6D9B8] ${kitchen?'cafe-kitchen':''}`} style={bg ? { background: bg } : undefined}>
+  <div data-step={stepKey} data-home={homeScene||undefined} className={`fixed inset-0 z-[25] overflow-hidden select-none bg-[#F6D9B8] ${kitchen?'cafe-kitchen':''}`} style={bg ? { background: bg } : undefined}>
     {/* столешница */}
     {kitchen && <img className={'cafe-scene '+(hall?'cafe-hall':'')} alt="" draggable={false}
       src={hall?'/assets/cook/cafe.webp':kitchens[kitchen]}/>}

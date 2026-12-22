@@ -106,6 +106,7 @@ export const BathMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   const rub = (e: React.PointerEvent) => {
     if (doneFx || finished.current) return;
     const p = local(e);
+    if(p.x<0||p.x>1||p.y<0||p.y>1)return;
     setFinger(p);
     if (step === 'soap') {
       // пена появляется там, где трём, а грязь под ней пропадает
@@ -156,11 +157,14 @@ export const BathMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   });
   useEffect(() => { if (dryer.holding) { const t = window.setInterval(() => soundEngine.playGamePop(soundEnabled, 0), 120); return () => window.clearInterval(t); } return undefined; }, [dryer.holding, soundEnabled]);
 
-  const addToy = (id: string) => {
+  const addToy = (id: string, cx?:number) => {
     if (step !== 'toys' || doneFx) return;
     soundEngine.playGamePop(soundEnabled, 3);
     window.setTimeout(() => soundEngine.playGamePop(soundEnabled, 1), 120);
-    setToys((t) => [...t.slice(-6), { uid: uid.current++, id, x: 0.12 + Math.random() * 0.76, jump: 0 }]);
+    const r=heroRef.current!.getBoundingClientRect();
+    const x=cx===undefined?[.18,.82,.5,.32,.67][toys.length%5]:Math.max(.05,Math.min(.95,(cx-r.left)/r.width));
+    const key=uid.current++;
+    setToys(t=>[...t.slice(-6),{uid:key,id,x,jump:0}]);
   };
   const poke = (u: number) => {
     soundEngine.playGamePop(soundEnabled, 9);
@@ -189,16 +193,16 @@ export const BathMission: React.FC<{ character: CharacterItem; soundEnabled: boo
     : step === 'soap'
       ? FOAMS.map((f) => <Plate key={f.id} src={foamIcon(f.c)} label="" selected={foamColor === f.c} onPick={() => { setFoamColor(f.c); soundEngine.playGamePop(soundEnabled, 6); }} />)
       : step === 'toys'
-        ? <LoopScroller>{TOYS.map((id, i) => <Plate key={id} src={accSrc(id)} label="" plateRef={i === 0 ? (el) => { firstPlate.current = el; } : undefined} onPick={() => addToy(id)} target={heroRef} onDrop={() => addToy(id)} />)}</LoopScroller>
+        ? <LoopScroller>{TOYS.map((id, i) => <Plate key={id} src={accSrc(id)} label={["Утёнок","Кит","Рыбка","Кораблик","Осьминог","Черепаха","Пингвин","Морская звезда","Краб","Морской конёк","Медуза","Лягушка"][i]} plateRef={i === 0 ? (el) => { firstPlate.current = el; } : undefined} onPick={() => addToy(id)} target={heroRef} onDrop={x => addToy(id,x)} />)}</LoopScroller>
         : undefined;
 
   const inTub = step !== 'dirty' && step !== 'done';
   return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'toys'}
-      bg="linear-gradient(#E0F2FE 0%, #F0F9FF 55%, #BAE6FD 56%, #7DD3FC 100%)" tray={tray}>
+    <CookScreen homeScene stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} trayLoop={step === 'toys'}
+      bg="url('/assets/design/bg/bathroom.webp') center / cover" tray={tray}>
       <div className="relative flex items-center gap-[4vmin]">
         <div className={`relative transition-transform duration-500 ${photo.taken ? 'rotate-[-4deg] p-[1.6vmin] pb-[5vmin] bg-white shadow-2xl rounded-lg' : ''}`}>
-          <div ref={heroRef} className="relative" style={{ width: S, height: S, touchAction: 'none' }}
+          <div ref={heroRef} className="bath-hero relative" style={{ width: S, height: S, touchAction: 'none' }}
             onPointerDown={(e) => {
               try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* ignore */ }
               if (step === 'dirty') { splat(local(e)); return; }
@@ -230,13 +234,28 @@ export const BathMission: React.FC<{ character: CharacterItem; soundEnabled: boo
             {/* ванна и игрушки */}
             {inTub && (
               <svg viewBox="0 0 400 120" className="absolute left-[-10%] w-[120%] pointer-events-none" style={{ bottom: '-18%' }}>
-                <path d="M10 10 H390 Q384 100 300 112 H100 Q16 100 10 10 Z" fill="#FFFFFF" stroke="#BAE6FD" strokeWidth="6" />
+                <defs><linearGradient id="tub-glaze" x2="0" y2="1">
+                  <stop stopColor="#85cce8"/><stop offset=".34" stopColor="#fff"/><stop offset=".76" stopColor="#def8ff"/><stop offset="1" stopColor="#78b8db"/>
+                </linearGradient></defs>
+                <path d="M10 10 H390 Q384 100 300 112 H100 Q16 100 10 10 Z" fill="url(#tub-glaze)" stroke="#fff" strokeWidth="4" />
+                <rect x="4" y="2" width="392" height="22" rx="11" fill="#91ebff" stroke="white" strokeWidth="5"/>
+                <path d="M200 86Q151 54 180 47Q192 44 200 55Q208 44 220 47Q249 54 200 86" fill="#ff86ac" stroke="#ffc543" strokeWidth="4"/>
                 {[60, 120, 200, 280, 340].map((x, k) => <circle key={k} cx={x} cy={8} r={18 + (k % 2) * 8} fill="#F0F9FF" stroke="#E0F2FE" strokeWidth="3" />)}
               </svg>
             )}
             {inTub && toys.map((t) => (
-              <button key={t.uid} type="button" aria-label="игрушка" onPointerDown={(e) => { e.stopPropagation(); poke(t.uid); }}
-                className="absolute z-10" style={{ left: `${t.x * 100}%`, bottom: '-4%', width: '20%', transform: 'translateX(-50%)' }}>
+              <button key={t.uid} type="button" aria-label="игрушка" onPointerDown={e=>{
+                  e.stopPropagation();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  poke(t.uid);
+                }}
+                onPointerMove={e=>{
+                  e.stopPropagation();
+                  if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
+                  const x=Math.min(.96,Math.max(.04,local(e).x));
+                  setToys(list=>list.map(q=>q.uid===t.uid?{...q,x}:q));
+                }} onClick={e=>{if(!e.detail)poke(t.uid)}}
+                className="bath-toy absolute z-10" style={{ left: `${t.x * 100}%`, bottom: '-4%', width: '20%', transform: 'translateX(-50%)' }}>
                 <img key={t.jump} src={accSrc(t.id)} alt="" draggable={false} className={`w-full pointer-events-none ${t.jump ? '' : 'animate-pop-in'}`}
                   style={{ animation: t.jump ? 'r-hop 0.6s' : undefined }} />
               </button>

@@ -1,0 +1,69 @@
+[data-home]{touch-action:none}
+body:has([data-home]) .helper-corner{display:none}
+[data-home] .cook-tray:not(:has([data-copy])){padding-inline:1vw;gap:1.5vmin}
+[data-home] .cook-tray{background:linear-gradient(#fff6d8ed,#ffcd96fa);border-top:.65vmin solid white;box-shadow:0 -1vmin 2vmin #94451835;padding-top:1.8vmin}
+[data-home] .cook-tray button img{filter:drop-shadow(0 .55vmin .3vmin #7136104a)}
+[data-home] button{touch-action:none}
+[data-home] img{pointer-events:none;-webkit-user-drag:none}
+.flower-yard{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:4vmin;width:94%;height:100%;padding-bottom:9vh}
+.flower-bed{width:min(69vw,89vh,790px);display:flex;position:relative;gap:2%;align-items:end;justify-content:center;touch-action:none}
+.plant-pot{width:31%;position:relative;aspect-ratio:.6;display:flex;align-items:end;justify-content:center}
+.plant-pot:before{content:'';position:absolute;inset:91% 0 -3%;border-radius:50%;background:#49200d66;filter:blur(.7vmin)}
+.plant-pot:after{content:'';position:absolute;inset:64% 9% 0;border-radius:12% 12% 29% 29%;background:linear-gradient(90deg,#6f1c4266,transparent 19%,#fff5 32%,transparent 65%,#4a0d4c77),linear-gradient(#54252166,transparent 38%),var(--pot);box-shadow:inset 0 -.8vmin #733a4244}
+.plant-pot .rim{position:absolute;inset:57% 3% 29%;z-index:1;border-radius:45%;background:radial-gradient(ellipse at 50% 34%,#653319 44%,#ad5c2c 60%,#ffea9c 62%,#dc8333 73%);box-shadow:0 .9vmin var(--pot),0 1.3vmin .5vmin #63283c66}
+.pot-heart{position:absolute;z-index:2;bottom:5%;width:30%;height:19%;color:#fffce2;filter:drop-shadow(0 2px 2px #76351370)}
+.plant-pot .bloom{position:absolute;z-index:2;bottom:31%;width:92%;height:68%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 .6vmin .5vmin #431b2f3d);transform-origin:bottom;transition:scale .18s}
+.plant-pot .dig-mark{position:absolute;z-index:3;bottom:33%;width:64%;height:12%;border:3px dashed #fff8cc;border-radius:50%;background:#50281b94}
+.plant-pot .spade{position:absolute;bottom:36%;right:-6%;width:61%;z-index:4;rotate:-24deg}
+.plant-pot .seed-label{position:absolute;bottom:41%;width:54%;z-index:3;border-radius:50%;background:#fffae3;border:.45vmin solid white;box-shadow:0 .6vmin #cd752d;aspect-ratio:1;object-fit:contain;padding:4%}
+.plant-pot .fill{position:absolute;bottom:6%;z-index:3;width:58%;border:.4vmin solid white;border-radius:9vmin;height:8%;background:#74416f80;overflow:hidden}
+.fill i{display:block;height:100%;background:#46efff}
+.garden-can{position:absolute;width:25%;bottom:96%;z-index:6;transform:translateX(-22%);transition:left .2s;pointer-events:none}
+.garden-can img{width:100%;transform-origin:10% 47%;transition:rotate .25s}
+.garden-can.pour img{rotate:-28deg}
+.garden-can i{position:absolute;top:44%;width:5%;aspect-ratio:.7;border-radius:50%;background:#60e9ff;border:1px solid #fff;animation:garden-rain .65s linear infinite}
+@keyframes garden-rain{to{transform:translateY(1120%);opacity:.2}}
+.flower-vase{width:min(19vw,24vh);position:relative;aspect-ratio:.54;display:flex;align-items:end;justify-content:center;border-radius:20%}
+.flower-vase>img:last-child{width:76%;filter:drop-shadow(0 1vmin .75vmin #613e2766)}
+.flower-vase .bouquet{width:76%;position:absolute;bottom:51%;transform-origin:bottom;clip-path:inset(0 0 17% 0)}
+.flower-vase[data-aim=true]{background:#ffffdf70;outline:.7vmin dashed white}
+.flower-vase[data-ready=true]{background:#9affe7a8;box-shadow:0 0 3vmin #fcffae}
+.flower-drag{position:fixed;translate:-50% -64%;width:min(18vw,22vh);pointer-events:none;z-index:65;filter:drop-shadow(0 1vmin .8vmin #56220b66)}
+@media(orientation:portrait){
+ .flower-yard{padding-bottom:12vh}
+ .flower-bed{width:94vw}
+ .flower-yard:has(.flower-vase){flex-direction:column-reverse;align-items:center;padding-bottom:0;gap:3vh}
+ .flower-yard:has(.flower-vase) .flower-bed{width:min(90vw,67vh)}
+ .flower-vase{width:min(32vw,16vh)}
+}
+.laundry-machine{filter:drop-shadow(0 1.4vmin 1vmin #4a2d2370)}
+@keyframes drum-roll{from{transform:rotate(0)}to{transform:rotate(2160deg)}}
+.wash-bubble{position:absolute;width:24%;min-width:42px;aspect-ratio:1;border-radius:50%;border:2px solid #fff9;z-index:2;
+ background:radial-gradient(ellipse at 29% 21%,white 3%,#ffffff66 10%,transparent 18%),radial-gradient(circle at 54% 40%,#efffff42 37%,#92fffaaa 55%,#e0abffb8 65%,white 76%);box-shadow:inset 0 .4vmin 1vmin #fff,0 .8vmin 1vmin #285dab33;animation:bubble-rise 2s ease-in-out infinite alternate}
+@keyframes bubble-rise{to{transform:translate(6%,-26%) scale(1.06)}}
+.fresh-line{width:min(94vw,130vh,1100px);aspect-ratio:2.1;margin-top:12vmin}
+.line-post{background:linear-gradient(90deg,#ad5128,#ffc276 37%,#eaa057 64%,#8d482e);box-shadow:0 1vmin 1vmin #773d235e}
+.fresh-line img{filter:drop-shadow(0 .8vmin .55vmin #692d215c)}
+.empty-peg{position:absolute;top:11%;width:20%;height:50%;border-radius:18%;background:#fff4bf54;border:.45vmin dashed #fffc}
+.empty-peg img{position:absolute;top:-15%;left:36%;width:28%}
+@keyframes line-sway{from{transform:rotate(-4deg)}to{transform:rotate(6deg)}}
+.bath-hero>svg{overflow:visible;filter:drop-shadow(0 1vmin 1vmin #4a2d2366)}
+.bath-toy{touch-action:none;filter:drop-shadow(0 .6vmin .3vmin #00699e66);animation:toy-drift 1.7s ease-in-out infinite alternate}
+.bath-toy:active{scale:1.18;animation-play-state:paused;z-index:15}
+@keyframes toy-drift{to{translate:0 -10%;rotate:6deg}}
+.night-book{position:relative;width:min(62vw,80vh);aspect-ratio:1.55;border:1.15vmin solid #ffdb89;border-radius:6%;background:ivory;padding:1.5vmin;box-shadow:0 1vmin #ffbc54,0 2vmin #98396e,0 3vmin 4vmin #22124688}
+.story-page{position:relative;display:block;width:100%;height:100%;border-radius:5%;overflow:hidden;animation:story-open .5s ease-out;background:center/cover url('/assets/design/bg/garden.webp')}
+.story-1{background:linear-gradient(#5abafd,#fdf5db)}
+.story-2{background:radial-gradient(at 70% 40%,#ae9bfc,#4642ac 59%,#252052)}
+.story-3{background-image:url('/assets/design/bg/bedroom_night.webp')}
+.story-page:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 42%,#36163644 49.9%,#fff6 50%,transparent 55%)}
+.story-page img{position:absolute;width:37%;height:70%;object-fit:contain;left:5%;bottom:6%;filter:drop-shadow(0 .6vmin .5vmin #56220b77)}
+.story-page img:nth-child(2){left:60%;width:30%;bottom:1%}
+.story-page img:nth-child(3){left:48%;bottom:53%;width:25%;height:46%;animation:toy-drift 2.5s ease-in-out infinite alternate}
+.story-1 img:first-child{bottom:19%}
+.story-3 img:nth-child(2){bottom:22%}
+.page-lights{position:absolute;top:106%;left:0;right:0;display:flex;justify-content:center;gap:1.4vmin}
+.page-lights i{width:2.4vmin;aspect-ratio:1;border-radius:50%;background:white;box-shadow:0 2px 3px #61332c77}
+.page-lights [aria-current=true]{background:gold;scale:1.3}
+@keyframes story-open{from{transform:perspective(800px) rotateY(-35deg);opacity:.4}}
+@media(orientation:portrait){.night-book{width:89vw}}

@@ -219,8 +219,8 @@ export const Stove: React.FC<{ width: string; on?: boolean; burnerX?: number; ch
  * «Тук-тук!»: в начале игры с другом — стучат в дверь, ребёнок открывает её, выглядывает случайный друг и называет себя.
  * children(friend, newRound) — игра с этим другом; newRound() — следующий раунд с новым другом (снова стук в дверь).
  */
-export const FriendVisit: React.FC<{ exceptId?: string; soundEnabled: boolean; children: (friend: CharacterItem, newRound: () => void) => React.ReactNode }> = ({ exceptId, soundEnabled, children }) => {
-  const [friend, setFriend] = useState<CharacterItem>(() => randomHero(ALL_HEROES, exceptId));
+export const FriendVisit: React.FC<{ initial: CharacterItem; soundEnabled: boolean; children: (friend: CharacterItem, newRound: () => void) => React.ReactNode }> = ({ initial, soundEnabled, children }) => {
+  const [friend, setFriend] = useState<CharacterItem>(initial);
   const [round, setRound] = useState(0);
   const [phase, setPhase] = useState<'knock' | 'open' | 'play'>('knock');
   const doorRef = useRef<HTMLButtonElement>(null);
@@ -239,11 +239,11 @@ export const FriendVisit: React.FC<{ exceptId?: string; soundEnabled: boolean; c
     window.setTimeout(() => playVoice(`hero_${friend.id}`, soundEnabled, undefined, 'replace'), 450);
     window.setTimeout(() => whenVoiceIdle(() => window.setTimeout(() => setPhase('play'), 500)), 1300);
   };
-  const newRound = () => { setFriend((f) => randomHero(ALL_HEROES.filter((c) => c.id !== f.id), exceptId)); setRound((r) => r + 1); setPhase('knock'); };
+  const newRound = () => { setFriend((f) => randomHero(ALL_HEROES,f.id)); setRound((r) => r + 1); setPhase('knock'); };
   if (phase === 'play') return <React.Fragment key={round}>{children(friend, newRound)}</React.Fragment>;
   const D = 'min(62vh, 480px)';
   return (
-    <div className="fixed inset-0 z-[25] flex items-center justify-center" style={{ background: 'linear-gradient(#FDE7C8 0%, #F9D9A8 70%, #D9A066 70%, #C08850 100%)' }}>
+    <div className="fixed inset-0 z-[25] flex items-center justify-center" style={{ background: "linear-gradient(#fff4,#ffe4b633),url('/assets/design/bg/playroom.webp') center / cover" }}>
       <div className="relative" style={{ height: D, width: `calc(${D} * 0.62)`, perspective: '900px' }}>
         {/* проём и друг за дверью */}
         <div className="absolute inset-0 rounded-t-[45%] overflow-hidden" style={{ background: 'radial-gradient(circle at 50% 40%, #FFF7D6, #FCD34D 60%, #F59E0B)', boxShadow: 'inset 0 0 30px rgba(0,0,0,.3)' }}>
@@ -256,9 +256,10 @@ export const FriendVisit: React.FC<{ exceptId?: string; soundEnabled: boolean; c
         {/* дверь */}
         <button ref={doorRef} type="button" aria-label="Дверь" onClick={open}
           className={`absolute inset-0 rounded-t-[45%] origin-left transition-transform duration-700 ${phase === 'knock' ? 'animate-[wiggle_0.35s_ease-in-out_2]' : ''}`}
-          style={{ transform: phase === 'open' ? 'rotateY(-105deg)' : 'rotateY(0deg)', background: 'linear-gradient(90deg,#B45309,#92400E 50%,#B45309)', border: '8px solid #78350F', boxShadow: '0 20px 30px rgba(0,0,0,.35)' }}>
-          <span className="absolute left-[12%] right-[12%] top-[14%] h-[30%] rounded-t-[40%] border-[6px] border-[#78350F]/60" />
-          <span className="absolute left-[12%] right-[12%] top-[52%] h-[34%] rounded-lg border-[6px] border-[#78350F]/60" />
+          style={{ transform: phase === 'open' ? 'rotateY(-105deg)' : 'rotateY(0deg)', background: 'linear-gradient(120deg,#ffb192,#ff7198 48%,#de4977)', border: '8px solid #ffe6a4', boxShadow: '0 20px 30px rgba(0,0,0,.35)' }}>
+          <span className="absolute left-[12%] right-[12%] top-[14%] h-[30%] rounded-t-[40%] border-[6px] border-[#ffc980]" />
+          <span className="absolute left-[12%] right-[12%] top-[52%] h-[34%] rounded-lg border-[6px] border-[#ffc980]" />
+          <img alt="" src="/assets/items/accessories/heart_sticker.webp" className="absolute left-[33%] w-[34%] top-[18%] pointer-events-none"/>
           <span className="absolute right-[10%] top-[52%] w-[12%] aspect-square rounded-full bg-[#FCD34D] shadow-md" />
         </button>
         {phase === 'knock' && <span className="absolute -right-[30%] top-[10%] text-[8vmin] animate-bounce pointer-events-none">❓</span>}
