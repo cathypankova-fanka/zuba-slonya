@@ -20,7 +20,7 @@ export function readOutfits():Outfit[]{
     };
     return {
       dress:valid('dress',i),shoes:valid('shoes',i),jewel:valid('jewel',[3,1,0,2][i]),
-      wings:valid('wings',5),top:valid('top',0),bottom:valid('bottom',1),separate:old?.separate===true,
+      bag:valid('bag',16),wings:valid('wings',5),top:valid('top',0),bottom:valid('bottom',1),separate:old?.separate===true,
       ears:valid('ears',accessories.ears.length),eyes:valid('eyes',accessories.eyes.length),hand:valid('hand',accessories.hand.length),
       marks:Array.isArray(old?.marks)?old.marks.slice(-80).filter(m=>
         brushes.includes(m?.tool)&&/^#[0-9a-f]{6}$/i.test(m.color)&&Array.isArray(m.points)&&m.points.length>0&&m.points.length<=320&&
@@ -82,8 +82,10 @@ export function PrincessDoll({ id, outfit, hideJewel = false, closeup = false }:
   const uid = React.useId().replace(/:/g,'');
   const [x,y,w,h,cx,cy] = faces[id];
   const [jx,jy,jw,jh] = jewelBoxes[outfit.jewel]??[0,0,0,0];
-  const {bottom=1,top=0,ears=8,eyes=8,hand=29}=outfit;
-  const [bw,bh]=[[173,203],[254,154],[266,194],[224,165],[181,141],[246,157],[185,184],[211,162]][bottom];
+  const {bottom=1,top=0,ears=8,eyes=8,bag=16,hand=29}=outfit;
+  const [bw,bh]=[[173,203],[254,154],[266,194],[224,165],[181,141],[246,157],[185,184],[211,162],
+    [255,157],[228,157],[183,142],[225,156],[175,205],[186,204],[163,208],[183,207],
+    [247,166],[234,159],[242,162],[183,139],[177,203],[182,202],[237,168],[251,160]][bottom];
   const shoeH=outfit.shoes<6?76:94;
   const footwear=<svg x={outfit.shoes<6?113:106} y={588-shoeH} width={outfit.shoes<6?174:188} height={shoeH}><Slippers id={outfit.shoes}/></svg>;
   const scale = id === 1 ? .47 : .445;
@@ -102,8 +104,8 @@ export function PrincessDoll({ id, outfit, hideJewel = false, closeup = false }:
     <rect x="171" y="225" width="58" height="68" rx="20" fill="#f3a47e"/>
     {outfit.separate?<g>
       <rect x="142" y="328" width="116" height="132" rx="33" fill="#ffb5ce"/>
-      <svg x={200-bw/2} y="350" width={bw} height={bh}><Garment sheet="separates" id={bottom+8} fit/></svg>
-      <svg x="99" y={top<4?220:228} width="202" height="176"><Garment sheet="separates" id={top} fit/></svg>
+      <svg x={200-bw/2} y="350" width={bw} height={bh}><Garment sheet={bottom>=8?'skirts':'separates'} id={bottom>=8?bottom-8:bottom+8} fit/></svg>
+      <svg x="99" y={top===8||top===15?204:top<4?220:228} width="202" height="176"><Garment sheet={top>=8?'tops':'separates'} id={top>=8?top-8:top} fit/></svg>
       {footwear}
     </g>:<>
       {footwear}
@@ -114,6 +116,7 @@ export function PrincessDoll({ id, outfit, hideJewel = false, closeup = false }:
     {!hideJewel&&accessories.jewel[outfit.jewel]&&<image href={asset(accessories.jewel[outfit.jewel])} x={jx} y={jy} width={jw} height={jh}/>}
     {accessories.ears[ears]&&[107,293].map(x=><image key={x} href={asset(accessories.ears[ears])} x={x-17} y="217" width="34" height="48"/>)}
     {!closeup&&accessories.eyes[eyes]&&<image href={asset(accessories.eyes[eyes])} x="117" y="148" width="166" height="84"/>}
+    {!closeup&&bag<16&&<svg x="12" y="346" width="118" height="124"><Garment sheet="bags" id={bag}/></svg>}
     {!closeup&&accessories.hand[hand]&&<image href={asset(accessories.hand[hand])} x="275" y={hand===0?258:336} width="122" height="126"/>}
   </svg>;
 }

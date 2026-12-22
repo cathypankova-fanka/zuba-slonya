@@ -7,8 +7,9 @@ import {FairyWings} from './FairyWings';
 export function Piece({kind,id}:{kind:Kind;id:number}){
   if(kind==='dress')return <Dress id={id}/>;
   if(kind==='shoes')return <Slippers id={id}/>;
-  if(kind==='top'||kind==='bottom')return <Garment sheet="separates" id={id+(kind==='bottom'?8:0)}/>;
+  if(kind==='top'||kind==='bottom')return id>=8?<Garment sheet={kind==='top'?'tops':'skirts'} id={id-8}/>:<Garment sheet="separates" id={id+(kind==='bottom'?8:0)}/>;
   if(id===labels[kind].length-1)return <CircleOff color="#c98871" size="60%" className="m-auto"/>;
+  if(kind==='bag')return <Garment sheet="bags" id={id}/>;
   if(kind==='wings')return <FairyWings id={id}/>;
   return <img src={asset(accessories[kind][id])} alt="" draggable={false}/>;
 }
@@ -30,8 +31,8 @@ export function ClothesRail({kind,selected,wear,aim,suggest}:Props){
   const count=labels[kind].length;
   const span=horizontal?3.15:2.16;
   const [offset,setOffset]=useState(()=>{
-    const featured=(kind==='dress'||kind==='shoes')&&selected<6?6:selected;
-    return Math.floor((featured<0||((kind==='wings'||kind in accessories)&&featured===count-1)?0:featured)/stride);
+    const featured=(kind==='dress'||kind==='shoes')&&selected<6?6:(kind==='top'||kind==='bottom')&&selected<8?8:selected;
+    return Math.floor((featured<0||((kind==='bag'||kind==='wings'||kind in accessories)&&featured===count-1)?0:featured)/stride);
   });
   const size=()=> (horizontal?rail.current!.clientWidth:rail.current!.clientHeight)/span;
   const shift=(amount:number)=>setOffset(v=>(v+amount+count*100)%count);

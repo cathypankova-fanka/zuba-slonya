@@ -22,6 +22,21 @@ const places:{title:string;items:Place[]}[]=[
   {title:'Путешествия и магазины',items:['train','delivery','shoplist','shopheroes','shadow','coins','fishing','picnic']},
   {title:'Парк игр',items:['puzzle','memory','bubbles','popit','marble','dice','bigsmall','domino','straws','simon']},
 ];
+// Each WebP contains nine scenes in reading order.
+const covers:Place[][]=[
+  ['pizza','cake','icecream','pancakes','cookies','fruitart','milkshake','drinks','skewers'],
+  ['castle','wardrobe','lift','face','birthday','weather','coloring','tshirt','music'],
+  ['burger','pasta','soup','sandwich','popcorn','picnic','letters','numbers','emotions'],
+  ['house','wash','doctor','feed','bedtime','garden','laundry','phone','tv'],
+  ['train','delivery','shoplist','shopheroes','shadow','coins','fishing','rain','simon'],
+  ['puzzle','memory','bubbles','popit','marble','dice','bigsmall','domino','straws'],
+];
+function Preview({mode}:{mode:Place}){
+  const sheet=covers.findIndex(row=>row.includes(mode));
+  if(sheet<0)return <GameIcon mode={mode}/>;
+  const i=covers[sheet].indexOf(mode);
+  return <span className="town-preview" style={{backgroundImage:`url(${`/assets/previews/${sheet}.webp`})`,backgroundPosition:`${(i%3)*50}% ${Math.floor(i/3)*50}%`}}/>;
+}
 const defaultPins:Place[]=['lift','pizza','fruitart','wardrobe','icecream'];
 const pinKey='anna.town.pins.v1';
 const marker=(mode:Place)=>MAP_MARKERS.find(m=>m.mode===mode);
@@ -102,7 +117,7 @@ export function TownHub({view,go,changeHelper,choosingHelper,...props}:Props){
         onPlay={(friend,mode)=>{onSelectCharacter(friend);onStartMode(mode)}}/>
       <nav className="town-pins" aria-label="Любимые игры">
         <Heart fill="#ff507b" color="white"/>
-        {pins.filter(visible).map(id=><button key={id} className="town-game" aria-label={title(id)} onClick={()=>open(id)}><GameIcon mode={id}/></button>)}
+        {pins.filter(visible).map(id=><button key={id} className="town-game" aria-label={title(id)} onClick={()=>open(id)}><Preview mode={id}/></button>)}
         {!pins.filter(visible).length&&<button className="town-round" aria-label="Вернуть любимые игры" onClick={()=>{setPins(defaultPins);try{localStorage.removeItem(pinKey)}catch{}}}>+</button>}
       </nav>
     </>}
@@ -124,7 +139,7 @@ export function TownHub({view,go,changeHelper,choosingHelper,...props}:Props){
       <Building id={area}/>
       <div className="town-grid" key={active}>
         {list.slice(active*6,active*6+6).map(id=><div key={id} className="town-tile">
-          <button className="town-game" aria-label={title(id)} onClick={()=>open(id)}><GameIcon mode={id}/></button>
+          <button className="town-game" aria-label={title(id)} onClick={()=>open(id)}><Preview mode={id}/></button>
           <button className="town-like" aria-label={'Любимое — '+title(id)} aria-pressed={pins.includes(id)} onClick={()=>pin(id)}>
             <Heart fill={pins.includes(id)?'#ff4275':'#e3cfb6'}/>
           </button>
@@ -142,7 +157,7 @@ export function TownHub({view,go,changeHelper,choosingHelper,...props}:Props){
       </button>
       <div className="town-wishes">
         {goals.map(mode=><button key={mode} className="town-wish" aria-label={title(mode)} onClick={()=>open(mode)}>
-          <span className="town-game"><GameIcon mode={mode}/></span>
+          <span className="town-game"><Preview mode={mode}/></span>
           <Star aria-label={hasSticker(guest.id,mode)?'Получено':'Желание'} fill={hasSticker(guest.id,mode)?'#ffcb29':'#c6b6bf'}/>
         </button>)}
       </div>

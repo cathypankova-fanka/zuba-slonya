@@ -63,7 +63,7 @@ export function WardrobeGame({ soundEnabled, initialModel=0, start, onRide, onSe
     const pick=(k:Kind)=>Math.floor(Math.random()*labels[k].length);
     replace({...current,dress:pick('dress'),top:pick('top'),bottom:pick('bottom'),shoes:pick('shoes'),
       separate:Math.random()<.45,jewel:pick('jewel'),wings:Math.random()<.5?5:pick('wings'),
-      hand:pick('hand'),ears:pick('ears'),eyes:Math.random()<.65?8:pick('eyes')});
+      bag:pick('bag'),hand:pick('hand'),ears:pick('ears'),eyes:Math.random()<.65?8:pick('eyes')});
   };
   const selected=kind==='dress'&&current.separate||(['top','bottom'].includes(kind)&&!current.separate)?-1:current[kind]??-1;
   return <main className={`dress-up ${show ? 'parade' : ''}`} aria-label="Гардероб принцесс">

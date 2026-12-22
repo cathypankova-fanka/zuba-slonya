@@ -15,6 +15,11 @@ const SHAPES: Shape[] = [
 ];
 const RAINBOW = ['#FF5C8A', '#FF9F43', '#FFD93D', '#6BCB77', '#4D96FF', '#9B5DE5'];
 
+const palettes = [
+  RAINBOW,
+  ['#51ebf6','#28b2ff','#766aff','#c46bff','#ff6bc9','#ffb9cf'],
+  ['#ff748e','#ffa257','#fff560','#aef664','#4be9aa','#21c2e8'],
+];
 interface Bubble { x: number; y: number; row: number }
 
 const bubblesFor = (d: string): Bubble[] => {
@@ -44,59 +49,77 @@ export const PopitGame: React.FC<{ soundEnabled: boolean }> = ({ soundEnabled })
   const [pressed, setPressed] = useState<Set<number>>(new Set());
   const [side, setSide] = useState(0);
   const [flipping, setFlipping] = useState(false);
+  const [fresh,setFresh] = useState(false);
   const [bursts, setBursts] = useState<Burst[]>([]);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const down = useRef(false);
+  const last = useRef<{x:number;y:number;pointer:number}|null>(null);
+  const palette = palettes[side % palettes.length];
+  const treasures = useMemo(() => {
+    const start = (side * 7 + shape.id.length) % bubbles.length;
+    return new Set([0,1,2].map(n => (start + Math.floor(n*bubbles.length/3)) % bubbles.length));
+  }, [bubbles, shape, side]);
   const bid = useRef(0);
   const rows = Math.max(1, ...bubbles.map((b) => b.row)) + 1;
 
   useEffect(() => { say('po_start', soundEnabled); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
-  useEffect(() => { setPressed(new Set()); }, [shape]);
+  const done = pressed.size === bubbles.length;
+  useEffect(() => {
+    if (!done) return;
+    const reward = window.setTimeout(() => {
+      soundEngine.playGameReward(soundEnabled);
+      say('po_done', soundEnabled);
+      setFlipping(true);
+
+    }, 350);
+    const turn = window.setTimeout(() => { setFresh(true); setSide(s => s+1); }, 800);
+    const reset = window.setTimeout(() => {
+      setPressed(new Set());
+      setFlipping(false);
+      setFresh(false);
+      last.current = null;
+    }, 1250);
+    return () => [reward, turn, reset].forEach(t => window.clearTimeout(t));
+  }, [done, shape, soundEnabled]);
 
   const pop = (i: number) => {
     if (flipping || pressed.has(i)) return;
     const b = bubbles[i];
     soundEngine.playGamePop(soundEnabled, 9 - Math.round((b.row / rows) * 8));
     if (navigator.vibrate) try { navigator.vibrate(12); } catch { /* ignore */ }
-    const c = RAINBOW[Math.floor((b.row / rows) * RAINBOW.length) % RAINBOW.length];
+    const c = treasures.has(i) ? '#ffdb28' : palette[Math.floor(b.row / rows * palette.length)];
     const id = bid.current++;
     setBursts((x) => [...x.slice(-12), { id, x: b.x, y: b.y, c }]);
     window.setTimeout(() => setBursts((x) => x.filter((q) => q.id !== id)), 600);
-    setPressed((p) => {
-      const n = new Set(p); n.add(i);
-      if (n.size === bubbles.length) {
-        window.setTimeout(() => {
-          soundEngine.playGameReward(soundEnabled);
-          say('po_done', soundEnabled);
-          setFlipping(true);
-          window.setTimeout(() => { setSide((s) => 1 - s); setPressed(new Set()); }, 450);
-          window.setTimeout(() => setFlipping(false), 950);
-        }, 300);
-      }
-      return n;
-    });
+    setPressed(p => new Set(p).add(i));
   };
-  const hitAt = (e: React.PointerEvent) => {
-    const r = svgRef.current!.getBoundingClientRect();
+  // Test the whole stroke, including bubbles between two touch samples.
+  const hitAt = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (done || !e.isPrimary) return;
+    const r = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * 108 - 4, y = ((e.clientY - r.top) / r.height) * 108 - 4;
-    const i = bubbles.findIndex((b) => Math.hypot(b.x - x, b.y - y) < 5);
-    if (i >= 0) pop(i);
+    const a = last.current ?? {x,y};
+    const dx=x-a.x, dy=y-a.y;
+    last.current = {x,y,pointer:e.pointerId};
+    bubbles.forEach((b,i) => {
+      const t = Math.max(0, Math.min(1, ((b.x-a.x)*dx+(b.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+      if (Math.hypot(b.x-a.x-t*dx, b.y-a.y-t*dy) < 5) pop(i);
+    });
   };
 
   const SIZE = 'min(76vmin, 640px)';
   const uid = `po-${shape.id}`;
   return (
     <CookScreen stepKey="popit" stepIdx={0} total={0} bg="radial-gradient(circle at 50% 40%, #FFF7FB 0%, #FBE3F1 55%, #E9D5FF 100%)"
-      tray={SHAPES.map((s) => <Plate key={s.id} src={shapeIcon(s)} label={s.name} selected={shape.id === s.id} onPick={() => { setShape(s); soundEngine.playGamePop(soundEnabled, 5); }} />)}>
+      tray={SHAPES.map((s) => <Plate key={s.id} src={shapeIcon(s)} label={s.name} selected={shape.id === s.id} onPick={() => { if(s!==shape){ setShape(s); setFresh(false); setPressed(new Set()); setFlipping(false); setBursts([]); last.current=null; } soundEngine.playGamePop(soundEnabled, 5); }} />)}>
       <div style={{ width: SIZE, height: SIZE, perspective: '1200px' }}>
-        <svg ref={svgRef} viewBox="-4 -4 108 108" className="w-full h-full select-none"
-          style={{ touchAction: 'none', transition: 'transform 0.9s cubic-bezier(.4,1.4,.5,1)', transform: `rotateY(${flipping ? 180 : 0}deg)`, filter: 'drop-shadow(0 14px 16px rgba(120,60,140,.35))' }}
-          onPointerDown={(e) => { down.current = true; try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* ignore */ } hitAt(e); }}
-          onPointerMove={(e) => { if (down.current) hitAt(e); }}
-          onPointerUp={() => { down.current = false; }} onPointerCancel={() => { down.current = false; }}>
+        <svg viewBox="-4 -4 108 108" className="w-full h-full select-none"
+          style={{ touchAction: 'none', animation: flipping ? 'popit-turn .9s ease-in-out' : undefined, filter: 'drop-shadow(0 14px 16px rgba(120,60,140,.35))' }}
+          onPointerDown={(e) => { if(!e.isPrimary)return; last.current=null; try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* ignore */ } hitAt(e); }}
+          onPointerMove={(e) => { if (last.current?.pointer===e.pointerId) hitAt(e); }}
+          onLostPointerCapture={e => { if(last.current?.pointer===e.pointerId) last.current=null; }}
+          onPointerUp={e => { if(e.isPrimary) last.current=null; }} onPointerCancel={e => { if(e.isPrimary) last.current=null; }}>
           <defs>
             <linearGradient id={`${uid}-g`} x1="0" y1="0" x2="0" y2="1">
-              {(side ? [...RAINBOW].reverse() : RAINBOW).map((c, i) => <stop key={i} offset={i / (RAINBOW.length - 1)} stopColor={c} />)}
+              {palette.map((c, i) => <stop key={i} offset={i / (palette.length - 1)} stopColor={c} />)}
             </linearGradient>
             <radialGradient id={`${uid}-up`} cx="38%" cy="32%" r="70%">
               <stop offset="0" stopColor="#fff" stopOpacity="0.75" /><stop offset="0.45" stopColor="#fff" stopOpacity="0.12" /><stop offset="1" stopColor="#000" stopOpacity="0.22" />
@@ -106,15 +129,17 @@ export const PopitGame: React.FC<{ soundEnabled: boolean }> = ({ soundEnabled })
             </radialGradient>
             <clipPath id={`${uid}-clip`}><path d={shape.d} /></clipPath>
           </defs>
+          <path d={shape.d} transform="translate(0 2)" stroke="#b485d9" strokeWidth="3" fill="#9962c6"/>
           <path d={shape.d} fill={`url(#${uid}-g)`} stroke="#fff" strokeWidth="2.2" />
           <path d={shape.d} fill="none" stroke="rgba(0,0,0,.12)" strokeWidth="5" clipPath={`url(#${uid}-clip)`} />
           {bubbles.map((b, i) => {
-            const on = pressed.has(i);
+            const on = pressed.has(i) && !fresh;
             return (
               <g key={i} style={{ transition: 'transform .12s', transformOrigin: `${b.x}px ${b.y}px`, transform: on ? 'scale(0.9)' : 'scale(1)' }}>
                 <circle cx={b.x} cy={b.y} r="4.4" fill="rgba(0,0,0,.10)" />
                 <circle cx={b.x} cy={b.y} r="4" fill={`url(#${uid}-${on ? 'dn' : 'up'})`} />
                 {!on && <ellipse cx={b.x - 1.3} cy={b.y - 1.5} rx="1.3" ry="0.8" fill="#fff" opacity="0.8" />}
+                {on && treasures.has(i) && <path transform={`translate(${b.x} ${b.y})`} d="M0 -3.9 L1.25 -1.35 3.9 -.95 1.94 1 2.4 3.3 0 1.9 -2.4 3.3 -1.94 1 -3.9 -.95 -1.25 -1.35Z" fill="#ffdb28" stroke="white" strokeWidth=".55"/>}
               </g>
             );
           })}

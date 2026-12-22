@@ -410,3 +410,7 @@ body[data-cook='1'] .helper-corner {
   75% {transform:translateY(-13%) rotate(7deg)}
   100% {left:70%;transform:scale(1)}
 }
+
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes popit-turn { to { transform:rotateY(360deg) } }
+}
