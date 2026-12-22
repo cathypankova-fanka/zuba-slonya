@@ -1,26 +1,35 @@
 import React from 'react';
 import { PaintLayer, brushes, type Mark } from './Makeup';
+import { accessories,asset,Garment,labels,Kind } from './Clothes';
 import { FairyWings } from './FairyWings';
 
 export const passengerContext = React.createContext<number | null>(null);
 export const princesses = ['Хи-Хи', 'Вау', 'Пиу', 'Ой'];
-export const jewels = ['crown', 'tiara', 'flower_crown', 'bow', 'unicorn_horn', 'hairclip_star'];
+
 export const colors = ['#e72e7f', '#9556da', '#2c90ec', '#20b69c', '#f69416', '#ed7ccd'];
-export type Outfit = { dress: number; shoes: number; jewel: number; wings?:number; marks?: Mark[] };
+export type Outfit = {dress:number;shoes:number;jewel:number;separate?:boolean;marks?:Mark[]} & Partial<Record<Kind,number>>;
 export const wardrobeKey = 'anna.wardrobe.v1';
-export function readOutfits(): Outfit[] {
-  try {
-    const outfits = JSON.parse(localStorage.getItem(wardrobeKey) || 'null');
-    if (Array.isArray(outfits) && outfits.length === 4 && outfits.every(o =>
-      [o?.dress, o?.shoes, o?.jewel].every(n => Number.isInteger(n) && n < 6 && n >= 0))) return outfits.map(o => ({...o,
-        wings: Number.isInteger(o.wings)&&o.wings>=0&&o.wings<6?o.wings:5,
-        marks: Array.isArray(o.marks) ? o.marks.slice(-80).filter((m: Mark) =>
-          brushes.includes(m?.tool) && /^#[0-9a-f]{6}$/i.test(m.color) && Array.isArray(m.points) &&
-          m.points.length > 0 && m.points.length <= 320 && m.points.every(p =>
-            Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))) : [],
-      }));
-  } catch { /* No persistent storage. */ }
-  return princesses.map((_, i) => ({ dress: i, shoes: i, jewel: [3,1,0,2][i] }));
+export function readOutfits():Outfit[]{
+  let saved:Outfit[]=[];
+  try{saved=JSON.parse(localStorage.getItem(wardrobeKey)??'[]')}catch{/* use defaults */}
+  return princesses.map((_,i)=>{
+    const old=saved?.[i];
+    const valid=(k:Kind,fallback:number)=>{
+      const v=old?.[k];
+      return v!==undefined&&Number.isInteger(v)&&v>=0&&v<labels[k].length?v:fallback;
+    };
+    return {
+      dress:valid('dress',i),shoes:valid('shoes',i),jewel:valid('jewel',[3,1,0,2][i]),
+      wings:valid('wings',5),top:valid('top',0),bottom:valid('bottom',1),separate:old?.separate===true,
+      ears:valid('ears',accessories.ears.length),eyes:valid('eyes',accessories.eyes.length),hand:valid('hand',accessories.hand.length),
+      marks:Array.isArray(old?.marks)?old.marks.slice(-80).filter(m=>
+        brushes.includes(m?.tool)&&/^#[0-9a-f]{6}$/i.test(m.color)&&Array.isArray(m.points)&&m.points.length>0&&m.points.length<=320&&
+        m.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))):[]
+    };
+  });
+}
+export function tryOn(o:Outfit,kind:Kind,id:number):Outfit{
+  return {...o,[kind]:id,separate:kind==='dress'?false:kind==='top'||kind==='bottom'?true:o.separate};
 }
 
 // Custom head bounds keep the chin and hairline aligned even with a side ponytail.
@@ -37,6 +46,8 @@ export function Face({ id }: { id: number }) {
   </svg>;
 }
 export function Dress({ id }: { id: number }) {
+  if(id>=18)return <Garment sheet="costumes" id={id-18}/>;
+  if(id>=6)return <Garment sheet="gala" id={id-6}/>;
   return <svg viewBox="0 0 512 512" width="100%" height="100%">
     <svg width="512" height="512" overflow="hidden">
       <image href="/assets/wardrobe/dresses.webp" x={-(id % 3) * 512} y={id < 3 ? 0 : -512} width="1536" height="1024" />
@@ -46,6 +57,7 @@ export function Dress({ id }: { id: number }) {
 
 export function Slippers({ id }: { id: number }) {
   const uid = React.useId().replace(/:/g,'');
+  if(id>=6)return <Garment sheet="shoes" id={id-6}/>;
   return <svg viewBox="0 0 174 76" width="100%" height="100%">
     <defs>
       <radialGradient id={uid} cx=".38" cy=".2" r=".86">
@@ -61,11 +73,19 @@ export function Slippers({ id }: { id: number }) {
     </g>)}
   </svg>;
 }
-const jewelBoxes = [[136,5,129,95],[117,34,166,92],[96,39,208,99],[222,62,90,64],[160,0,80,113],[247,85,58,50]];
+const jewelBoxes = [[136,5,129,95],[117,34,166,92],[96,39,208,99],[222,62,90,64],[160,0,80,113],[247,85,58,50],
+  [111,4,178,121],[244,75,65,57],[108,0,184,114],[96,2,208,112],[64,0,272,122],
+  [105,0,190,126],[99,0,202,125],[110,0,180,118],[75,0,250,124],[106,0,188,128],
+  [100,0,200,125],[130,0,140,109],[108,0,184,132],[91,0,218,122],[80,0,240,129],
+  [83,0,234,119],[72,0,256,124]];
 export function PrincessDoll({ id, outfit, hideJewel = false, closeup = false }: { closeup?: boolean; id: number; outfit: Outfit; hideJewel?: boolean }) {
   const uid = React.useId().replace(/:/g,'');
   const [x,y,w,h,cx,cy] = faces[id];
-  const [jx,jy,jw,jh] = jewelBoxes[outfit.jewel];
+  const [jx,jy,jw,jh] = jewelBoxes[outfit.jewel]??[0,0,0,0];
+  const {bottom=1,top=0,ears=8,eyes=8,hand=29}=outfit;
+  const [bw,bh]=[[173,203],[254,154],[266,194],[224,165],[181,141],[246,157],[185,184],[211,162]][bottom];
+  const shoeH=outfit.shoes<6?76:94;
+  const footwear=<svg x={outfit.shoes<6?113:106} y={588-shoeH} width={outfit.shoes<6?174:188} height={shoeH}><Slippers id={outfit.shoes}/></svg>;
   const scale = id === 1 ? .47 : .445;
   return <svg viewBox={closeup ? "30 0 340 306" : "0 0 400 600"} height="100%" width="100%" aria-hidden="true">
     <defs>
@@ -80,10 +100,20 @@ export function PrincessDoll({ id, outfit, hideJewel = false, closeup = false }:
       <path d="M157 280Q140 328 91 366C88 380 73 387 71 376C59 379 55 370 58 365C49 358 59 351 69 350Q60 337 69 336L82 341Q107 311 125 272Z"/>
     </g>)}
     <rect x="171" y="225" width="58" height="68" rx="20" fill="#f3a47e"/>
-    <svg x="113" y="512" width="174" height="76"><Slippers id={outfit.shoes}/></svg>
-    <svg x={outfit.dress % 3 === 0 ? 59 : 63} y="246" width="274" height="274"><Dress id={outfit.dress}/></svg>
+    {outfit.separate?<g>
+      <rect x="142" y="328" width="116" height="132" rx="33" fill="#ffb5ce"/>
+      <svg x={200-bw/2} y="350" width={bw} height={bh}><Garment sheet="separates" id={bottom+8} fit/></svg>
+      <svg x="99" y={top<4?220:228} width="202" height="176"><Garment sheet="separates" id={top} fit/></svg>
+      {footwear}
+    </g>:<>
+      {footwear}
+      <svg x={outfit.dress<6&&outfit.dress%3===0?59:63} y={outfit.dress<6?246:229} width="274" height="274"><Dress id={outfit.dress}/></svg>
+    </>}
     <svg x={200-(cx-x)*scale} y={265-(cy-y)*scale} width={w*scale} height={h*scale}><Face id={id}/></svg>
     {outfit.marks?.length ? <PaintLayer id={id} marks={outfit.marks}/> : null}
-    {!hideJewel && <image href={`/assets/items/accessories/${jewels[outfit.jewel]}.webp`} x={jx} y={jy} width={jw} height={jh}/>}
+    {!hideJewel&&accessories.jewel[outfit.jewel]&&<image href={asset(accessories.jewel[outfit.jewel])} x={jx} y={jy} width={jw} height={jh}/>}
+    {accessories.ears[ears]&&[107,293].map(x=><image key={x} href={asset(accessories.ears[ears])} x={x-17} y="217" width="34" height="48"/>)}
+    {!closeup&&accessories.eyes[eyes]&&<image href={asset(accessories.eyes[eyes])} x="117" y="148" width="166" height="84"/>}
+    {!closeup&&accessories.hand[hand]&&<image href={asset(accessories.hand[hand])} x="275" y={hand===0?258:336} width="122" height="126"/>}
   </svg>;
 }
