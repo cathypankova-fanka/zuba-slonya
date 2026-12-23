@@ -1,10 +1,11 @@
+import { useFloorTravel } from '../utils/useFloorTravel';
 import { earnSticker } from '../utils/wishes';
 import { ArrowDown, ArrowUp, Hand, GripHorizontal } from 'lucide-react';
 import { Face } from './PrincessDoll';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS, CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
-import { playVoice } from '../utils/voice';
+import { playVoice, stopVoice } from '../utils/voice';
 import { CookScreen, GestureHint, sparkleBurst, useStepHint } from './CookKit';
 import { Celebrate, HeroFace, say, shuffle } from './PlayKit';
 
@@ -44,7 +45,7 @@ export const LiftGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
   const [pickedUp, setPickedUp] = useState(false); // для «забери»: пассажир уже в кабинке
   const [pressed, setPressed] = useState<number | null>(null);
   const [shake, setShake] = useState(0);
-  const [travelSecs, setTravelSecs] = useState(0);
+  const travel = useFloorTravel(soundEnabled);
   const goalRef = useRef<HTMLButtonElement>(null);
   const cabRef = useRef<HTMLButtonElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -100,7 +101,7 @@ export const LiftGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
     if(d.last!==at){
       d.last=at;
       soundEngine.playGamePop(soundEnabled,at+2);
-      playVoice('d_'+at,soundEnabled,undefined,'replace');
+      playVoice('d_'+at,soundEnabled);
     }
     if(!release){setManual(position);return}
     drag.current=null;
@@ -129,16 +130,18 @@ export const LiftGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
     if (n === floor) { arrive(n); return; }
     // поехали: двери закрываются, кабинка едет, этажи считаются вслух
     busy.current = true;
+    stopVoice(); // Clear the pending destination hint before counting floors.
     setDoors(false);
-    const dist = Math.abs(n - floor);
-    const dir = n > floor ? 1 : -1;
     later(500, () => {
-      setMoving(true); setTravelSecs(dist * SEC_PER_FLOOR); setTarget(n);
-      for (let k = 1; k <= dist; k++) {
-        const f = floor + dir * k;
-        later(k * SEC_PER_FLOOR * 1000, () => { setPassing(f); playVoice(`d_${f}`, soundEnabled, undefined, 'replace'); soundEngine.playGamePop(soundEnabled, 2); });
-      }
-      later(dist * SEC_PER_FLOOR * 1000 + 150, () => { setMoving(false); setFloor(n); arrive(n); });
+      setMoving(true);
+      travel(floor,n,SEC_PER_FLOOR*1000,setTarget,f=>{
+        setPassing(f);
+        soundEngine.playGamePop(soundEnabled,2);
+      },()=>{
+        setMoving(false);
+        setFloor(n);
+        arrive(n);
+      });
     });
   };
 
@@ -242,7 +245,7 @@ export const LiftGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
               onClick={e=>{if(!e.detail&&!busy.current)announce(task,pickedUp)}}
               style={{
               height: `${100 / FLOORS}%`, bottom: `${((cabFloor - 1) / FLOORS) * 100}%`,
-              transition: manual!==null?'none':`bottom ${moving ? travelSecs : 0.3}s linear`,
+              transition: manual!==null?'none':`bottom ${moving ? SEC_PER_FLOOR : 0.3}s linear`,
             }}>
               <div className="relative w-full h-full rounded-md overflow-hidden" style={{ background: 'linear-gradient(#FDE68A, #F59E0B)', border: '3px solid #B45309', boxShadow: '0 0 12px rgba(250,204,21,.8)' }}>
                 {inCabin && !crossing && <div className="absolute inset-0 flex items-center justify-center"><HeroFace hero={inCabin} emotion="curious" className="!border-2" size={`min(calc(${TOWER_H} / 9 * .76),calc(${TOWER_W} * .21))`} /></div>}

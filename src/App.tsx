@@ -133,6 +133,7 @@ const EMPTY_TSHIRT: CharacterTShirtState = {
 const MODE_TITLES: Record<AllGameMode, string> = {
   wardrobe: 'Гардероб принцесс',
   face: 'Аквагрим',
+  makeup: 'Макияж принцесс',
   tshirt: 'Футболка',
   wash: 'Мытьё',
   pizza: 'Пиццерия Анны',
@@ -1569,7 +1570,7 @@ export default function App() {
   const handleStartMode = useCallback(
     (mode: AllGameMode) => {
       setGameMode(mode);
-      if (mode !== 'wardrobe') playVoice(`name_${mode}`, soundEnabled);
+      if (mode !== 'wardrobe' && mode !== 'makeup') playVoice(`name_${mode}`, soundEnabled);
       if (mode !== 'tshirt') {
         setSelectedTShirtStickerUid(null);
       }
@@ -1642,7 +1643,7 @@ export default function App() {
         </div>
       )}
 
-      {screen === 'play' && gameMode !== 'wardrobe' && gameMode !== 'pizza' && gameMode !== 'lift' && <HelperCorner />}
+      {screen === 'play' && gameMode !== 'wardrobe' && gameMode !== 'makeup' && gameMode !== 'pizza' && gameMode !== 'lift' && <HelperCorner />}
       {!splashDone && <SplashScreen voiceEnabled={soundEnabled} onDone={() => setSplashDone(true)} />}
       {screen === 'menu' ? (
         <TownHub changeHelper={()=>setSplashDone(false)} choosingHelper={!splashDone} view={town} go={setTown}

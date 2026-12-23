@@ -48,7 +48,6 @@ export const REMADE_MODES: string[] = ['face', 'tshirt', 'wash', 'shadow'];
 export const PlayRouter: React.FC<{ mode: PlayMode | string; character: CharacterItem; soundEnabled: boolean;
   invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite }) => {
   const p = { character, soundEnabled };
-  const [salon,setSalon]=React.useState(false);
   switch (mode) {
     case 'wardrobe': return <WardrobeGame soundEnabled={soundEnabled} initialModel={ride?.model} onSelect={onSelect} onRide={onRide}
       start={ride?.floor === 6 ? 'salon' : ride?.floor === 9 ? 'parade' : undefined}/>;
@@ -85,9 +84,8 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'delivery': return <DeliveryGame {...p} />;
     case 'rain': return <RainMission {...p} />;
     case 'shadow': return <ShopMission {...p} />;
-    case 'face': return salon
-      ? <WardrobeGame start="salon" initialModel={ride?.model} soundEnabled={soundEnabled} onSelect={onSelect} onRide={onRide}/>
-      : <FaceMission {...p} openSalon={()=>setSalon(true)} />;
+    case 'face': return <FaceMission {...p} />;
+    case 'makeup': return <WardrobeGame start="salon" soundEnabled={soundEnabled} onSelect={onSelect} onRide={onRide}/>;
     case 'tshirt': return <TShirtMission {...p} />;
     case 'wash': return <FriendVisit initial={character} soundEnabled={soundEnabled}>{(f, nr) => <BathMission character={f} soundEnabled={soundEnabled} onNewRound={nr} />}</FriendVisit>;
     default: return null;

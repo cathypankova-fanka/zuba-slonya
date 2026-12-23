@@ -8,7 +8,7 @@ import { useCachedTv,useOnline } from '../utils/tvCache';
 import { hasSticker,wishes } from '../utils/wishes';
 import { HeroPicker } from './HeroPicker';
 import { MapHub } from './MapHub';
-import { Dress } from './PrincessDoll';
+import { Dress, PrincessDoll } from './PrincessDoll';
 import { playVoice } from '../utils/voice';
 import { TownWalk } from './TownWalk';
 import './town.css';
@@ -16,8 +16,8 @@ import './town.css';
 type Place = AllGameMode|'castle';
 const places:{title:string;items:Place[]}[]=[
   {title:'Кафе Анны',items:['pizza','cake','icecream','pancakes','cookies','fruitart','milkshake','drinks','skewers','burger','pasta','soup','sandwich','popcorn','picnic']},
-  {title:'Замок принцесс',items:['castle','wardrobe','lift','face','birthday','weather']},
-  {title:'Мастерская',items:['coloring','tshirt','face','fruitart','music','letters','numbers','emotions','simon']},
+  {title:'Замок принцесс',items:['castle','wardrobe','lift','makeup','birthday','weather']},
+  {title:'Мастерская',items:['face','coloring','tshirt','fruitart','music','letters','numbers','emotions','simon']},
   {title:'Дом и сад',items:['house','wash','doctor','feed','bedtime','garden','laundry','phone','tv','rain']},
   {title:'Путешествия и магазины',items:['train','delivery','shoplist','shopheroes','shadow','coins','fishing','picnic']},
   {title:'Парк игр',items:['puzzle','memory','bubbles','popit','marble','dice','bigsmall','domino','straws','simon']},
@@ -32,6 +32,10 @@ const covers:Place[][]=[
   ['puzzle','memory','bubbles','popit','marble','dice','bigsmall','domino','straws'],
 ];
 function Preview({mode}:{mode:Place}){
+  if(mode==='face')return <span className="town-preview mask-cover"/>;
+  if(mode==='makeup')return <span className="town-preview makeup-cover">
+    <PrincessDoll id={0} closeup outfit={{dress:0,jewel:3,shoes:0}}/>
+  </span>;
   const sheet=covers.findIndex(row=>row.includes(mode));
   if(sheet<0)return <GameIcon mode={mode}/>;
   const i=covers[sheet].indexOf(mode);
@@ -40,11 +44,11 @@ function Preview({mode}:{mode:Place}){
 const defaultPins:Place[]=['lift','pizza','fruitart','wardrobe','icecream'];
 const pinKey='anna.town.pins.v1';
 const marker=(mode:Place)=>MAP_MARKERS.find(m=>m.mode===mode);
-const title=(mode:Place)=>marker(mode)?.aria??'Комната принцесс';
+const title=(mode:Place)=>mode==='makeup'?'Макияж принцесс':marker(mode)?.aria??'Комната принцесс';
 function readPins():Place[]{
   try{
     const ids=JSON.parse(localStorage.getItem(pinKey)??'null');
-    if(Array.isArray(ids))return ids.filter(id=>id==='castle'||marker(id)).slice(0,5);
+    if(Array.isArray(ids))return ids.filter(id=>id==='castle'||id==='makeup'||marker(id)).slice(0,5);
   }catch{/* use defaults */}
   return defaultPins;
 }

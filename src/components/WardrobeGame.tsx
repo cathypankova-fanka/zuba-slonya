@@ -61,7 +61,7 @@ export function WardrobeGame({ soundEnabled, initialModel=0, start, onRide, onSe
   };
   const surprise=()=>{
     const pick=(k:Kind)=>Math.floor(Math.random()*labels[k].length);
-    replace({...current,dress:pick('dress'),top:pick('top'),bottom:pick('bottom'),shoes:pick('shoes'),
+    replace({...current,extras:{},dress:pick('dress'),top:pick('top'),bottom:pick('bottom'),shoes:pick('shoes'),
       separate:Math.random()<.45,jewel:pick('jewel'),wings:Math.random()<.5?5:pick('wings'),
       bag:pick('bag'),hand:pick('hand'),ears:pick('ears'),eyes:Math.random()<.65?8:pick('eyes')});
   };
@@ -72,7 +72,7 @@ export function WardrobeGame({ soundEnabled, initialModel=0, start, onRide, onSe
         {princesses.map((name,i)=><button key={i} aria-label={name} aria-pressed={model===i} onClick={()=>choose(i)}><Face id={i}/></button>)}
       </div>
       <PrincessSalon key={model} model={model} soundEnabled={soundEnabled} outfit={outfits[model]}
-      onChange={marks => setOutfits(prev => prev.map((o,i) => i === model ? {...o,marks} : o))}
+      onChange={patch => setOutfits(prev => prev.map((o,i) => i === model ? {...o,...patch} : o))}
       done={()=>{setSalon(false);soundEngine.playStickerChime(soundEnabled);}}/></> : show ? <>
       {soundEnabled && <button type="button" className="parade-tune" aria-label={note === null ? 'Сыграть мелодию' : 'Остановить мелодию'}
         style={{background:note === null ? '#7c59d0' : BARS[note].c}} onClick={()=>{

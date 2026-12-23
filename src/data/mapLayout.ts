@@ -28,7 +28,7 @@ export const MAP_MARKERS: MapMarker[] = [
   { mode: 'coloring', img: 'coloring', aria: 'Раскраска', x: 3250, y: 900 },
   { mode: 'tshirt', img: 'tshirt', aria: 'Футболка', x: 3500, y: 2450 },
   { mode: 'wash', img: 'wash', aria: 'Купание', x: 5900, y: 750 },
-  { mode: 'face', img: 'face', aria: 'Волшебное зеркало', x: 5950, y: 1350 },
+  { mode: 'face', img: 'face', aria: 'Аквагрим', x: 5950, y: 1350 },
   // Сад
   { mode: 'shadow', img: 'shadow', aria: 'Магазин', x: 2450, y: 1950 },
   { mode: 'bubbles', img: 'bubbles', aria: 'Пузыри', x: 2850, y: 1350 },

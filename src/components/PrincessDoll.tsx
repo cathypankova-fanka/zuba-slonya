@@ -1,3 +1,4 @@
+import {ACC, type Worn} from '../data/faceAccessories';
 import React from 'react';
 import { PaintLayer, brushes, type Mark } from './Makeup';
 import { accessories,asset,Garment,labels,Kind } from './Clothes';
@@ -7,7 +8,7 @@ export const passengerContext = React.createContext<number | null>(null);
 export const princesses = ['Хи-Хи', 'Вау', 'Пиу', 'Ой'];
 
 export const colors = ['#e72e7f', '#9556da', '#2c90ec', '#20b69c', '#f69416', '#ed7ccd'];
-export type Outfit = {dress:number;shoes:number;jewel:number;separate?:boolean;marks?:Mark[]} & Partial<Record<Kind,number>>;
+export type Outfit = {dress:number;shoes:number;jewel:number;separate?:boolean;marks?:Mark[];extras?:Worn} & Partial<Record<Kind,number>>;
 export const wardrobeKey = 'anna.wardrobe.v1';
 export function readOutfits():Outfit[]{
   let saved:Outfit[]=[];
@@ -22,6 +23,7 @@ export function readOutfits():Outfit[]{
       dress:valid('dress',i),shoes:valid('shoes',i),jewel:valid('jewel',[3,1,0,2][i]),
       bag:valid('bag',16),wings:valid('wings',5),top:valid('top',0),bottom:valid('bottom',1),separate:old?.separate===true,
       ears:valid('ears',accessories.ears.length),eyes:valid('eyes',accessories.eyes.length),hand:valid('hand',accessories.hand.length),
+      extras:Object.fromEntries(ACC.filter(a=>old?.extras?.[a.slot]===a.id).map(a=>[a.slot,a.id])),
       marks:Array.isArray(old?.marks)?old.marks.slice(-80).filter(m=>
         brushes.includes(m?.tool)&&/^#[0-9a-f]{6}$/i.test(m.color)&&Array.isArray(m.points)&&m.points.length>0&&m.points.length<=320&&
         m.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))):[]
@@ -29,7 +31,7 @@ export function readOutfits():Outfit[]{
   });
 }
 export function tryOn(o:Outfit,kind:Kind,id:number):Outfit{
-  return {...o,[kind]:id,separate:kind==='dress'?false:kind==='top'||kind==='bottom'?true:o.separate};
+  return {...o,[kind]:id,extras:kind==='jewel'?{...o.extras,hat:undefined,clip:undefined}:o.extras,separate:kind==='dress'?false:kind==='top'||kind==='bottom'?true:o.separate};
 }
 
 // Custom head bounds keep the chin and hairline aligned even with a side ponytail.
@@ -78,7 +80,7 @@ const jewelBoxes = [[136,5,129,95],[117,34,166,92],[96,39,208,99],[222,62,90,64]
   [105,0,190,126],[99,0,202,125],[110,0,180,118],[75,0,250,124],[106,0,188,128],
   [100,0,200,125],[130,0,140,109],[108,0,184,132],[91,0,218,122],[80,0,240,129],
   [83,0,234,119],[72,0,256,124]];
-export function PrincessDoll({ id, outfit, hideJewel = false, closeup = false }: { closeup?: boolean; id: number; outfit: Outfit; hideJewel?: boolean }) {
+export function PrincessDoll({ id, outfit, hideJewel = false, closeup = false, styling=false }: { styling?:boolean; closeup?: boolean; id: number; outfit: Outfit; hideJewel?: boolean }) {
   const uid = React.useId().replace(/:/g,'');
   const [x,y,w,h,cx,cy] = faces[id];
   const [jx,jy,jw,jh] = jewelBoxes[outfit.jewel]??[0,0,0,0];
@@ -113,9 +115,13 @@ export function PrincessDoll({ id, outfit, hideJewel = false, closeup = false }:
     </>}
     <svg x={200-(cx-x)*scale} y={265-(cy-y)*scale} width={w*scale} height={h*scale}><Face id={id}/></svg>
     {outfit.marks?.length ? <PaintLayer id={id} marks={outfit.marks}/> : null}
-    {!hideJewel&&accessories.jewel[outfit.jewel]&&<image href={asset(accessories.jewel[outfit.jewel])} x={jx} y={jy} width={jw} height={jh}/>}
+    {outfit.extras?.neck&&<image href={asset(outfit.extras.neck)} x="142" y="248" width="116" height="62"/>}
+    {!hideJewel&&outfit.extras?.hat==='headphones'&&<image href={asset('headphones')} x="62" y="26" width="276" height="200"/>}
+    {!hideJewel&&!outfit.extras?.hat&&accessories.jewel[outfit.jewel]&&<image href={asset(accessories.jewel[outfit.jewel])} x={jx} y={jy} width={jw} height={jh}/>}
     {accessories.ears[ears]&&[107,293].map(x=><image key={x} href={asset(accessories.ears[ears])} x={x-17} y="217" width="34" height="48"/>)}
-    {!closeup&&accessories.eyes[eyes]&&<image href={asset(accessories.eyes[eyes])} x="117" y="148" width="166" height="84"/>}
+    {outfit.extras?.clip&&<image href={asset(outfit.extras.clip)} x="249" y="70" width="63" height="58"/>}
+    {outfit.extras?.nose&&<image href={asset(outfit.extras.nose)} x="145" y="199" width="110" height="38"/>}
+    {(!closeup||styling)&&accessories.eyes[eyes]&&<image href={asset(accessories.eyes[eyes])} x="117" y="148" width="166" height="84"/>}
     {!closeup&&bag<16&&<svg x="12" y="346" width="118" height="124"><Garment sheet="bags" id={bag}/></svg>}
     {!closeup&&accessories.hand[hand]&&<image href={asset(accessories.hand[hand])} x="275" y={hand===0?258:336} width="122" height="126"/>}
   </svg>;

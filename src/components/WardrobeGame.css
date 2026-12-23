@@ -153,3 +153,12 @@ body:has(.dress-up) .helper-corner{display:none}
  .clothes-line{flex-direction:column;background:linear-gradient(#ffdaa7,#fff6d8 44%,#d48b5d 50%,#ffdaa7 51%,#fff6d8 95%,#d48b5d);gap:6%}
  .closet-mix{bottom:65%}
 }
+.salon-accessories{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3vmin;padding-top:13vmin}
+.salon-accessories .beauty-mirror{width:min(86vw,56vh,590px);margin:0}
+.salon-finish{display:flex;gap:5vmin}
+.salon-finish button{width:clamp(44px,10vmin,88px)}
+.salon-accessories>div:last-child{flex-shrink:0;background:#ffdae7bb;border-block:4px solid #fff4d5;padding:1vmin 0}
+@media(orientation:landscape){
+ .salon-accessories{padding-top:14vh}
+ .salon-finish{position:absolute;flex-direction:column;left:calc(50% + 33vh);top:32%}
+}

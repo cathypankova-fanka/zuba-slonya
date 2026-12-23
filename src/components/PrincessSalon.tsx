@@ -2,17 +2,20 @@ import React, { useRef, useState } from 'react';
 import { FlipHorizontal2 } from 'lucide-react';
 import { Outfit, PrincessDoll, princesses } from './PrincessDoll';
 import { brushes, features, MakeupIcon, Mark, Point } from './Makeup';
+import {FaceAccessories, type Accessory, type Worn} from './FaceAccessories';
+import {accessories} from './Clothes';
 import { soundEngine } from '../utils/soundEngine';
 
 const paints = ['#fa3679','#ff8051','#ffc21b','#13bf97','#26a1fb','#a049ea','#fff5d5'];
 const names = ['Помада','Тени','Румяна','Кисть','Сердечки','Звёзды','Цветы','Бабочки'];
 interface Props {
-  model:number; outfit:Outfit; onChange:(marks:Mark[])=>void;
+  model:number; outfit:Outfit; onChange:(patch:Partial<Outfit>)=>void;
   soundEnabled:boolean; done:()=>void;
 }
 type Gesture={id:number;mark:Mark;fromTray:boolean;start:Point};
 
 export function PrincessSalon({model,outfit,onChange,soundEnabled,done}: Props) {
+  const [styling,setStyling]=useState(false);
   const [tool,setTool]=useState<Mark['tool']>('lip');
   const [color,setColor]=useState(paints[0]);
   const [mirror,setMirror]=useState(false);
@@ -68,7 +71,7 @@ export function PrincessSalon({model,outfit,onChange,soundEnabled,done}: Props) 
     if(e.type==='pointerup'){
       draw(e);
       if(g.mark.points.length){
-        onChange([...marks.slice(-79),g.mark]);
+        onChange({marks:[...marks.slice(-79),g.mark]});
         setCleared([]);
         soundEngine.playGamePop(soundEnabled,7);
       }
@@ -77,6 +80,36 @@ export function PrincessSalon({model,outfit,onChange,soundEnabled,done}: Props) 
   }
   const bind={onPointerMove:draw,onPointerUp:finish,onPointerCancel:finish,onLostPointerCapture:finish};
   const targets=tool==='lip'?[[200,(mouth+low)/2]]:tool==='shadow'?[[eye,lid],[400-eye,lid]]:tool==='blush'?[[151,218],[249,218]]:[];
+  const jewel=accessories.jewel[outfit.jewel];
+  const clip=['bow','hairclip_star','hairclip_heart'].includes(jewel);
+  const worn:Worn={
+    hat:outfit.extras?.hat??(clip?undefined:jewel),
+    clip:outfit.extras?.clip??(clip?jewel:undefined),
+    eyes:accessories.eyes[outfit.eyes??-1], ears:accessories.ears[outfit.ears??-1],
+    neck:outfit.extras?.neck,nose:outfit.extras?.nose
+  };
+  function putOn({slot,id}:Accessory){
+    const value=worn[slot]===id?undefined:id;
+    soundEngine.playGamePop(soundEnabled,7);
+    if(slot==='eyes'||slot==='ears'){
+      const items=accessories[slot];
+      onChange({[slot]:value?items.indexOf(value):items.length});
+    }else if(slot==='hat'){
+      const headphones=value==='headphones';
+      onChange({jewel:value&&!headphones?accessories.jewel.indexOf(value):accessories.jewel.length,
+        extras:{...outfit.extras,hat:headphones?value:undefined,clip:worn.clip}});
+    }else{
+      onChange({...(slot==='clip'&&clip?{jewel:accessories.jewel.length}:{}),extras:{...outfit.extras,[slot]:value}});
+    }
+  }
+  if(styling)return <div className="salon-accessories" aria-label="Украшения принцессы">
+    <div className="beauty-mirror" ref={glass}><PrincessDoll id={model} outfit={outfit} closeup styling/></div>
+    <div className="salon-finish">
+      <button aria-label="К косметике" onClick={()=>setStyling(false)}><img src="/assets/design/ui/btn_back.webp" alt=""/></button>
+      <button aria-label="Закончить примерку" onClick={done}><img src="/assets/design/ui/btn_check.webp" alt=""/></button>
+    </div>
+    <FaceAccessories target={glass} worn={worn} putOn={putOn}/>
+  </div>;
   return <div className="princess-salon">
     <div className="beauty-mirror" ref={glass} aria-label={'Макияж — '+princesses[model]}
       onPointerDown={e=>begin(e)} {...bind}>
@@ -93,10 +126,10 @@ export function PrincessSalon({model,outfit,onChange,soundEnabled,done}: Props) 
         <MakeupIcon tool={t} color={color}/>
       </button>)}</div>
       <div className="makeup-actions">
-        <button type="button" aria-label="Смыть всё" disabled={!marks.length} onClick={()=>{setCleared(marks);onChange([]);soundEngine.playGameFlip(soundEnabled)}}><img src="/assets/design/ui/btn_trash.webp" alt=""/></button>
-        <button type="button" aria-label="Отменить мазок" disabled={!marks.length&&!cleared.length} onClick={()=>{onChange(marks.length?marks.slice(0,-1):cleared);setCleared([]);soundEngine.playGameFlip(soundEnabled)}}><img src="/assets/design/ui/btn_back.webp" alt=""/></button>
+        <button type="button" aria-label="Смыть всё" disabled={!marks.length} onClick={()=>{setCleared(marks);onChange({marks:[]});soundEngine.playGameFlip(soundEnabled)}}><img src="/assets/design/ui/btn_trash.webp" alt=""/></button>
+        <button type="button" aria-label="Отменить мазок" disabled={!marks.length&&!cleared.length} onClick={()=>{onChange({marks:marks.length?marks.slice(0,-1):cleared});setCleared([]);soundEngine.playGameFlip(soundEnabled)}}><img src="/assets/design/ui/btn_back.webp" alt=""/></button>
         <button type="button" aria-label="Симметрия" aria-pressed={mirror} onClick={()=>{setMirror(!mirror);soundEngine.playStickerChime(soundEnabled)}}><FlipHorizontal2/></button>
-        <button type="button" aria-label="Закончить макияж" onClick={done}><img src="/assets/design/ui/btn_check.webp" alt=""/></button>
+        <button type="button" aria-label="К украшениям" onClick={()=>{soundEngine.playStickerChime(soundEnabled);setStyling(true)}}><img src="/assets/design/ui/btn_check.webp" alt=""/></button>
       </div>
     </div>
     {tip&&<span className="makeup-tip" style={{left:tip[0],top:tip[1]}}><MakeupIcon tool={tool} color={color}/></span>}

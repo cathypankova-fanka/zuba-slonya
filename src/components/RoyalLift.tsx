@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../utils/soundEngine';
-import { playVoice } from '../utils/voice';
+import { useFloorTravel } from '../utils/useFloorTravel';
 import { Dress, Face, PrincessDoll, princesses, readOutfits } from './PrincessDoll';
 import './RoyalLift.css';
 
@@ -22,6 +22,7 @@ type Props = { ride: Ride; setRide: (ride: Ride) => void; exit: () => void; ente
 
 export function RoyalLift({ ride, setRide, exit, enter, soundEnabled }: Props) {
   const { floor, model } = ride;
+  const countFloors = useFloorTravel(soundEnabled);
   const [outfits] = useState(readOutfits);
   const [target,setTarget] = useState<number|null>(null);
   const [passing,setPassing] = useState(floor);
@@ -34,18 +35,9 @@ export function RoyalLift({ ride, setRide, exit, enter, soundEnabled }: Props) {
   function travel(to:number) {
     if (target !== null) return;
     if (to === floor) { enter(mode); return; }
-    const distance = Math.abs(to-floor), direction=Math.sign(to-floor);
     setTarget(to);
     soundEngine.playGameFlip(soundEnabled);
-    later(280,()=>setScene(to));
-    for (let i=1;i<=distance;i++) {
-      later(280 + i*560, () => {
-        const f=floor + direction*i;
-        setPassing(f);
-        playVoice('d_'+f,soundEnabled,undefined,'replace');
-      });
-    }
-    later(520+distance*560,()=>{
+    later(280,()=>countFloors(floor,to,560,setScene,setPassing,()=>{
       setRide({...ride,floor:to});
       setTarget(null);
       if (audio.current && soundEnabled) {
@@ -53,7 +45,7 @@ export function RoyalLift({ ride, setRide, exit, enter, soundEnabled }: Props) {
         audio.current.currentTime=0;
         audio.current.play().catch(()=>soundEngine.playStickerChime(true));
       }
-    });
+    }));
   }
   return <main className="royal-lift" aria-label="Лифт принцесс">
     <audio ref={audio} src="/assets/wardrobe/arrival.mp3" preload="auto"/>
@@ -63,7 +55,7 @@ export function RoyalLift({ ride, setRide, exit, enter, soundEnabled }: Props) {
         onClick={()=>{setRide({...ride,model:i}); soundEngine.playGamePop(soundEnabled,i+4);}}><Face id={i}/></button>)}
     </div>
     <button className="ride-window" disabled={target!==null} aria-label={'Войти — '+name} onClick={()=>enter(mode)}>
-      <span className="ride-strip" style={{transform:`translateY(${(scene-9)*100}%)`,transitionDuration:target?Math.abs(floor-target)*560+'ms':'0ms'}}>
+      <span className="ride-strip" style={{transform:`translateY(${(scene-9)*100}%)`,transitionDuration:target?'560ms':'0ms'}}>
         {Array.from({length:9},(_,i)=><span key={i} style={{backgroundPosition:`${(i%3)*50}% ${Math.floor(i/3)*50}%`}}/>)}
       </span>
       <span className={'ride-doors '+(target?'closed':'')}/>

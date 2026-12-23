@@ -1,15 +1,14 @@
-import { Face } from './PrincessDoll';
-import { MakeupIcon } from './Makeup';
+import { FaceAccessories, accSrc, Slot, Worn } from './FaceAccessories';
 import { earnSticker } from '../utils/wishes';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { FACE_ART_MASKS, faceArtMaskToDataUrl } from '../data/faceArtMasks';
 import { soundEngine } from '../utils/soundEngine';
 import { getFaceMaskAssetUrl, getWashMessAssetUrl } from '../utils/itemAssets';
-import { sayRandom } from '../utils/voice';
+import { sayRandom, stopVoice } from '../utils/voice';
 import { ArtPalette, ArtTool, DoneButton, RAINBOW, usePaint, usePhoto } from './ArtKit';
-import { CookScreen, GestureHint, HintKind, LoopScroller, Plate, useStepHint } from './CookKit';
-import { say, shuffle, useReveal, useSteps } from './PlayKit';
+import { CookScreen, GestureHint, HintKind, useStepHint } from './CookKit';
+import { say, useReveal, useSteps } from './PlayKit';
 
 /**
  * Аквагрим «Волшебное зеркало»: выбрать узор → умыть личико → раскрасить узор своими красками →
@@ -21,16 +20,9 @@ const VOICES = { pick: 'fm_pick', wash: 'fm_wash', paint: 'fm_paint2', draw: 'fm
 const BG = "url('/assets/princess/bg/salon.webp') center / cover";
 const TOOLS: ArtTool[] = ['brush', 'heart', 'star', 'flower', 'butterfly', 'dots', 'blush', 'sun', 'moon'];
 
-type Slot = 'hat' | 'eyes' | 'nose' | 'neck' | 'ears' | 'clip';
-const ACC: { id: string; slot: Slot }[] = [
-  ...['crown', 'tiara', 'flower_crown', 'party_hat', 'wizard_hat', 'pirate_hat', 'cowboy_hat', 'bunny_ears', 'unicorn_horn', 'bear_hat', 'frog_hat', 'chef_hat', 'hat_viking', 'hat_santa', 'sun_hat', 'beanie_pom', 'cap_baseball', 'beret', 'hat_crown_flower', 'headphones'].map((id) => ({ id, slot: 'hat' as Slot })),
-  ...['glasses_heart', 'glasses_rainbow', 'glasses_sun', 'glasses_cat', 'glasses_round', 'glasses_pixel', 'mask_domino'].map((id) => ({ id, slot: 'eyes' as Slot })),
-  ...['mustache', 'cat_whiskers'].map((id) => ({ id, slot: 'nose' as Slot })),
-  ...['bowtie', 'necklace', 'scarf'].map((id) => ({ id, slot: 'neck' as Slot })),
-  ...['earring_star', 'earring_heart', 'earring_gem', 'earring_flower', 'earring_cherry', 'earring_butterfly', 'earring_moon', 'earring_hoop'].map((id) => ({ id, slot: 'ears' as Slot })),
-  ...['bow', 'hairclip_heart', 'hairclip_star'].map((id) => ({ id, slot: 'clip' as Slot })),
-];
-const accSrc = (id: string) => `/assets/items/accessories/${id}.webp`;
+const firstMasks = ['mermaid','strawberry_aqua','butterfly_fairy','wizard_stars','rainbow_cheeks','bat_cute'];
+const choices = [...firstMasks.map(id=>FACE_ART_MASKS.find(m=>m.id===id)!),
+  ...FACE_ART_MASKS.filter(m=>!firstMasks.includes(m.id))];
 
 const maskSrc = (id: string) => {
   const def = FACE_ART_MASKS.find((m) => m.id === id)!;
@@ -39,11 +31,18 @@ const maskSrc = (id: string) => {
 
 interface Spot { x: number; y: number; r: number; o: number }
 
-export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boolean; openSalon:()=>void }> = ({ character, soundEnabled, openSalon }) => {
+export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
   const { idx, step, doneFx, next, setIdx, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
-  const [runKey, setRunKey] = useState(0);
-  const choices = useMemo(() => shuffle(FACE_ART_MASKS).slice(0, 6), [runKey]);
   const [maskId, setMaskId] = useState(choices[0].id);
+  const [opening,setOpening] = useState(false);
+  useEffect(()=>{
+    if(!opening)return;
+    const timer=window.setTimeout(()=>{
+      setIdx(STEPS.indexOf('wash'));
+      setOpening(false);
+    },480);
+    return ()=>window.clearTimeout(timer);
+  },[opening,setIdx]);
   const def = FACE_ART_MASKS.find((m) => m.id === maskId)!;
   const anchor = character.faceMaskAnchor;
   const makeSpots = (): Spot[] => Array.from({ length: 5 }, () => ({
@@ -55,7 +54,7 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   const [tool, setTool] = useState<ArtTool>('brush');
   const [maskShot, setMaskShot] = useState('');
   const [drawShot, setDrawShot] = useState('');
-  const [worn, setWorn] = useState<Partial<Record<Slot, string>>>({});
+  const [worn, setWorn] = useState<Worn>({});
   const [finger, setFinger] = useState<{ x: number; y: number } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
@@ -69,9 +68,8 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
 
   const restart = () => {
     const ns = makeSpots(); spotsRef.current = ns;
-    setRunKey((k) => k + 1); setSpots(ns); setWorn({}); setMaskShot(''); setDrawShot(''); paint.clear(); photo.reset(); finished.current = false; restartSteps();
+    setSpots(ns); setWorn({}); setMaskShot(''); setDrawShot(''); paint.clear(); photo.reset(); finished.current = false; restartSteps();
   };
-  useEffect(() => { setMaskId(choices[0].id); }, [choices]);
   useEffect(() => { finished.current = false; if (step === 'draw') setTool('brush'); }, [step]);
   useEffect(() => {
     if (!photo.taken) return;
@@ -130,9 +128,9 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   const H = step === 'paint' || step === 'draw' ? 'min(50vh, 460px, calc((100vw - 110px) * 4 / 3))' : 'min(58vh, 520px, calc((100vw - 110px) * 4 / 3))';
   const mirror = step === 'mirror';
   useEffect(()=>{if(mirror) earnSticker(character.id,'face')},[mirror,character.id]);
-  const ready = step === 'paint' ? rv.pct > 0.55 : step === 'draw' ? paint.activity > 0 : step === 'dress' ? Object.values(worn).some(Boolean) : false;
+  const ready = step === 'paint' ? rv.pct > 0.55 : step === 'draw' || step === 'dress';
   const goNext = () => {
-    if (finished.current || doneFx) return;
+    if (!ready || finished.current || doneFx) return;
     finished.current = true;
     // экран шага пересоздаётся — сохраняем нарисованное картинкой
     if (step === 'paint') setMaskShot(rv.canvasRef.current?.toDataURL() ?? '');
@@ -179,7 +177,7 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   const hint = useStepHint(`${step}-${ready}-${photo.taken}`, 2400, 7000, step !== 'pick' && !doneFx && !photo.taken);
   let hintKind: HintKind = 'rub';
   let hintTarget: React.RefObject<Element | null> = stageRef;
-  if (ready) { hintKind = 'tap'; hintTarget = doneRef; }
+  if (ready && (step==='paint'||(step==='draw'?paint.activity>0:Object.values(worn).some(Boolean)))) { hintKind = 'tap'; hintTarget = doneRef; }
   else if (step === 'dress') { hintKind = 'tap'; hintTarget = stageRef; }
   if (mirror) { hintKind = 'tap'; hintTarget = photoRef; }
 
@@ -188,36 +186,28 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
     : step === 'draw'
       ? <ArtPalette color={color} onColor={setColor} tool={tool} onTool={setTool} tools={TOOLS} soundEnabled={soundEnabled} />
       : step === 'dress'
-        ? <LoopScroller>{ACC.map((a) => <Plate key={a.id} src={accSrc(a.id)} label="" selected={worn[a.slot] === a.id} onPick={() => putOn(a)} target={stageRef} onDrop={() => putOn(a)} />)}</LoopScroller>
+        ? <FaceAccessories target={stageRef} worn={worn} putOn={putOn}/>
         : undefined;
 
   return (
     <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} bg={BG} trayLoop={step === 'dress'}
-      recipe={step === 'paint' ? <img src={maskSrc(def.id)} alt="" className="w-[86%] object-contain" /> : undefined}
+      recipe={step === 'paint' || step === 'wash' ? <img src={maskSrc(def.id)} alt="" className="w-[86%] object-contain" /> : undefined}
       tray={tray}>
-      {step === 'pick' ? (
-        <div className="grid grid-cols-3 gap-[2vmin]">
-          {(['draw', 'dress'] as const).map(mode => (
-            <button type="button" key={mode} aria-label={mode === 'draw' ? 'Свободный макияж' : 'Примерить украшения'}
-              onClick={() => { soundEngine.playStickerChime(soundEnabled); setIdx(STEPS.indexOf(mode)); }}
-              className="relative rounded-[2rem] shadow-xl flex justify-center overflow-hidden bg-amber-100 active:scale-95"
-              style={{ width: 'min(26vmin, 220px)', height: 'min(22vmin, 186px)' }}>
-              <img src={character.imageSrc} alt="" className="h-full object-contain" />
-              <img src={accSrc(mode === 'draw' ? 'rainbow' : 'glasses_heart')} alt=""
-                className="absolute right-0 bottom-0 w-1/2 drop-shadow-md" />
-            </button>
-          ))}
-          <button type="button" aria-label="Салон принцессы" onClick={openSalon}
-            className="relative rounded-[2rem] shadow-xl overflow-hidden bg-pink-100 active:scale-95"
-            style={{width:'min(26vmin, 220px)',height:'min(22vmin, 186px)'}}>
-            <Face id={1}/><span className="absolute right-0 bottom-0 w-1/2"><MakeupIcon tool="lip" color="#ff4187"/></span>
-          </button>
+      {opening ? (
+        <div role="status" aria-label={'Открывается '+def.name} className="relative grid place-items-center rounded-[18%] border-8 border-white shadow-2xl animate-step-in"
+          style={{width:'min(60vmin,420px)',aspectRatio:'26 / 22',background:def.previewBg}}>
+          <img alt="" src={maskSrc(def.id)} className="absolute w-[88%] h-[88%] object-contain"/>
+          <img alt="" src="/assets/design/ui/btn_check.webp" className="absolute w-[28%] -right-[6%] -bottom-[6%]"/>
+        </div>
+      ) : step === 'pick' ? (
+        <div role="group" aria-label="Узоры аквагрима" className="grid grid-cols-3 gap-[2vmin] overflow-y-auto overscroll-contain touch-pan-y p-[2vmin]"
+          style={{maxHeight:'80dvh',width:'min(94vw, 88vh, 760px)'}}>
           {choices.map((m) => (
             <button key={m.id} type="button" aria-label={m.name}
-              onClick={() => { setMaskId(m.id); soundEngine.playGameOk(soundEnabled); window.setTimeout(() => next(), 250); }}
+              onClick={() => { setMaskId(m.id); setOpening(true); stopVoice(); soundEngine.playStickerChime(soundEnabled); }}
               className="rounded-[2rem] bg-white shadow-xl flex items-center justify-center active:scale-95 transition-transform"
-              style={{ width: 'min(26vmin, 220px)', height: 'min(22vmin, 186px)', background: m.previewBg }}>
-              <img src={maskSrc(m.id)} alt="" draggable={false} className="w-[86%] h-[86%] object-contain pointer-events-none" />
+              style={{ aspectRatio:'26 / 22', borderRadius:'12%', minWidth:0, background: m.previewBg }}>
+              <img src={maskSrc(m.id)} alt="" loading="lazy" draggable={false} className="w-[86%] h-[86%] object-contain pointer-events-none" />
             </button>
           ))}
         </div>
@@ -234,7 +224,7 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
             {(step === 'paint' || step === 'draw' || step === 'dress') && <DoneButton ref={doneRef} show={ready} onClick={goNext} />}
             {mirror && !photo.taken && (
               <button ref={photoRef} type="button" aria-label="Фото" onClick={() => { photo.shoot(); say('fm_photo', soundEnabled); }}
-                className="rounded-full bg-white shadow-xl flex items-center justify-center active:scale-90 transition-transform animate-bounce"
+                className="rounded-full bg-white shadow-xl flex items-center justify-center active:scale-90 transition-transform animate-pulse"
                 style={{ width: 'min(14vmin, 112px)', height: 'min(14vmin, 112px)', fontSize: 'min(8vmin, 64px)' }}>📸</button>
             )}
             {mirror && photo.taken && <>

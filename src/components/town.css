@@ -89,3 +89,7 @@
  .welcome-pair button+button img{animation-delay:-2.6s}
  @keyframes welcome-bob{to{transform:translateY(-3%) rotate(3deg)}}
 }
+.town-game>.mask-cover{background:url('/assets/previews/beauty.webp') center/cover}
+.town-game>.makeup-cover{background:radial-gradient(circle at 68% 50%,#fff8b6 13%,#ff91c4 46%,#f72593 72%)}
+.makeup-cover:before{content:'';position:absolute;inset:0 55% 0 0;background:url('/assets/previews/cosmetics.webp') left center/100% 100%;mask-image:linear-gradient(to right,#000 80%,transparent)}
+.makeup-cover svg{position:absolute;width:82%;height:130%;top:-21%;left:29%;filter:drop-shadow(0 1px 3px #8a1b66a8)}
