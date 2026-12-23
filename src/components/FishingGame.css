@@ -1,0 +1,51 @@
+body:has(.lagoon) .helper-corner{display:none}
+.lagoon{--portrait:min(13vmin,105px);position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:1vmin 0 3vh;gap:2vmin}
+.lagoon-order{display:flex;align-items:center;justify-content:center;gap:1.3vmin;background:linear-gradient(#fffdf1,#ffdfa5);border:.6vmin solid white;box-shadow:0 .7vmin #e59944,0 1.5vmin 2vmin #004c7d66;border-radius:20vmin;padding:.6vmin 2vmin .6vmin .6vmin;position:relative;z-index:2}
+.lagoon-order>img{width:min(11vmin,88px)}
+.lagoon-order strong,.lagoon-fish b{display:grid;place-items:center;line-height:1;font-family:Arial,sans-serif;font-weight:900;color:#20376b}
+.lagoon-order strong{font-size:min(10vmin,82px);padding-right:1vmin}
+.lagoon-slot{position:relative;width:min(9vmin,76px);aspect-ratio:1;border-radius:50%;box-shadow:inset 0 .45vmin .8vmin #327fb0;background:linear-gradient(#7ddcff,#e6ffff);border:.38vmin solid white}
+.lagoon-water{position:relative;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(3,1fr);width:min(94vw,155vh);flex:1;touch-action:none;user-select:none;isolation:isolate}
+.lagoon-lane{position:relative;grid-column:span 2;display:grid;place-items:center}
+.lagoon-lane:nth-child(n+4){grid-column:span 3}
+.lagoon-lane button,.lagoon-line{width:min(23vw,29vh,320px);aspect-ratio:1.5;position:absolute;cursor:grab;container-type:inline-size}
+.lagoon-fish{display:block;position:absolute;inset:0;pointer-events:none}
+.lagoon-fish i{position:absolute;inset:0;background:url('/assets/lagoon/fish.webp') 0 0/300% 300%;filter:drop-shadow(0 .6vmin .45vmin #00366355)}
+.lagoon-lane:nth-child(even) i{transform:scaleX(-1)}
+.lagoon-fish b{position:absolute;left:57%;top:51%;transform:translate(-50%,-50%);border-radius:50%;width:35%;aspect-ratio:1;font-size:26cqw;background:radial-gradient(circle at 36% 25%,white 48%,#ffedcd);box-shadow:0 .35vmin .6vmin #83422977;border:2px solid white}
+.lagoon-lane:nth-child(even) b{left:43%}
+.lagoon-slot .lagoon-fish{inset:10% -10%}
+.lagoon-line{position:fixed;translate:-50% -23%;pointer-events:none;z-index:5;rotate:-9deg}
+.lagoon-float{position:absolute;top:2%;left:50%;translate:-50% -50%;width:4.7vmin;aspect-ratio:.86;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff9,transparent 28%),linear-gradient(#ff395b 47%,white 48%,#d1e9fa);box-shadow:inset -.5vmin -.4vmin .5vmin #86113638,0 .6vmin .6vmin #00578355;pointer-events:none}
+.lagoon-float:before{content:'';position:absolute;bottom:98%;left:50%;height:100vh;width:2px;background:#fff9}
+.lagoon-line .lagoon-float{top:0}
+.lagoon-school{display:flex;justify-content:center;flex-wrap:wrap;width:min(80vw,100vh)}
+.lagoon-school .lagoon-fish{position:relative;width:10vmin;aspect-ratio:1.5}
+@media(orientation:portrait){
+ body [data-step^="lagoon-"]{background-size:140% 100%!important}
+ .lagoon{padding-top:5vh;padding-bottom:5vh;gap:3vh}
+ .lagoon-water{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr)}
+ .lagoon .lagoon-lane{grid-column:span 2}
+ .lagoon .lagoon-lane:nth-child(7){grid-column:2/span 2}
+ .lagoon-lane button,.lagoon-line{width:min(37vw,22vh)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .lagoon[data-complete=true] .lagoon-order{animation:lagoon-cheer .6s ease-out}
+ .lagoon[data-complete=true] .lagoon-lane{transition:opacity .4s;opacity:.38}
+ @keyframes lagoon-cheer{45%{scale:1.09;rotate:-2deg}}
+ .lagoon-lane button{animation:swim-lane 4s ease-in-out infinite alternate}
+ .lagoon-lane:nth-child(even) button{animation-direction:alternate-reverse}
+ .lagoon-lane:nth-child(3n) button{animation-duration:3.2s}
+ .lagoon-fish i{animation:fish-fin 1.6s ease-in-out infinite alternate}
+ .lagoon-lane .escaped .lagoon-fish{animation:fish-slip .6s ease-out}
+ .lagoon-water>.lagoon-float{animation:bob-float 1.5s ease-in-out infinite alternate}
+ @keyframes swim-lane{from{transform:translate(11%,7%) rotate(3deg)}to{transform:translate(-11%,-7%) rotate(-3deg)}}
+ @keyframes fish-fin{to{scale:.95 1.03}}
+ @keyframes fish-slip{35%{translate:8% -10%;rotate:12deg}70%{translate:-6% 6%;rotate:-8deg}}
+ @keyframes bob-float{to{transform:translateY(25%)}}
+}
+.lagoon-slot[data-counting=true]{background:#ffdf40;box-shadow:0 0 0 .45vmin #ff961b,0 0 2vmin #fffd73;scale:1.13}
+@media(prefers-reduced-motion:no-preference){
+ .lagoon-slot[data-counting=true] .lagoon-fish{animation:fish-count .72s ease-in-out infinite alternate}
+ @keyframes fish-count{to{translate:0 -15%;rotate:8deg}}
+}
