@@ -414,3 +414,20 @@ body[data-cook='1'] .helper-corner {
 @media (prefers-reduced-motion:no-preference) {
   @keyframes popit-turn { to { transform:rotateY(360deg) } }
 }
+
+.bubble-park{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;touch-action:none;user-select:none;background:#79dcff url('/assets/cook/bubble-park.webp') center/100% 100%}
+body:has(.bubble-park) :is(.rotate-hint,.helper-corner){display:none}
+.bubble-menu,.bubble-prizes{display:flex;align-items:center;justify-content:center;gap:1vmin}
+.bubble-menu{margin-top:max(2vmin,env(safe-area-inset-top));gap:2vmin}
+.bubble-menu button{display:flex;align-items:center;justify-content:center;border-radius:20vmin;border:.6vmin solid white;background:linear-gradient(#fff,#ffdcec);box-shadow:0 .7vmin #ce649f;height:clamp(44px,10vmin,82px);min-width:clamp(44px,10vmin,82px);color:#bf3687}
+.bubble-menu [aria-pressed=true]{background:linear-gradient(#ffec78,#ff9e1a);box-shadow:0 .7vmin #dd6d11;color:white}
+.bubble-menu button:last-child{position:absolute;right:3%;background:linear-gradient(#b29bff,#7532dc);box-shadow:0 .7vmin #6931a9;color:white}
+.bubble-menu button:nth-child(2){padding:0 2vmin}
+.bubble-menu img{height:94%;aspect-ratio:1;object-fit:contain}
+.bubble-menu svg{width:clamp(24px,6vmin,50px);height:70%}
+.bubble-prizes{width:fit-content;margin:auto;padding:1vmin;gap:.5vmin;background:#fff2ccde;border:.5vmin solid white;border-radius:5vmin;box-shadow:0 .65vmin #de8d59}
+.bubble-prizes span{display:grid;place-items:center;background:#fff9;border-radius:50%;box-shadow:inset 0 .4vmin .5vmin #7c70ad77;width:min(6.6vw,8vmin,70px);aspect-ratio:1}
+.bubble-prizes [data-filled=true]{background:#ffde54;animation:pop-in .35s}
+.bubble-prizes [data-filled=false] img{opacity:.28}
+.bubble-prizes img{width:90%;height:90%;object-fit:contain}
+@media(orientation:portrait){.bubble-prizes{display:grid;grid-template-columns:repeat(6,1fr)}.bubble-prizes span{width:13vmin}}

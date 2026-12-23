@@ -1,0 +1,42 @@
+body:has(.juice-game) .helper-corner{display:none}
+.juice-game{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;flex-direction:column;touch-action:none;padding:1vh 0 3vh;--guest:min(11vmin,92px);--cup:min(22vw,29vh,235px)}
+.juice-score,.juice-tray{display:flex;align-items:center;background:linear-gradient(white,#ffe5a0);border:.6vmin solid white;box-shadow:0 .7vmin #e98536,0 1vmin 2vmin #732e2155;border-radius:20vmin;gap:1vmin;padding:1vmin 2vmin}
+.juice-score span{width:min(5vmin,46px);aspect-ratio:1;border-radius:50%;background:#ffbc66;box-shadow:inset 0 .4vmin .45vmin #af5b37}
+.juice-score img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.juice-counter{width:95%;flex:1;display:flex;align-items:center;justify-content:space-evenly;padding-top:5vh}
+.juice-lane{width:var(--cup);aspect-ratio:1/1.3;position:relative;animation:juice-cruise linear infinite alternate}
+.juice-lane:nth-child(2){animation-direction:alternate-reverse}
+.juice-lane:has(:disabled),.juice-lane:has([data-aim=true]){animation-play-state:paused}
+.juice-glass{position:absolute;inset:0;cursor:pointer;filter:drop-shadow(0 1.4vmin 1vmin #9344216b);animation:pop-in .42s}
+.juice-glass[data-aim=true]{filter:drop-shadow(0 0 1vmin #fff) drop-shadow(0 0 2vmin #75ff71)}
+.juice-glass>*{position:absolute;pointer-events:none;user-select:none}
+.juice-shell{inset:0;width:100%;height:100%;object-fit:contain}
+.juice-liquid{inset:8% 8.5% 10%;clip-path:polygon(0 0,100% 0,91% 100%,9% 100%);border-radius:0 0 25% 25%;overflow:hidden}
+.juice-liquid>span{position:absolute;inset:0;border-radius:50% / 6%;border-top:.8vmin solid #ffffff99;box-shadow:inset 0 0 3vmin #ffe7b755}
+.juice-liquid i{position:absolute;width:8%;aspect-ratio:1;border-radius:50%;border:2px solid #fff9;bottom:2%;animation:fizz 1.5s linear infinite}
+.juice-glass:disabled .juice-liquid>span{animation:sip 1s .18s ease-in forwards}
+.juice-slice{width:44%;height:35%;object-fit:contain;left:-4%;top:-10%;rotate:-18deg}
+.juice-straw{height:112%;width:84%;left:50%;top:-25%;animation:pop-in .22s}
+.juice-face{inset:40% 24% 29%;display:flex;justify-content:space-between}
+.juice-face i{width:34%;height:53%;border-radius:50%;background:radial-gradient(circle at 35% 29%,white 12%,#3e1838 17%,#1d1036 67%,#87442a);border:.38vmin solid #fff}
+.juice-face:after{content:'';position:absolute;inset:49% 35% 18%;background:radial-gradient(ellipse at 50% 110%,#ff7b99 43%,#4a1b37 47%);border-radius:15% 15% 50% 50%}
+:disabled .juice-face i{height:30%;border:0;border-top:.9vmin solid #592038;background:none}
+:disabled .juice-face:after{inset:37% 40% 24%;border-radius:50%;background:#65213f}
+.juice-tray{gap:2vmin;padding:1.6vmin 2vmin}
+.juice-tray button{border-radius:50%;width:min(15vmin,114px);aspect-ratio:1;background:white;padding:1vmin;box-shadow:0 .4vmin .6vmin #78382566}
+.juice-tray button[aria-pressed=true]{background:#fff28f;outline:.7vmin solid #ff932c}
+.juice-tray img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.juice-game [data-tint="1"]{filter:hue-rotate(197deg)}
+.juice-game [data-tint="2"]{filter:hue-rotate(281deg)}
+.juice-game [data-tint="3"]{filter:hue-rotate(97deg)}
+.juice-carry{position:fixed;translate:-22% -70%;width:calc(var(--cup)*.85);pointer-events:none}
+@keyframes sip{to{top:105%}}
+@keyframes fizz{to{bottom:100%;opacity:0}}
+@keyframes juice-cruise{from{transform:translate(-9%,-12%) rotate(-5deg)}to{transform:translate(9%,12%) rotate(5deg)}}
+@media(orientation:portrait){
+ .juice-game{--cup:min(36vw,20vh);padding-top:8vh;padding-bottom:5vh}
+ .juice-counter{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);place-items:center;padding-top:4vh}
+ .juice-lane:last-child:nth-child(odd){grid-column:span 2}
+ .juice-tray button{width:18vw}
+}
+@media(prefers-reduced-motion:reduce){.juice-lane,.juice-liquid i{animation:none}}

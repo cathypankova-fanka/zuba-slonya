@@ -1,12 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Music, RotateCw, Sparkles, Target } from 'lucide-react';
+import { Gift, RotateCw, Search } from 'lucide-react';
 import {
   BUBBLE_SPRITE_POOL,
   MAX_GAME_LEVELS,
   MiniGameAssetItem,
-  loadMiniGamesProgress,
   recordRoundComplete,
-  setManualGameLevel,
 } from '../data/miniGamesData';
 import { soundEngine } from '../utils/soundEngine';
 import { sayName } from '../utils/nameVoice';
@@ -14,7 +12,6 @@ import { useBlow } from '../utils/useBlow';
 import { BlowBadge } from './PlayKit';
 import {
   IdleHandPointer,
-  LevelStarsBar,
   RoundReplayOverlay,
 } from './MiniGameShell';
 
@@ -120,11 +117,12 @@ function getBubbleLevelConfig(level: number): {
 export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
   // Только самый сложный уровень — выбор сложности убран
   const level = MAX_GAME_LEVELS.bubbles;
-  const setLevel = (_lvl: number) => {};
+  const finishTimer = useRef<number | undefined>(undefined);
+  useEffect(()=>()=>window.clearTimeout(finishTimer.current),[]);
   const [playMode, setPlayMode] = useState<BubblePlayMode>('free');
   const [goalItem, setGoalItem] = useState<MiniGameAssetItem>(BUBBLE_SPRITE_POOL[0]);
-  const [goalHits, setGoalHits] = useState(0);
-  const [freePops, setFreePops] = useState(0);
+  const progress=useRef(0);
+  const [progressCount,setProgressCount]=useState(0);
   const [collected, setCollected] = useState<MiniGameAssetItem[]>([]);
   const [roundDone, setRoundDone] = useState(false);
   const [idleHintPos, setIdleHintPos] = useState<{ x: number; y: number } | null>(null);
@@ -162,14 +160,14 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
   const mic = useBlow(true, (lv) => { blowRef.current.lv = lv; blowRef.current.at = performance.now(); });
   const streakCountRef = useRef(0);
   const lastPopAtRef = useRef(performance.now());
-  const lastDemoPopAtRef = useRef(0);
+  const hintAt = useRef(0);
   const rewardTriggeredRef = useRef(false);
 
   const soundEnabledRef = useRef(soundEnabled);
   const playModeRef = useRef(playMode);
   const goalItemRef = useRef(goalItem);
   const cfgRef = useRef(cfg);
-  const levelRef = useRef(level);
+
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -183,9 +181,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
   useEffect(() => {
     cfgRef.current = cfg;
   }, [cfg]);
-  useEffect(() => {
-    levelRef.current = level;
-  }, [level]);
+
 
   // Preload sprite images lazily into cache
   const getCachedImage = useCallback((src: string): HTMLImageElement | null => {
@@ -206,7 +202,11 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
   }, [getCachedImage]);
 
   const startRound = useCallback(
-    (mode: BubblePlayMode, nextLevel: number) => {
+    (mode: BubblePlayMode) => {
+      window.clearTimeout(finishTimer.current);
+      activePointersRef.current.clear();
+      spawnAccumRef.current=0;
+      setPlayMode(mode);
       bubblesRef.current = [];
       flyingRef.current = [];
       for (const p of particlesRef.current) p.active = false;
@@ -215,22 +215,22 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
       lastPopAtRef.current = performance.now();
       setIdleHintPos(null);
       setRoundDone(false);
-      setFreePops(0);
-      setGoalHits(0);
+      progress.current=0;
+      setProgressCount(0);
       setCollected([]);
 
-      const nextGoal =
+      const nextGoal = mode==='goal' && playModeRef.current==='free' ? goalItemRef.current :
         BUBBLE_SPRITE_POOL[Math.floor(Math.random() * BUBBLE_SPRITE_POOL.length)];
       setGoalItem(nextGoal);
       goalItemRef.current = nextGoal;
       playModeRef.current = mode;
-      levelRef.current = nextLevel;
+
     },
     []
   );
 
   useEffect(() => {
-    startRound(playMode, level);
+    startRound(playMode);
     // Initialize first round on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -279,15 +279,15 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
   const finishRound = useCallback(() => {
     if (rewardTriggeredRef.current) return;
     rewardTriggeredRef.current = true;
-    const nextLevel = recordRoundComplete('bubbles', true);
-    setLevel(nextLevel);
-    window.setTimeout(() => {
+    recordRoundComplete('bubbles', true);
+    finishTimer.current=window.setTimeout(() => {
       setRoundDone(true);
     }, 450);
   }, []);
 
   const popBubble = useCallback(
     (bubble: ActiveBubble, isChainOrDemo = false) => {
+      if(rewardTriggeredRef.current)return;
       const now = performance.now();
       if (!isChainOrDemo) {
         if (now - lastPopAtRef.current < 1200) {
@@ -313,7 +313,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
 
       if (bubble.sprite) {
         const sprite = bubble.sprite;
-        sayName(sprite.label); // название предмета при лопании
+        if(!isChainOrDemo && soundEnabledRef.current)sayName(sprite.label); // название предмета при лопании
         const canvasEl = canvasRef.current;
         const shelfEl = shelfRef.current;
         let endX = canvasEl ? canvasEl.clientWidth * 0.5 : 200;
@@ -333,7 +333,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
           endY,
           progress: 0,
         });
-        setCollected((prev) => [...prev.slice(-11), sprite]);
+        if(playModeRef.current==='free' && (!isChainOrDemo||bubble.kind==='rainbow'))setCollected(prev=>[...prev.slice(-11),sprite]);
       }
 
       // Rainbow bubble chains nearby bubbles within 180px
@@ -350,25 +350,13 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
         });
       }
 
-      if (!isChainOrDemo || bubble.kind === 'rainbow') {
-        if (playModeRef.current === 'free') {
-          setFreePops((prev) => {
-            const next = prev + 1;
-            if (next >= 12) {
-              finishRound();
-            }
-            return next;
-          });
-        } else if (bubble.sprite && bubble.sprite.id === goalItemRef.current.id) {
-          soundEngine.playGameOk(soundEnabledRef.current, streakCountRef.current);
-          setGoalHits((prev) => {
-            const next = prev + 1;
-            if (next >= cfgRef.current.goalTargetCount) {
-              finishRound();
-            }
-            return next;
-          });
-        }
+      const searching=playModeRef.current==='goal';
+      const scored=searching ? bubble.sprite?.id===goalItemRef.current.id : !isChainOrDemo||bubble.kind==='rainbow';
+      if(scored){
+        if(searching)soundEngine.playGameOk(soundEnabledRef.current,streakCountRef.current);
+        progress.current++;
+        setProgressCount(progress.current);
+        if(progress.current>=(searching?cfgRef.current.goalTargetCount:12))finishRound();
       }
     },
     [finishRound, spawnBurst]
@@ -383,28 +371,31 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
       const c = cfgRef.current;
       if (bubblesRef.current.length >= c.maxOnScreen) return;
       const filled = c.types.filter((t) => t !== 'empty'); // пустых пузырей нет
-      const kind = filled[Math.floor(Math.random() * filled.length)];
+      const kind = playModeRef.current==='goal'?'normal':filled[Math.floor(Math.random() * filled.length)];
       const baseR = c.minRadius + Math.random() * (c.maxRadius - c.minRadius);
-      const r = kind === 'big' ? Math.min(94, baseR * 1.45) : baseR;
-      const margin = r + 16;
-      const span = Math.max(40, w - margin * 2);
-
-      // Enforce min 120px spacing from recently spawned low bubbles
-      let x0 = margin + Math.random() * span;
-      for (let attempt = 0; attempt < 6; attempt++) {
-        const candidate = margin + Math.random() * span;
-        const tooClose = bubblesRef.current.some(
-          (b) => b.y > h - 180 && Math.abs(b.x0 - candidate) < 120
-        );
-        if (!tooClose) {
-          x0 = candidate;
-          break;
+      const r = Math.min(w*.145,h*.19,kind === 'big' ? Math.min(94, baseR * 1.45) : baseR);
+      const existing=bubblesRef.current;
+      const count=existing.length;
+      const open=(x:number,y:number)=>existing.every(b=>Math.hypot(b.x-x,b.y-y)>r+b.r+8);
+      // First serve three widely spaced bubbles, then find a clear patch of sky.
+      let x=w*.5, y=h*.35;
+      if(count){
+        x=count===1?w*.22:w*.78;
+        y=h*.68;
+        if(count>=3||!open(x,y)){
+          let found=false;
+          for(let attempt=0;attempt<24;attempt++){
+            x=r+8+Math.random()*(w-2*r-16);
+            y=attempt<10?h-r:h*.28+Math.random()*h*.56;
+            if(open(x,y)){found=true;break}
+          }
+          if(!found)return;
         }
       }
 
       let sprite: MiniGameAssetItem | null = null;
       {
-        if (playModeRef.current === 'goal' && Math.random() < 0.42) {
+        if (playModeRef.current === 'goal' && (!bubblesRef.current.some(b=>b.sprite?.id===goalItemRef.current.id)||(count>=3 && Math.random() < 0.32))) {
           sprite = goalItemRef.current;
         } else {
           sprite =
@@ -414,7 +405,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
       }
 
       const [minSpd, maxSpd] = c.speedRange;
-      const spd = (minSpd + Math.random() * (maxSpd - minSpd)) * 0.5; // медленнее, чтобы успеть рассмотреть
+      const spd = (minSpd + maxSpd) * .25; // медленнее, чтобы успеть рассмотреть
       const hp = kind === 'double' ? 2 : 1;
 
       bubblesRef.current.push({
@@ -422,12 +413,12 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
         kind,
         hp,
         maxHp: hp,
-        x0,
-        x: x0,
-        y: h + r + 10,
+        x0:x,
+        x,
+        y,
         r,
         speed: spd,
-        amp: 16 + Math.random() * 20,
+        amp: 6 + Math.random() * 10,
         freq: 0.9 + Math.random() * 0.9,
         phase: Math.random() * Math.PI * 2,
         hue: Math.floor(Math.random() * 360),
@@ -445,10 +436,10 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
       const wrap = wrapRef.current;
       if (canvas && wrap) {
         const rect = wrap.getBoundingClientRect();
-        const w = Math.max(240, Math.floor(rect.width));
-        const h = Math.max(240, Math.floor(rect.height));
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(rect.height));
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
           canvas.width = w * dpr;
           canvas.height = h * dpr;
         }
@@ -458,6 +449,9 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.clearRect(0, 0, w, h);
 
+          if(bubblesRef.current.some(b=>b.r>Math.min(w*.15,h*.2)))bubblesRef.current=[];
+          // Recycle bubbles when they reach the sky so they never stack at the top.
+          bubblesRef.current=bubblesRef.current.filter(b=>b.y > -b.r && b.y<h+b.r && b.x0<w);
           // Spawn bubbles smoothly
           spawnAccumRef.current += dt;
           if (spawnAccumRef.current >= 0.72 && !rewardTriggeredRef.current) {
@@ -478,7 +472,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
             }
           }
           // Pre-seed at start so stage is never barren
-          if (bubblesRef.current.length < 3 && !rewardTriggeredRef.current) {
+          if (bubblesRef.current.length < 3 && !rewardTriggeredRef.current && spawnAccumRef.current>.08) {
             spawnBubble(w, h);
           }
 
@@ -488,12 +482,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
           // Update & draw bubbles
           for (const b of bubblesRef.current) {
             b.spawnScale = Math.min(1, b.spawnScale + dt * 4);
-            const topHoverY = b.r + 22;
-            const hoverFactor = b.y <= topHoverY ? 0 : Math.min(1, (b.y - topHoverY) / 90);
-            b.y -= b.speed * hoverFactor * dt;
-            if (b.y <= topHoverY) {
-              b.y = topHoverY + Math.sin(tSec * 1.4 + b.phase) * 3;
-            }
+            b.y -= b.speed * dt;
             const sway = reduceMotion ? 0 : Math.sin(tSec * b.freq + b.phase) * b.amp;
             b.x = Math.min(w - b.r - 8, Math.max(b.r + 8, b.x0 + sway));
 
@@ -540,37 +529,23 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
               ctx.lineWidth = 2;
               ctx.strokeStyle = `hsla(${displayHue}, 80%, 72%, 0.65)`;
               ctx.beginPath();
-              ctx.arc(0, 0, drawR - 6, 0, Math.PI * 2);
+              ctx.arc(0, 0, Math.max(1,drawR - 6), 0, Math.PI * 2);
               ctx.stroke();
             }
 
-            // Предмет внутри скрыт: показываем «?», пока пузырь не лопнут
-            if (b.sprite) {
-              ctx.fillStyle = `hsla(${displayHue}, 70%, 48%, 0.72)`;
-              ctx.font = `bold ${Math.round(drawR * 0.9)}px sans-serif`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText('?', 0, 3);
-            } else {
-              // Empty musical note bubble
-              ctx.fillStyle = `hsla(${displayHue}, 75%, 52%, 0.78)`;
-              ctx.font = `bold ${Math.round(drawR * 0.6)}px sans-serif`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText('♪', 0, 2);
-            }
-
-            // Cracked lines after 1st hit on double bubble
-            if (b.kind === 'double' && b.hp === 1) {
-              ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-              ctx.lineWidth = 2.4;
-              ctx.beginPath();
-              ctx.moveTo(-drawR * 0.45, -drawR * 0.25);
-              ctx.lineTo(-drawR * 0.08, 0);
-              ctx.lineTo(drawR * 0.35, -drawR * 0.32);
-              ctx.moveTo(-drawR * 0.08, 0);
-              ctx.lineTo(drawR * 0.25, drawR * 0.42);
-              ctx.stroke();
+            const picture=b.sprite && (playModeRef.current==='goal'||b.hp<b.maxHp) && getCachedImage(b.sprite.src);
+            if(picture){
+              const side=drawR*1.35;
+              ctx.drawImage(picture,-side/2,-side/2,side,side);
+            }else{
+              ctx.fillStyle='rgba(255,255,255,.94)';
+              ctx.font=`900 ${Math.round(drawR*1.07)}px sans-serif`;
+              ctx.textAlign='center';
+              ctx.textBaseline='middle';
+              ctx.lineWidth=drawR*.09;
+              ctx.strokeStyle=`hsl(${displayHue},76%,47%)`;
+              ctx.strokeText('?',0,4);
+              ctx.fillText('?',0,4);
             }
 
             // Glossy curved specular highlight
@@ -640,23 +615,11 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
             }
           }
 
-          // Gentle 6s idle helper: pop 1 bubble & point hand over another
-          if (
-            !rewardTriggeredRef.current &&
-            now - lastPopAtRef.current > 6000 &&
-            bubblesRef.current.length > 0
-          ) {
-            if (now - lastDemoPopAtRef.current > 6000) {
-              lastDemoPopAtRef.current = now;
-              const demoTarget = bubblesRef.current[0];
-              if (demoTarget) {
-                popBubble(demoTarget, true);
-              }
-            }
-            const nextHint = bubblesRef.current[0];
-            if (nextHint) {
-              setIdleHintPos({ x: nextHint.x, y: nextHint.y - nextHint.r * 0.4 });
-            }
+          if (!rewardTriggeredRef.current && now-lastPopAtRef.current>4500 && now-hintAt.current>80) {
+            hintAt.current=now;
+            const candidate=bubblesRef.current.find(b=>b.y>b.r&&b.y<h-b.r&&
+              (playModeRef.current==='free'||b.sprite?.id===goalItemRef.current.id));
+            setIdleHintPos(candidate?{x:candidate.x,y:candidate.y}:null);
           }
         }
       }
@@ -667,47 +630,36 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
     return () => window.cancelAnimationFrame(rafId);
   }, [getCachedImage, popBubble, spawnBurst]);
 
-  const tryHitAt = useCallback(
-    (clientX: number, clientY: number) => {
-      const canvas = canvasRef.current;
-      if (!canvas || rewardTriggeredRef.current) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = clientX - rect.left;
-      const y = clientY - rect.top;
+  function stroke(e:React.PointerEvent<HTMLCanvasElement>){
+    const from=activePointersRef.current.get(e.pointerId);
+    if(!from||rewardTriggeredRef.current)return;
+    const rect=e.currentTarget.getBoundingClientRect();
+    const dx=e.clientX-from.x,dy=e.clientY-from.y;
+    const length=dx*dx+dy*dy;
+    const hits=bubblesRef.current.map(b=>{
+      const x=b.x+rect.left-from.x,y=b.y+rect.top-from.y;
+      const t=Math.max(0,Math.min(1,(x*dx+y*dy)/(length||1)));
+      return {b,distance:Math.hypot(x-t*dx,y-t*dy)};
+    }).filter(h=>h.distance<=h.b.r+10).sort((a,b)=>a.distance-b.distance);
+    for(const {b} of hits.slice(0,length>400?hits.length:1))popBubble(b);
+    activePointersRef.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  }
 
-      // Search top-most bubble in forgiving 70px radius
-      for (let i = bubblesRef.current.length - 1; i >= 0; i--) {
-        const b = bubblesRef.current[i];
-        const hitRadius = Math.max(b.r + 18, 70);
-        if (Math.hypot(x - b.x, y - b.y) <= hitRadius) {
-          popBubble(b, false);
-          return;
-        }
-      }
-    },
-    [popBubble]
-  );
 
-  const handleManualLevel = (lvl: number) => {
-    const updated = setManualGameLevel('bubbles', lvl);
-    setLevel(updated);
-    soundEngine.playGamePop(soundEnabled, lvl);
-    startRound(playMode, updated);
-  };
-
-  const progressCount = playMode === 'free' ? freePops : goalHits;
 
   return (
-    <div className="relative w-full h-full flex flex-col justify-between bg-gradient-to-b from-[#E0F2FE] via-[#F0F9FF] to-[#FFFDF7] rounded-3xl border-2 border-[#BAE6FD] shadow-sm overflow-hidden select-none touch-none">
-      {/* Top Bar */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-2 p-2 sm:p-3 z-20 shrink-0">
-        <div />
-
+    <div className="bubble-park">
+      <div className="bubble-menu">
+        <button aria-label="Сюрпризы" aria-pressed={playMode==='free'} onClick={()=>{if(playMode!=='free')startRound('free')}}><Gift/></button>
+        <button aria-label={'Найди — '+goalItem.label} aria-pressed={playMode==='goal'} onClick={()=>{
+          if(playMode==='free')startRound('goal');
+          if(soundEnabled)sayName(goalItem.label);
+        }}><Search/><img src={goalItem.src} alt=""/></button>
         <button
           type="button"
           onClick={() => {
             soundEngine.playGamePop(soundEnabled, 3);
-            startRound(playMode, level);
+            startRound(playMode);
           }}
           aria-label="Начать заново"
           className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FF7A1A] hover:bg-[#F97316] border-2 border-white text-white shadow-[0_4px_0_#C2410C] active:translate-y-0.5 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
@@ -724,14 +676,14 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
           onPointerDown={(e) => {
             e.preventDefault();
             activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-            tryHitAt(e.clientX, e.clientY);
+            e.currentTarget.setPointerCapture(e.pointerId);
+            stroke(e);
           }}
-          onPointerMove={(e) => {
-            if (!activePointersRef.current.has(e.pointerId)) return;
-            activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-            tryHitAt(e.clientX, e.clientY);
-          }}
+          onPointerMove={stroke}
+          onLostPointerCapture={e=>activePointersRef.current.delete(e.pointerId)}
           onPointerUp={(e) => {
+            const previous=activePointersRef.current.get(e.pointerId);
+            if(previous&&Math.hypot(previous.x-e.clientX,previous.y-e.clientY)>12)stroke(e);
             activePointersRef.current.delete(e.pointerId);
           }}
           onPointerCancel={(e) => {
@@ -755,31 +707,13 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
         ref={shelfRef}
         className="w-full px-3 pb-2.5 pt-1 z-20 shrink-0"
       >
-        <div className="w-full max-w-[780px] mx-auto min-h-[60px] sm:min-h-[68px] flex items-center justify-center gap-2 overflow-x-auto no-scrollbar px-3 py-1.5 toy-panel">
-          {collected.length === 0 ? (
-            <div className="flex items-center gap-3 opacity-35" aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((dot) => (
-                <div
-                  key={dot}
-                  className="w-9 h-9 rounded-full border-2 border-dashed border-[#94A3B8]"
-                />
-              ))}
-            </div>
-          ) : (
-            collected.map((item, idx) => (
-              <div
-                key={`${item.id}_${idx}`}
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-1 flex items-center justify-center shrink-0 animate-pop-in"
-              >
-                <img
-                  src={item.src}
-                  alt={item.label}
-                  draggable={false}
-                  className="w-full h-full object-contain pointer-events-none select-none"
-                />
-              </div>
-            ))
-          )}
+        <div className="bubble-prizes" aria-label="Собрано" role="progressbar" aria-valuenow={progressCount} aria-valuemax={targetGoalCount}>
+          {Array.from({length:targetGoalCount},(_,i)=>{
+            const item=playMode==='goal'?goalItem:collected[i];
+            return <span key={i} data-filled={i<progressCount}>
+              {item&&<img src={item.src} alt={item.label}/>}
+            </span>
+          })}
         </div>
       </div>
 
@@ -787,7 +721,7 @@ export const BubblesGame: React.FC<BubblesGameProps> = ({ soundEnabled }) => {
       <RoundReplayOverlay
         open={roundDone}
         soundEnabled={soundEnabled}
-        onReplay={() => startRound(playMode, level)}
+        onReplay={() => startRound(playMode)}
       />
     </div>
   );
