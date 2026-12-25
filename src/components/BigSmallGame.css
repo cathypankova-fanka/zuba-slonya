@@ -1,0 +1,39 @@
+.size-play {
+  position:relative; isolation:isolate; overflow:hidden; width:100%; height:100%;
+  container-type:size; touch-action:none; user-select:none; border-radius:28px;
+  background:linear-gradient(#fff6cf44,#ffdfb328), url('/assets/design/bg/playroom.webp') center/cover;
+  box-shadow:inset 0 0 0 4px #fff9;
+}
+.size-play button { cursor:pointer; touch-action:none }
+.size-play img { pointer-events:none; object-fit:contain; filter:drop-shadow(0 5px 3px #63355245) }
+.size-album,.size-reset,.size-face,.size-wish {
+  background:#fff7d9; border:solid 4px white; box-shadow:0 5px #cb784a,0 10px 18px #80442d44;
+}
+.size-album,.size-reset { position:absolute; top:3%; display:flex; border-radius:40px }
+.size-album { left:5%; gap:1cqw; padding:5px }
+.size-album span { width:min(9cqw,8cqh); aspect-ratio:1; border-radius:50%; background:#efcf94; box-shadow:inset 0 3px #ae733344 }
+.size-album img { width:100%; height:100%; animation:size-hop .45s }
+.size-reset { right:5%; width:clamp(44px,9cqh,66px); aspect-ratio:1; align-items:center; justify-content:center; background:#ff8651; color:white }
+.size-host { position:absolute; top:17%; height:36%; left:6%; width:88%; display:flex; align-items:center; justify-content:center; gap:4cqw }
+.size-face { width:min(39cqw,34cqh); aspect-ratio:1; border-radius:50%; background:radial-gradient(white,#81e8fd); animation:size-hop .4s }
+.size-wish { display:flex; align-items:end; justify-content:center; position:relative; padding:2%; width:min(43cqw,40cqh); height:min(34cqw,26cqh); border-radius:30%; background:white }
+.size-wish:before { content:''; position:absolute; bottom:20%; left:-7%; border:2cqw solid transparent; border-right-color:white; transform:rotate(-25deg) }
+.size-wish .small { width:36%; height:54% }
+.size-wish .big { width:64%; height:100% }
+.size-host.waiting .size-face,.size-host.waiting .size-wish { border-color:#ffda3e; box-shadow:0 0 24px #fff289 }
+.size-shelf { position:absolute; bottom:0; width:100%; height:45%; display:flex; justify-content:center; gap:4%; background:linear-gradient(transparent 74%,#ffdfa1 74%,#f6b164 92%,#ce7741 92%); }
+.size-shelf button { position:relative; width:min(43cqw,44cqh); height:90%; display:flex; justify-content:center; align-items:end; padding-bottom:5cqh }
+.size-shelf button:before { content:''; position:absolute; bottom:0; width:100%; height:25%; background:linear-gradient(#c0ffff,#61ded6); border:4px solid white; border-radius:50%; box-shadow:0 6px #279aa7,0 10px 12px #92321c55 }
+.size-shelf img { width:100%; height:100%; object-position:center bottom; animation:size-hop .36s; transform-origin:center bottom }
+.size-shelf .small img { width:54%; height:54% }
+.size-shelf .moving { z-index:2 }
+.size-shelf .moving img { animation:none }
+.size-shelf .collected img { animation:size-gift .68s both }
+.size-shelf .hint:not(.moving) img { animation:size-hop .6s 2 }
+@keyframes size-hop { 40% { transform:translateY(-8%) rotate(-7deg) } 75% {transform:rotate(5deg)} }
+@keyframes size-gift { 35% { transform:translateY(-6cqh) scale(1.12) } 100% {transform:translateY(-43cqh) scale(.24);opacity:0} }
+@container (max-height:340px) {
+  .size-host { top:15%; height:39% }
+  .size-album { left:2%; gap:2px; padding:2px }
+}
+@media (prefers-reduced-motion:reduce) { .size-play img {animation:none!important} }

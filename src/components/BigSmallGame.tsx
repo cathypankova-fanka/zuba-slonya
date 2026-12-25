@@ -1,190 +1,140 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { MiniGameAssetItem, STICKER_SETS } from '../data/miniGamesData';
 import { soundEngine } from '../utils/soundEngine';
 import { RoundReplayOverlay } from './MiniGameShell';
 import { playVoice, whenVoiceIdle } from '../utils/voice';
 
-/**
- * «Большой и маленький»: два одинаковых предмета разного размера.
- * Над ними значок-подсказка (без слов): «большой» или «маленький».
- */
+import { CharacterItem } from '../data/characters';
+import { emotionUrl, hasEmotion } from '../data/emotionAssets';
+import './BigSmallGame.css';
 
-const ROUNDS = 6;
-const SMALL_RATIO = 0.62; // чем ближе к 1, тем сложнее
+type Size = 'big' | 'small';
+type Drag = { id: number; size: Size; x: number; y: number; dx: number; dy: number; moved: boolean };
 
-type Ask = 'big' | 'small';
-
-/** Значок понятия: большой квадрат со стрелками наружу / маленький со стрелками внутрь */
-const ConceptIcon: React.FC<{ ask: Ask; className?: string }> = ({ ask, className = 'w-24 h-24' }) => (
-  <svg viewBox="0 0 96 96" className={className} aria-hidden="true">
-    {ask === 'big' ? (
-      <>
-        <rect x="26" y="26" width="44" height="44" rx="10" fill="#FF8A3D" stroke="#fff" strokeWidth="4" />
-        {[
-          'M48 20 L48 6 M42 12 L48 6 L54 12',
-          'M48 76 L48 90 M42 84 L48 90 L54 84',
-          'M20 48 L6 48 M12 42 L6 48 L12 54',
-          'M76 48 L90 48 M84 42 L90 48 L84 54',
-        ].map((d) => (
-          <path key={d} d={d} stroke="#C2410C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        ))}
-      </>
-    ) : (
-      <>
-        <rect x="38" y="38" width="20" height="20" rx="5" fill="#60A5FA" stroke="#fff" strokeWidth="3" />
-        {[
-          'M48 6 L48 28 M42 22 L48 28 L54 22',
-          'M48 90 L48 68 M42 74 L48 68 L54 74',
-          'M6 48 L28 48 M22 42 L28 48 L22 54',
-          'M90 48 L68 48 M74 42 L68 48 L74 54',
-        ].map((d) => (
-          <path key={d} d={d} stroke="#1D4ED8" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        ))}
-      </>
-    )}
-  </svg>
-);
-
-interface BigSmallGameProps {
-  soundEnabled: boolean;
+function shuffle<T>(list: T[]) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
 }
 
-interface Round {
-  item: MiniGameAssetItem;
-  ask: Ask;
-  bigOnLeft: boolean;
-}
-
-function buildRounds(): Round[] {
-  const pool = [...STICKER_SETS.food, ...STICKER_SETS.animals, ...STICKER_SETS.objects].filter((s) => s.src);
-  const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, ROUNDS);
-  return shuffled.map((item, i) => ({
-    item,
-    ask: Math.random() < 0.5 ? 'big' : 'small',
-    bigOnLeft: i % 2 === 0 ? Math.random() < 0.5 : Math.random() < 0.5,
+function buildRounds() {
+  const asks = shuffle<Size>(['big','small','big','small','big','small']);
+  const items = [STICKER_SETS.food, STICKER_SETS.animals, STICKER_SETS.objects]
+    .flatMap(pool => shuffle(pool.filter(item => item.src)).slice(0, 2));
+  return shuffle(items).map((item: MiniGameAssetItem, i) => ({
+    item, ask: asks[i], bigLeft: Math.random() < .5,
   }));
 }
 
-export const BigSmallGame: React.FC<BigSmallGameProps> = ({ soundEnabled }) => {
-  const [rounds, setRounds] = useState<Round[]>(() => buildRounds());
+export function BigSmallGame({ hero, soundEnabled }: { hero: CharacterItem; soundEnabled: boolean }) {
+  const [rounds, setRounds] = useState(buildRounds);
   const [idx, setIdx] = useState(0);
-  const [won, setWon] = useState<'big' | 'small' | null>(null);
-  const [wobble, setWobble] = useState<'big' | 'small' | null>(null);
+  const [won, setWon] = useState(false);
+  const [retry, setRetry] = useState(false);
   const [done, setDone] = useState(false);
-  const timers = useRef<number[]>([]);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const target = useRef<HTMLButtonElement>(null);
+  const { item, ask, bigLeft } = rounds[idx];
+  const sizes: Size[] = bigLeft ? ['big','small'] : ['small','big'];
+  const speak = useCallback(() => playVoice(ask === 'big' ? 'big_1' : 'small_1', soundEnabled, undefined, 'replace'), [ask, soundEnabled]);
 
-  const later = (fn: () => void, ms: number) => {
-    timers.current.push(window.setTimeout(fn, ms));
-  };
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
-
-  const round = rounds[idx];
-
-  const askAloud = useCallback(() => {
-    if (round) playVoice(round.ask === 'big' ? 'big_1' : 'small_1', soundEnabled, undefined, 'replace');
-  }, [round, soundEnabled]);
-
-  // новый вопрос — помощник произносит его вслух
   useEffect(() => {
-    if (done) return;
-    const t = window.setTimeout(askAloud, 500);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, done, rounds]);
-
-  const restart = useCallback(() => {
-    timers.current.forEach((t) => window.clearTimeout(t));
-    timers.current = [];
-    setRounds(buildRounds());
-    setIdx(0);
-    setWon(null);
-    setWobble(null);
-    setDone(false);
-  }, []);
-
-  const pick = (which: 'big' | 'small') => {
     if (won || done) return;
-    if (which === round.ask) {
-      setWon(which);
+    const timer = window.setTimeout(speak, 350);
+    return () => clearTimeout(timer);
+  }, [rounds, idx, speak, won, done]);
+
+  useEffect(() => {
+    if (!won || done) return;
+    let active = true;
+    const timer = window.setTimeout(() => whenVoiceIdle(() => {
+      if (!active) return;
+      if (idx + 1 === rounds.length) setDone(true);
+      else {
+        setIdx(idx + 1);
+        setWon(false);
+      }
+    }), 1100);
+    return () => { active = false; clearTimeout(timer); };
+  }, [idx, won, done, rounds]);
+
+  function restart() {
+    setDrag(null);
+    setWon(false);
+    setRetry(false);
+    setDone(false);
+    setIdx(0);
+    setRounds(buildRounds());
+  }
+
+  function pick(size: Size) {
+    if (won || done) return;
+    if (size === ask) {
+      setWon(true);
+      setRetry(false);
       soundEngine.playGameOk(soundEnabled, idx);
-      later(() => whenVoiceIdle(() => {
-        if (idx + 1 >= ROUNDS) {
-          setDone(true);
-        } else {
-          setIdx(idx + 1);
-          setWon(null);
-        }
-      }), 1100);
     } else {
-      setWobble(which);
+      setRetry(true);
       soundEngine.playGamePop(soundEnabled, 0);
-      later(() => setWobble(null), 500);
+      speak();
     }
-  };
+  }
 
-  const sizes = useMemo(() => ({ big: 1, small: SMALL_RATIO }), []);
-
-  if (!round) return null;
-
-  const cells: Array<'big' | 'small'> = round.bigOnLeft ? ['big', 'small'] : ['small', 'big'];
-
+  const emotion = won ? 'laugh' : drag || retry ? 'surprised' : 'curious';
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-between gap-2 p-2 sm:p-4 toy-panel overflow-hidden select-none touch-none">
-      <div className="w-full flex items-center justify-between gap-2 shrink-0">
-        <div className="toy-pill flex items-center gap-1.5 px-3 py-2">
-          {Array.from({ length: ROUNDS }).map((_, i) => (
-            <span
-              key={i}
-              className="block w-4 h-4 sm:w-5 sm:h-5 rounded-full border-[3px] border-white"
-              style={{ background: i < idx || done ? '#FF8A3D' : i === idx ? '#FFD84D' : '#F3EEE6' }}
-            />
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playGamePop(soundEnabled, 3);
-            restart();
-          }}
-          aria-label="Начать заново"
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FF7A1A] hover:bg-[#F97316] border-2 border-white text-white shadow-[0_4px_0_#C2410C] active:translate-y-0.5 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
-        >
-          <RotateCw className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.6]" />
-        </button>
+    <div className="size-play">
+      <div className="size-album">
+        {rounds.map(({item}, i) => (
+          <span key={i}>{(i < idx || (i === idx && won)) &&
+            <img src={item.src} alt={item.label} draggable={false}/>}</span>
+        ))}
       </div>
-
-      {/* Что нужно найти */}
-      <div className="toy-chip px-4 py-2 animate-pulse shrink-0 cursor-pointer" key={`ask-${idx}`} onClick={askAloud} role="button" aria-label="Повторить вопрос">
-        <ConceptIcon ask={round.ask} className="w-16 h-16 sm:w-20 sm:h-20" />
-      </div>
-
-      <div className="flex-1 w-full min-h-0 grid grid-cols-2 gap-3 items-end pb-4">
-        {cells.map((which) => {
-          const isWon = won === which;
-          return (
-            <button
-              key={which}
-              type="button"
-              onPointerDown={() => pick(which)}
-              aria-label={which === 'big' ? 'Большой' : 'Маленький'}
-              className="h-full flex items-end justify-center cursor-pointer outline-none"
-            >
-              <img
-                src={round.item.src}
-                alt=""
-                draggable={false}
-                style={{ width: `${sizes[which] * 88}%`, maxHeight: `${sizes[which] * 100}%` }}
-                className={`object-contain drop-shadow-[0_12px_10px_rgba(80,40,0,0.3)] transition-transform duration-300 pointer-events-none ${
-                  isWon ? 'scale-125 -translate-y-4' : ''
-                } ${wobble === which ? 'animate-gentle-shake' : ''}`}
-              />
-            </button>
-          );
+      <button className="size-reset" aria-label="Начать заново" onClick={restart}><RotateCw/></button>
+      <button ref={target} className={'size-host' + (drag?.moved ? ' waiting' : '')}
+        aria-label="Повторить вопрос" disabled={won} onClick={speak}>
+        <img key={emotion} className="size-face" alt="" draggable={false}
+          src={hasEmotion(hero.id, emotion) ? emotionUrl(hero.id, emotion) : hero.imageSrc}/>
+        <span className="size-wish" key={idx}>
+          {(['small','big'] as Size[]).map(size =>
+            <img key={size} alt="" draggable={false} src={item.src} className={size}
+              style={{opacity: size === ask ? 1 : .18}}/>)}
+        </span>
+      </button>
+      <div className="size-shelf" key={idx}>
+        {sizes.map(size => {
+          const moving = drag?.size === size && drag.moved;
+          const right = ask === size;
+          return <button key={size} aria-label={size === 'big' ? 'Большой' : 'Маленький'}
+            disabled={won} className={size + (moving ? ' moving' : '') + (won && right ? ' collected' : '') + (retry && right ? ' hint' : '')}
+            onPointerDown={e => {
+              if (!e.isPrimary || e.button !== 0 || drag) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDrag({id:e.pointerId, size, x:e.clientX, y:e.clientY, dx:0, dy:0, moved:false});
+            }}
+            onPointerMove={e => {
+              if (drag?.id !== e.pointerId) return;
+              const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+              setDrag({...drag, dx, dy, moved:drag.moved || Math.hypot(dx,dy) > 12});
+            }}
+            onLostPointerCapture={e => { if (drag?.id === e.pointerId) setDrag(null); }}
+            onPointerUp={e => {
+              if (drag?.id !== e.pointerId) return;
+              setDrag(null);
+              const box = target.current!.getBoundingClientRect();
+              if ((!drag.moved && Math.hypot(e.clientX-drag.x,e.clientY-drag.y) <= 12) ||
+                (e.clientY <= box.bottom + 24 && e.clientY >= box.top - 36 &&
+                  e.clientX >= box.left - 36 && e.clientX <= box.right + 36)) pick(size);
+            }}
+            onClick={e => { if (e.detail === 0) pick(size); }}>
+            <img alt="" draggable={false} src={item.src}
+              style={moving ? {transform:'translate('+drag.dx+'px,'+drag.dy+'px) scale(.85)'} : undefined}/>
+          </button>;
         })}
       </div>
-
-      <RoundReplayOverlay open={done} soundEnabled={soundEnabled} onReplay={restart} />
+      <RoundReplayOverlay open={done} soundEnabled={soundEnabled} onReplay={restart}/>
     </div>
   );
-};
+}

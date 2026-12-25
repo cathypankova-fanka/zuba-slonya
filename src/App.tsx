@@ -1708,7 +1708,7 @@ export default function App() {
             />
           )}
           {gameMode === 'simon' && <SimonGame soundEnabled={soundEnabled} />}
-          {gameMode === 'bigsmall' && <BigSmallGame soundEnabled={soundEnabled} />}
+          {gameMode === 'bigsmall' && <BigSmallGame hero={activeCharacter} soundEnabled={soundEnabled} />}
           {gameMode === 'tv' && <TvGame soundEnabled={soundEnabled} />}
           {gameMode === 'emotions' && (
             <EmotionsGame soundEnabled={soundEnabled} />
