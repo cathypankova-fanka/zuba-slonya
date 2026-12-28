@@ -1,3 +1,5 @@
+import './DiceGame.css';
+import { Dices, Hand, Hourglass } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
@@ -30,9 +32,11 @@ const PATH: [number, number][] = [
 const BOARD_ASPECT = 1.05; // ширина / высота
 const STONE = 0.11; // диаметр камушка в долях ширины
 const DECOR: [number, number, string][] = [
-  [0.06, 0.66, '🌳'], [0.94, 0.95, '🌷'], [0.5, 0.73, '🌼'], [0.95, 0.45, '🌳'], [0.3, 0.4, '🍄'],
-  [0.05, 0.15, '🌲'], [0.55, 0.12, '🌸'], [0.93, 0.28, '🌻'], [0.68, 0.43, '🌷'], [0.3, 0.08, '🦋'],
+  [0.09,0.65,'snail_sticker'],[0.94,0.93,'flower_sticker'],[0.51,0.73,'ladybug'],
+  [0.91,0.41,'duckling'],[0.31,0.39,'bee'],[0.12,0.14,'rainbow'],
+  [0.48,0.105,'butterfly_sticker'],[0.68,0.43,'flower_sticker'],[0.32,0.08,'unicorn_face'],
 ];
+const art = (name:string) => `/assets/items/accessories/${name}.webp`;
 
 const Die: React.FC<{ v: number; used: number; rolling: boolean; size: string }> = ({ v, used, rolling, size }) => (
   <div className={`relative rounded-[22%] bg-white ${rolling ? 'animate-[diceRoll_.25s_linear_infinite]' : ''}`}
@@ -61,7 +65,19 @@ export const DiceGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
   const pieceRef = useRef<HTMLButtonElement>(null);
   const posRef = useRef<[number, number]>([0, 0]);
   const timers = useRef<number[]>([]);
-  const portrait = window.innerHeight > window.innerWidth * 1.15;
+  const [portrait,setPortrait] = useState(window.innerHeight >= window.innerWidth);
+  useEffect(()=>{
+    const resize=()=>setPortrait(window.innerHeight >= window.innerWidth);
+    window.addEventListener('resize',resize);
+    return ()=>window.removeEventListener('resize',resize);
+  },[]);
+  const grip=useRef<{id:number;x:number;y:number}|null>(null);
+  const [drag,setDrag]=useState<{x:number;y:number;target:number|null}|null>(null);
+  const [walking,setWalking]=useState(false);
+  const canMove=phase==='hop' && turn===0 && !walking;
+  const limit=Math.min(CELLS-1,pos[0]+die-used);
+  const available=(k:number)=>canMove && k>pos[0] && k<=limit;
+  const promptTimer=useRef<number | undefined>(undefined);
   const later = (ms: number, f: () => void) => { timers.current.push(window.setTimeout(f, ms)); };
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
   useEffect(() => { say('dk_start', soundEnabled); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [runKey]);
@@ -86,7 +102,7 @@ export const DiceGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
       const v = 1 + Math.floor(Math.random() * 6);
       setDie(v); setRolling(false);
       playVoice(`d_${v}`, soundEnabled, undefined, 'replace');
-      if (who === 0) { setPhase('hop'); later(900, () => say('dk_hop', soundEnabled)); }
+      if (who === 0) { setPhase('hop'); promptTimer.current=window.setTimeout(()=>say('dk_hop',soundEnabled),900);timers.current.push(promptTimer.current); }
       else autoHop(v, 0);
     });
   };
@@ -126,20 +142,48 @@ export const DiceGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
     later(600, () => say('dk_win', soundEnabled));
   };
 
-  const tapPiece = () => {
-    if (phase !== 'hop' || turn !== 0) return;
-    const k = used + 1;
-    if (k > die) return;
-    const end = hop(0, k, die);
-    if (end === 'end') setPhase('wait');
+  function walkTo(destination:number) {
+    if (!available(destination)) return;
+    clearTimeout(promptTimer.current);
+    const step = (k:number) => {
+      const end=hop(0,k,die);
+      if(end || posRef.current[0]>=destination){
+        setWalking(false);
+        if(end==='end')setPhase('wait');
+        return;
+      }
+      setWalking(true);
+      later(720,()=>step(k+1));
+    };
+    step(used+1);
+  }
+  function nearest(x:number,y:number) {
+    let best=(boardRef.current?.clientWidth ?? 0)*.105;
+    let target:number|null=null;
+    for(let k=pos[0]+1;k<=limit;k++){
+      const c=cellCenter(k);
+      if(!c)continue;
+      const d=Math.hypot(c.x-x,c.y-y);
+      if(d<best){best=d;target=k;}
+    }
+    return target;
+  }
+  const release=()=>{grip.current=null;setDrag(null)};
+  const movePiece=(e:React.PointerEvent)=>{
+    const g=grip.current;
+    if(!g||g.id!==e.pointerId)return;
+    const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    if(Math.hypot(dx,dy)>8)setDrag({x:dx,y:dy,target:nearest(e.clientX,e.clientY)});
+    else setDrag(null);
   };
 
   const restart = () => {
+    release();setWalking(false);
     timers.current.forEach((t) => window.clearTimeout(t)); timers.current = [];
     posRef.current = [0, 0]; setPos([0, 0]); setTurn(0); setDie(0); setUsed(0); setPhase('roll'); setWinner(null); setRunKey((k) => k + 1);
   };
 
-  const hintOn = useStepHint(`${phase}-${turn}-${used}`, 3000, 8000, (phase === 'roll' || phase === 'hop') && turn === 0);
+  const hintOn = useStepHint(`${phase}-${turn}-${used}`, 3000, 8000, (phase === 'roll' || phase === 'hop') && turn === 0 && !rolling && !walking && !drag);
   const [showWin, setShowWin] = useState(false);
   useEffect(() => { if (phase === 'done') { const t = window.setTimeout(() => setShowWin(true), 2600); return () => window.clearTimeout(t); } setShowWin(false); }, [phase]);
 
@@ -153,19 +197,38 @@ export const DiceGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
     );
   }
 
-  const BW = portrait ? 'min(94vw, 520px)' : 'min(100vmin, 760px)';
+  const BW = portrait ? 'min(94vw, 70dvh, 700px)' : 'min(72vw, 84dvh, 760px)';
   const piece = (who: 0 | 1) => {
     const [px, py] = PATH[pos[who]];
     const same = pos[0] === pos[1];
     const dx = same ? (who === 0 ? -0.035 : 0.035) : 0;
+    const dragging=who===0?drag:null;
     const img = who === 0
-      ? <HeroFace hero={character} emotion="joy" size="100%" />
+      ? <HeroFace hero={character} emotion={walking || dragging ? "surprised" : phase==="roll" ? "curious" : "joy"} size="100%" />
       : <div className="w-full h-full rounded-full overflow-hidden border-[4px] border-white shadow-xl bg-[#FEF3C7]"><img src={`/assets/princess/helpers/${helper}.webp`} alt="" className="w-full h-full object-contain" /></div>;
     return (
-      <button key={who} ref={who === 0 ? pieceRef : undefined} type="button" aria-label={who === 0 ? 'Моя фишка' : 'Фишка помощника'} onClick={who === 0 ? tapPiece : undefined}
+      <button key={who} ref={who === 0 ? pieceRef : undefined} type="button" aria-label={who === 0 ? 'Моя фишка' : 'Фишка помощника'} data-position={pos[who]} data-player={who}
+        onPointerDown={e=>{
+          if(who!==0||!canMove||!e.isPrimary||e.button!==0)return;
+          grip.current={id:e.pointerId,x:e.clientX,y:e.clientY};
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={movePiece}
+        onPointerUp={e=>{
+          const g=grip.current;
+          if(!g||g.id!==e.pointerId)return;
+          const tapped=Math.hypot(e.clientX-g.x,e.clientY-g.y)<=8;
+          const target=tapped?pos[0]+1:nearest(e.clientX,e.clientY);
+          release();
+          if(target!==null)walkTo(target);
+        }}
+        onLostPointerCapture={e=>{if(grip.current?.id===e.pointerId)release()}}
+        onClick={e=>{if(who===0&&!e.detail)walkTo(pos[0]+1)}}
         className="absolute transition-all duration-300 ease-out" style={{
           left: `${(px + dx) * 100}%`, top: `${py * 100}%`, width: `${STONE * 1.05 * 100}%`, aspectRatio: '1',
-          transform: 'translate(-50%,-78%)', zIndex: 5 + (turn === who ? 2 : 0),
+          touchAction:'none',pointerEvents:who===1?'none':'auto',
+          transition:dragging?'none':undefined,
+          transform: dragging ? `translate(-50%,-78%) translate(${dragging.x}px,${dragging.y}px) scale(1.16)` : 'translate(-50%,-78%)', zIndex: 5 + (turn === who ? 2 : 0),
           filter: turn === who && phase !== 'done' ? 'drop-shadow(0 0 10px #FDE047)' : 'none',
         }}>
         <div className={`w-full h-full ${who === 0 && phase === 'hop' ? 'animate-[bob_0.8s_ease-in-out_infinite]' : ''}`}>{img}</div>
@@ -174,30 +237,32 @@ export const DiceGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
   };
 
   return (
-    <CookScreen stepKey="board" stepIdx={0} total={1} done={false} bg="linear-gradient(#BBF7D0, #86EFAC)">
+    <CookScreen stepKey="dice-board" stepIdx={0} total={0} done={false} bg="linear-gradient(#bcffff33,#ffdc8555),url('/assets/design/bg/garden.webp') center / cover">
       <div className={`flex ${portrait ? 'flex-col' : 'flex-row'} items-center justify-center gap-[3vmin] w-full h-full`}>
         {/* поле */}
-        <div ref={boardRef} className="relative shrink-0 rounded-[2rem] overflow-visible" style={{ width: BW, aspectRatio: `${BOARD_ASPECT}`, background: 'radial-gradient(ellipse at 50% 50%, #BBF7D0, #86EFAC 70%, #4ADE80)', boxShadow: 'inset 0 0 30px rgba(22,101,52,.25)' }}>
+        <div ref={boardRef} data-phase={phase} data-turn={turn} className="dice-path relative shrink-0" style={{width:BW,aspectRatio:BOARD_ASPECT}}>
           {/* тропинка */}
           <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 100 ${100 / BOARD_ASPECT}`} preserveAspectRatio="none">
             {[['#D6A66A', 9.5], ['#F5DEB3', 7.5]].map(([c, w]) => (
               <polyline key={c as string} points={PATH.map(([x, y]) => `${x * 100},${(y * 100) / BOARD_ASPECT}`).join(' ')} fill="none" stroke={c as string} strokeWidth={w as number} strokeLinecap="round" strokeLinejoin="round" />
             ))}
           </svg>
-          {DECOR.map(([x, y, e], i) => <span key={i} className="absolute pointer-events-none" style={{ left: `${x * 100}%`, top: `${y * 100}%`, transform: 'translate(-50%,-50%)', fontSize: 'min(6vmin, 40px)' }}>{e}</span>)}
+          {DECOR.map(([x,y,name],i)=><img key={name+i} className="dice-scenery" alt="" draggable={false}
+            src={art(name)} style={{left:x*100+'%',top:y*100+'%',width:name==='rainbow'?'17%':'10%',animationDelay:i*-.42+'s'}}/>)}
           {PATH.map(([x, y], k) => {
             const last = k === CELLS - 1;
             const star = STARS.has(k);
             return (
-              <div key={k} className="absolute flex items-center justify-center rounded-full" style={{
+              <button key={k} type="button" disabled={!available(k)} aria-label={last?'Замок':'Клетка '+k}
+                data-cell={k} data-aim={drag?.target===k} data-goal={available(k)&&k===limit}
+                onClick={()=>walkTo(k)} className="absolute flex items-center justify-center rounded-full" style={{
                 left: `${x * 100}%`, top: `${y * 100}%`, width: `${(last ? STONE * 1.7 : STONE) * 100}%`, aspectRatio: '1', transform: 'translate(-50%,-50%)',
                 background: last ? 'transparent' : k === 0 ? 'radial-gradient(circle at 35% 30%, #FEF08A, #F59E0B)' : star ? 'radial-gradient(circle at 35% 30%, #FEF9C3, #FACC15)' : 'radial-gradient(circle at 35% 30%, #FFFFFF, ' + CELL_BG[k % CELL_BG.length] + ')',
                 boxShadow: last ? 'none' : '0 4px 0 rgba(120,80,30,.35), 0 6px 8px rgba(0,0,0,.15)', border: last ? 'none' : '2px solid rgba(255,255,255,.9)',
               }}>
-                {last ? <span className="leading-none" style={{ fontSize: 'min(13vmin, 92px)' }}>🏰</span>
-                  : star ? <span className="leading-none" style={{ fontSize: 'min(5vmin, 34px)' }}>⭐</span>
-                  : <span className="font-black text-[#475569] leading-none" style={{ fontSize: k === 0 ? 'min(2.6vmin, 18px)' : 'min(4vmin, 28px)' }}>{k === 0 ? 'СТАРТ' : k}</span>}
-              </div>
+                {last || star ? <img alt="" draggable={false} src={last?art('castle'):'/assets/design/ui/star.webp'} className="w-full h-full object-contain drop-shadow-md"/>
+                  : <span className="font-black text-[#475569] leading-none" style={{fontSize:'min(4vmin, 28px)'}}>{k||''}</span>}
+              </button>
             );
           })}
           {piece(1)}
@@ -208,11 +273,11 @@ export const DiceGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
         <div className={`flex ${portrait ? 'flex-row' : 'flex-col'} items-center gap-[3vmin]`}>
           <div className="flex items-center gap-[1.5vmin] rounded-full bg-white/80 px-[2vmin] py-[1vmin] shadow">
             {turn === 0
-              ? <HeroFace hero={character} emotion="curious" size="min(10vmin, 70px)" />
+              ? <HeroFace hero={character} emotion={rolling?"surprised":phase==="roll"?"curious":"joy"} size="min(10vmin, 70px)" />
               : <img src={`/assets/princess/helpers/${helper}.webp`} alt="" className="w-[min(10vmin,70px)] h-[min(10vmin,70px)] object-contain" />}
-            <span className="text-[min(7vmin,48px)]">{turn === 0 ? (phase === 'hop' ? '👆' : '🎲') : '⏳'}</span>
+            <span className="dice-action">{turn===1 || phase==='wait'?<Hourglass/>:phase==='hop'?<Hand/>:<Dices/>}</span>
           </div>
-          <button ref={dieRef} type="button" aria-label="Кубик" onClick={() => { if (phase === 'roll' && turn === 0 && !rolling) roll(0); }}
+          <button ref={dieRef} type="button" aria-label="Кубик" disabled={phase!=="roll"||turn!==0||rolling} onClick={() => { if (phase === 'roll' && turn === 0 && !rolling) roll(0); }}
             className={`active:scale-90 transition-transform ${phase === 'roll' && turn === 0 ? 'animate-[bob_1s_ease-in-out_infinite]' : ''}`}>
             <Die v={die || 6} used={phase === 'hop' || turn === 1 ? used : 0} rolling={rolling} size={portrait ? 'min(24vw, 130px)' : 'min(20vmin, 150px)'} />
           </button>

@@ -1,0 +1,14 @@
+body:has([data-step="dice-board"]) .helper-corner {display:none}
+.dice-path {
+  border-radius:9%;
+  background:radial-gradient(ellipse at 45% 28%,#edffa3,#a9e877 58%,#50be87);
+  box-shadow:inset 0 -1vmin 2vmin #32976f80,0 0 0 .85vmin #fff6cf,0 2vmin #c67d40,0 3vmin 4vmin #55362d73;
+}
+.dice-scenery {position:absolute;pointer-events:none;translate:-50% -50%;filter:drop-shadow(0 4px 2px #4c6b5144);animation:dice-sway 3s ease-in-out infinite alternate}
+.dice-path [data-cell]:enabled {outline:.65vmin solid white;filter:drop-shadow(0 0 5px #ff8e00);cursor:pointer}
+.dice-path [data-cell][data-goal=true] {outline:.9vmin solid #ff8a2c;animation:dice-glow .75s alternate infinite}
+.dice-path [data-cell][data-aim=true] {outline:1.2vmin solid #049bff;z-index:3}
+.dice-action svg{width:min(7vmin,50px);height:auto;color:#853fa7;stroke-width:2.6}
+@keyframes dice-sway {from{rotate:-5deg}to{rotate:6deg}}
+@keyframes dice-glow {to{filter:drop-shadow(0 0 10px #fff) brightness(1.12)}}
+@media(prefers-reduced-motion:reduce){.dice-path *{animation:none!important}}
