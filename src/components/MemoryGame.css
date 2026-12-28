@@ -1,0 +1,23 @@
+.pair-room {
+  border-radius:28px; isolation:isolate;
+  background:linear-gradient(#bfefff55,#ffddb055),url('/assets/design/bg/playroom.webp') center/cover;
+  box-shadow:inset 0 0 0 4px #fff9;
+}
+.pair-tools,.pair-stickers {display:flex;align-items:center;justify-content:center;gap:min(1.7vw,15px);flex-shrink:0}
+.pair-tools {margin-top:1vh}
+.pair-tools>* {width:min(12.5vw,9vh,76px);aspect-ratio:1;border:3px solid white;border-radius:50%;box-shadow:0 4px #68348c,0 6px 10px #74383944}
+.pair-tools img {object-fit:cover;animation:pair-hop .44s}
+.pair-tools button {display:grid;place-items:center;background:linear-gradient(#cb93ff,#8638ca);color:white;font-size:min(6vw,4vh);font-weight:900;cursor:pointer}
+.pair-tools button[aria-pressed=true]{background:linear-gradient(#b0ef54,#33ad65);box-shadow:0 4px #1a814f,0 0 0 3px #ffd64a}
+.pair-tools button:last-child {background:linear-gradient(#ffb757,#ff5c3c);box-shadow:0 4px #c54331}
+.pair-tools svg {width:64%;height:64%;stroke-width:3}
+.pair-stickers {margin-top:6px;border:3px solid white;background:#fff5cb;border-radius:50px;padding:4px 10px;box-shadow:0 4px #db864d}
+.pair-stickers span {border-radius:50%;background:#efd198;box-shadow:inset 0 3px #b8654633;width:min(8vw,6vh,52px);aspect-ratio:1}
+.pair-stickers img {width:100%;height:100%;object-fit:contain;animation:pair-hop .45s}
+.pair-room [data-memory] button>div {border-radius:24%;padding:5%}
+.pair-room [data-selected=true] {outline:5px solid #ffbd24;border-radius:24%;box-shadow:0 0 20px #fff}
+.pair-room [data-found=true]::after {content:'✓';position:absolute;right:-4%;bottom:-4%;background:#30b969;color:white;border:2px solid white;border-radius:50%;width:30%;aspect-ratio:1;display:grid;place-items:center;font-weight:900;line-height:1;animation:pair-hop .44s}
+.pair-drag {position:fixed;z-index:80;pointer-events:none;translate:-50% -85%;filter:drop-shadow(0 6px 5px #66377866)}
+@keyframes pair-hop {50%{transform:scale(1.17) rotate(-9deg)}}
+@media(prefers-reduced-motion:reduce){.pair-room *{animation:none!important}}
+body:has(.pair-room) .helper-corner {display:none}

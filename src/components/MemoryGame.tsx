@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Cloud, Heart, RotateCw, Star } from 'lucide-react';
+import { Eye, EyeOff, RotateCw } from 'lucide-react';
+import './MemoryGame.css';
+import { emotionUrl, hasEmotion } from '../data/emotionAssets';
 import { CHARACTERS } from '../data/characters';
 import {
   getCharacterEatAnimationUrl,
   MAX_GAME_LEVELS,
   MiniGameAssetItem,
   STICKER_SETS,
-  loadMiniGamesProgress,
   recordGameMistake,
   recordRoundComplete,
   setManualGameLevel,
@@ -14,8 +15,6 @@ import {
 import { soundEngine } from '../utils/soundEngine';
 import {
   IdleHandPointer,
-  LevelStarsBar,
-  GlossyStar,
   RoundReplayOverlay,
   useIdleHint,
 } from './MiniGameShell';
@@ -25,7 +24,6 @@ interface MemoryGameProps {
   soundEnabled: boolean;
 }
 
-type CardBackDesign = 'stars' | 'clouds' | 'hearts';
 
 interface MemoryCard {
   uid: string;
@@ -147,10 +145,11 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   selectedCharacterId,
   soundEnabled,
 }) => {
-  // Только самый сложный уровень — выбор сложности убран
-  const level = MAX_GAME_LEVELS.memory;
-  const setLevel = (_lvl: number) => {};
-  const [backDesign, setBackDesign] = useState<CardBackDesign>('stars');
+  const [level,setLevel] = useState(MAX_GAME_LEVELS.memory);
+  const [open,setOpen] = useState(false);
+  const [drag,setDrag] = useState<{x:number;y:number;src:string;over?:string} | null>(null);
+  const gesture = useRef<{id:number;uid:string;x:number;y:number} | null>(null);
+  const feedbackTimer = useRef<number | null>(null);
 
   const [cards, setCards] = useState<MemoryCard[]>([]);
   const [gridCols, setGridCols] = useState(2);
@@ -165,6 +164,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   const [dancingHero, setDancingHero] = useState(false);
   const [roundDone, setRoundDone] = useState(false);
 
+  const [columns,setColumns] = useState(4);
   const [cardPx, setCardPx] = useState(110);
   const boardWrapRef = useRef<HTMLDivElement | null>(null);
   const peekTimerRef = useRef<number | null>(null);
@@ -182,7 +182,11 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
       if (peekTimerRef.current) window.clearTimeout(peekTimerRef.current);
       if (unflipTimerRef.current) window.clearTimeout(unflipTimerRef.current);
 
+      if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+      gesture.current = null;
+      setDrag(null);
       const { cards: newDeck, cols, rows, peekMs } = buildDeck(lvl);
+      setCollection([]);
       setCards(newDeck);
       setGridCols(cols);
       setGridRows(rows);
@@ -213,6 +217,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   useEffect(() => {
     startRound(level);
     return () => {
+      if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
       if (peekTimerRef.current) window.clearTimeout(peekTimerRef.current);
       if (unflipTimerRef.current) window.clearTimeout(unflipTimerRef.current);
     };
@@ -226,13 +231,14 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
     if (!el) return;
     const recalc = () => {
       const r = el.getBoundingClientRect();
-      const gap = 14;
-      const effectiveCols = r.width < 430 && gridCols === 4 && gridRows === 2 ? 3 : gridCols;
+      const gap = window.innerWidth >= 640 ? 16 : 12;
+      const effectiveCols = r.height > r.width && gridCols === 4 && gridRows < 4 ? gridRows : gridCols;
+      setColumns(effectiveCols);
       const effectiveRows = Math.ceil(cards.length / Math.max(1, effectiveCols)) || gridRows;
       const maxW = (r.width - 16 - gap * (effectiveCols - 1)) / Math.max(1, effectiveCols);
       const maxH = (r.height - 16 - gap * (effectiveRows - 1)) / Math.max(1, effectiveRows);
       const best = Math.floor(Math.min(maxW, maxH, 165));
-      setCardPx(Math.max(76, best));
+      setCardPx(Math.max(40, best));
     };
     recalc();
     const ro = new ResizeObserver(recalc);
@@ -244,6 +250,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
     () => cards.filter((c) => c.matched).length / 2,
     [cards]
   );
+  const [collection,setCollection] = useState<MiniGameAssetItem[]>([]);
   const totalPairs = Math.max(1, cards.length / 2);
 
   const handleTapCard = (tapped: MemoryCard) => {
@@ -281,17 +288,17 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
         c.uid === firstCard.uid || c.uid === tapped.uid ? { ...c, matched: true } : c
       );
       setCards(afterMatch);
+      setCollection(prev=>[...prev,tapped.item]);
       setFirstUid(null);
       setConsecutiveMisses(0);
       soundEngine.playGameOk(soundEnabled, step);
 
-      window.setTimeout(() => {
+      unflipTimerRef.current = window.setTimeout(() => {
         setLocked(false);
         if (afterMatch.every((c) => c.matched)) {
           setDancingHero(true);
-          const nextLevel = recordRoundComplete('memory', !hadMistakeInRound);
-          setLevel(nextLevel);
-          window.setTimeout(() => {
+          recordRoundComplete('memory', !hadMistakeInRound);
+          unflipTimerRef.current = window.setTimeout(() => {
             setRoundDone(true);
           }, 950);
         }
@@ -301,10 +308,8 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
       const nextMisses = consecutiveMisses + 1;
       setConsecutiveMisses(nextMisses);
       setHadMistakeInRound(true);
-      const nextLvl = recordGameMistake('memory');
-      setLevel(nextLvl);
-
-      window.setTimeout(() => {
+      recordGameMistake('memory');
+      feedbackTimer.current = window.setTimeout(() => {
         soundEngine.playGameFail(soundEnabled);
       }, 250);
 
@@ -316,7 +321,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
         );
         setFirstUid(null);
         setLocked(false);
-      }, 1200);
+      }, open ? 580 : 1200);
     }
   };
 
@@ -341,50 +346,33 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
     return cards.find((c) => !c.faceUp && !c.matched)?.uid ?? null;
   }, [cards, firstUid, locked, peeking, roundDone, showHint]);
 
-  const backTheme = useMemo(() => {
-    if (backDesign === 'stars') {
-      return {
-        gradient: 'linear-gradient(135deg, #A855F7 0%, #EC4899 52%, #F59E0B 100%)',
-        border: '#DDD6FE',
-        Icon: Star,
-      };
-    }
-    if (backDesign === 'clouds') {
-      return {
-        gradient: 'linear-gradient(135deg, #38BDF8 0%, #60A5FA 55%, #818CF8 100%)',
-        border: '#BAE6FD',
-        Icon: Cloud,
-      };
-    }
-    return {
-      gradient: 'linear-gradient(135deg, #FB7185 0%, #F43F5E 55%, #F97316 100%)',
-      border: '#FECDD3',
-      Icon: Heart,
-    };
-  }, [backDesign]);
-
-  const BackIcon = backTheme.Icon;
+  const emotion = dancingHero || (locked && !firstUid) ? 'joy' : locked ? 'surprised' : 'curious';
+  const face = hasEmotion(activeHero.id, emotion) ? emotionUrl(activeHero.id,emotion) : activeHero.imageSrc;
+  const targetAt = (e: React.PointerEvent) =>
+    document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-memory]')?.dataset.memory;
+  const stopDrag = () => { gesture.current = null; setDrag(null); };
 
   return (
-    <div
-      onPointerDown={resetIdle}
-      className="relative w-full h-full flex flex-col items-center justify-between gap-2 p-2 sm:p-4 bg-gradient-to-b from-[#FAF5FF] via-[#FFFDF7] to-[#FCE7F3] rounded-3xl border-2 border-[#E9D5FF] shadow-sm overflow-hidden select-none touch-none"
-    >
-      {/* Top Bar */}
-      <div className="w-full flex items-center justify-end gap-2 z-20 shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playGamePop(soundEnabled, 3);
-            startRound(level);
-          }}
-          aria-label="Начать заново"
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FF7A1A] hover:bg-[#F97316] border-2 border-white text-white shadow-[0_4px_0_#C2410C] active:translate-y-0.5 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
-        >
-          <RotateCw className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.6]" />
+    <div onPointerDown={resetIdle} className="pair-room relative w-full h-full flex flex-col items-center gap-2 p-2 sm:p-4 overflow-hidden select-none touch-none">
+      <div className="pair-tools">
+        <img key={emotion} src={face} alt="" draggable={false}/>
+        {[3,4,5].map(lvl => {
+          const n = getMemoryLevelConfig(lvl).pairs;
+          return <button key={lvl} aria-label={n===4?'4 пары':n+' пар'} aria-pressed={level===lvl}
+            onClick={()=>handleManualLevel(lvl)}>{n}</button>;
+        })}
+        <button aria-pressed={open} aria-label={open?'Закрыть картинки':'Показать картинки'}
+          onClick={()=>{stopDrag();setOpen(!open);soundEngine.playGameFlip(soundEnabled)}}>
+          {open?<EyeOff/>:<Eye/>}
         </button>
+        <button aria-label="Начать заново" onClick={()=>startRound(level)}><RotateCw/></button>
       </div>
-
+      <div className="pair-stickers" aria-label={matchedPairs+' из '+totalPairs}>
+        {Array.from({length:totalPairs},(_,i)=>{
+          const found=collection[i];
+          return <span key={i}>{found && <img alt="" src={found.src} draggable={false}/>}</span>;
+        })}
+      </div>
       {/* Card Grid */}
       <div
         ref={boardWrapRef}
@@ -393,27 +381,48 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
         <div
           className="grid gap-3 sm:gap-4 justify-center items-center"
           style={{
-            gridTemplateColumns: `repeat(${
-              typeof window !== 'undefined' && window.innerWidth < 430 && gridCols === 4 && gridRows === 2
-                ? 3
-                : gridCols
-            }, ${cardPx}px)`,
+            gridTemplateColumns: `repeat(${columns}, ${cardPx}px)`,
           }}
         >
           {cards.map((card) => {
-            const isFlipped = card.faceUp || card.matched;
+            const isFlipped = open || card.faceUp || card.matched;
             const isHintPulse = hintUid === card.uid && !card.faceUp;
             const showHand = idleHintUid === card.uid;
 
             return (
               <div
                 key={card.uid}
+                data-memory={card.uid}
+                data-found={card.matched}
+                data-selected={firstUid===card.uid || drag?.over===card.uid}
+                onPointerDown={e=>{
+                  if(!e.isPrimary || e.button!==0 || locked || card.matched || roundDone) return;
+                  if(!firstUid || firstUid===card.uid){
+                    gesture.current={id:e.pointerId,uid:card.uid,x:e.clientX,y:e.clientY};
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  }
+                  handleTapCard(card);
+                }}
+                onPointerMove={e=>{
+                  const g=gesture.current;
+                  if(!g || g.id!==e.pointerId || Math.hypot(e.clientX-g.x,e.clientY-g.y)<9)return;
+                  setDrag({x:e.clientX,y:e.clientY,src:card.item.src,over:targetAt(e)});
+                }}
+                onPointerUp={e=>{
+                  const g=gesture.current;
+                  if(!g || g.id!==e.pointerId)return;
+                  const uid=targetAt(e);
+                  stopDrag();
+                  const other=cards.find(c=>c.uid===uid && c.uid!==g.uid);
+                  if(other)handleTapCard(other);
+                }}
+                onLostPointerCapture={e=>{if(gesture.current?.id===e.pointerId)stopDrag()}}
                 style={{ width: cardPx, height: cardPx }}
                 className="relative perspective-900"
               >
                 <button
                   type="button"
-                  onClick={() => handleTapCard(card)}
+                  onClick={e=>{if(e.detail===0)handleTapCard(card)}}
                   aria-label={isFlipped ? card.item.label : 'Закрытая карточка'}
                   className={`relative w-full h-full preserve-3d transition-transform duration-350 cursor-pointer touch-none outline-none ${
                     isFlipped ? 'rotate-y-180' : 'hover:scale-[1.03] active:scale-95'
@@ -422,16 +431,14 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
                   {/* Card Back */}
                   <div
                     style={{
-                      backgroundImage: backTheme.gradient,
+                      backgroundImage: 'radial-gradient(circle at 35% 20%,#ffa6f8,#a459e9 55%,#5a36bd)',
                       borderColor: isHintPulse ? '#FACC15' : '#FFFFFF',
                     }}
                     className={`absolute inset-0 backface-hidden rounded-[24px] border-4 shadow-[0_6px_0_rgba(148,163,184,0.35),0_10px_20px_rgba(0,0,0,0.08)] flex items-center justify-center ${
                       isHintPulse ? 'ring-4 ring-[#FDE047] animate-pulse' : ''
                     }`}
                   >
-                    <div className="w-[68%] h-[68%] rounded-2xl border-2 border-dashed border-white/55 flex items-center justify-center bg-white/15">
-                      <BackIcon className="w-8 h-8 sm:w-10 sm:h-10 text-white fill-white/85 drop-shadow-xs" />
-                    </div>
+                    <img alt="" draggable={false} src="/assets/design/ui/star.webp" className="w-[74%] h-[74%] object-contain drop-shadow-md"/>
                   </div>
 
                   {/* Card Front */}
@@ -458,6 +465,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
         </div>
       </div>
 
+      {drag && <img src={drag.src} alt="" className="pair-drag" style={{left:drag.x,top:drag.y,width:cardPx*.8}}/>}
       {/* Dancing Hero Celebration before Replay Overlay */}
       {dancingHero && !roundDone && (
         <div
