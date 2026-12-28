@@ -60,8 +60,13 @@ export function getPizzaSauceAssetUrl(sauceId?: string): string | null {
   return null;
 }
 
+// Keep the full tray usable even if individual image requests fail during PWA updates.
+const pizzaPreviews = import.meta.glob<string>('../pizzaPreview/*.webp', {
+  eager: true, import: 'default', query: '?inline',
+});
+
 export function getPizzaToppingAssetUrl(toppingId: PizzaToppingId): string {
-  return `/assets/items/pizza/toppings/${toppingId}.webp`;
+  return pizzaPreviews[`../pizzaPreview/${toppingId}.webp`] ?? `/assets/items/pizza/toppings/${toppingId}.webp`;
 }
 
 export function getIceCreamBaseAssetUrl(baseId: IceCreamBaseId): string {

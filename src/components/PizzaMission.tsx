@@ -457,7 +457,13 @@ export const PizzaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
 
   const nextGather = recipe.toppings.find((t) => !basket.includes(t));
   // на полке все 12 продуктов в бесконечной ленте
-  const gatherShelf = useMemo(() => [...PIZZA_TOPPINGS].sort(() => Math.random() - 0.5), [recipe]);
+  const gatherShelf = useMemo(() => {
+    const shelf = [...PIZZA_TOPPINGS].sort(() => Math.random() - 0.5);
+    // Keep at least one requested ingredient within reach on the first screen.
+    const first = shelf.findIndex(t => t.id === recipe.toppings[0]);
+    if (first > 2) [shelf[1], shelf[first]] = [shelf[first], shelf[1]];
+    return shelf;
+  }, [recipe]);
   const nextTop = recipe.toppings.find((t) => placed.filter((q) => q.id === t).length < recipe.perTopping);
   const hintFromId = step === 'gather' ? nextGather : step === 'top' ? (selTop ?? nextTop) : undefined;
   hintFromRef.current = hintFromId ? plateEls.current[hintFromId] ?? null : null;

@@ -1,3 +1,4 @@
+import kitchenPreview from '../pizzaPreview/kitchen.webp?inline';
 import './HomeScenes.css';
 import { cycleGuest } from './Cafe';
 import { passengerContext } from './PrincessDoll';
@@ -48,7 +49,9 @@ export const CookScreen: React.FC<{
     {/* столешница */}
     {kitchen && <img className={'cafe-scene '+(hall?'cafe-hall':'')} alt="" draggable={false}
       src={hall?'/assets/cook/cafe.webp':kitchens[kitchen]}/>}
-    {bakery && <img src="/assets/cook/bakery.webp" alt="" draggable={false}
+    {bakery && <img src="/assets/cook/bakery.webp" onError={e => {
+        if (e.currentTarget.src !== kitchenPreview) e.currentTarget.src = kitchenPreview;
+      }} alt="" draggable={false}
       className="absolute left-0 w-full object-cover object-center pointer-events-none" style={{top: '-13%', height: '113%'}} />}
     {!bg && !bakery && !kitchen && <img src="/assets/cook/counter_land.webp" alt="" draggable={false}
       className="absolute inset-0 w-full h-full object-cover pointer-events-none portrait:hidden" />}

@@ -30,9 +30,13 @@ document.addEventListener('error', (e) => {
   const n = Number(img.dataset.retry ?? 0);
   if (n >= 4) return;
   img.dataset.retry = String(n + 1);
-  const u = new URL(img.src);
+  const failedSrc = img.src;
+  const u = new URL(failedSrc);
   u.searchParams.set('r', String(n + 1));
-  window.setTimeout(() => { img.src = u.toString(); }, 1500 * (n + 1));
+  window.setTimeout(() => {
+    // The component may already have supplied a fallback or changed the picture.
+    if (img.isConnected && img.src === failedSrc && !img.naturalWidth) img.src = u.toString();
+  }, 1500 * (n + 1));
 }, true);
 
 createRoot(document.getElementById('root')!).render(<App />);
