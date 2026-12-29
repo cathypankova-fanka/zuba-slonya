@@ -95,7 +95,7 @@ export function AnnaHome({character,soundEnabled:audio,play}:Props){
   }
   function place(id:string,point=autoPosition(id,room.spots)){
     const size=byId.get(id)!.size;
-    const margin=Math.min(19,size/2);
+    const margin=size*.56; // Leave room for the larger portrait scale.
     const spot={id,x:clamp(point.x,margin,100-margin),y:clamp(point.y,isWall(id)?30:48,97)};
     // A toy belongs to only one room. Moving it never consumes a gift.
     commit(home.rooms.map((r,i)=>{
@@ -177,7 +177,7 @@ export function AnnaHome({character,soundEnabled:audio,play}:Props){
       left:spot.x+'%',top:spot.y+'%',
       '--size':`calc(var(--unit) * ${item.size})`,
       '--coat':['#eb578e','#58a1f7','#9964eb','#24b88a'][spot.id.length%4],
-      zIndex:spot.id==='sun'?1:Math.round(spot.y)+(item.group==='toys'||item.group==='food'?25:0)
+      zIndex:spot.id==='sun'?1:Math.round(spot.y)+(item.group==='furniture'?0:item.group==='friends'?16:25)
     } as React.CSSProperties;
   };
   if(classic)return <HouseMission character={character} soundEnabled={audio}/>;
@@ -201,7 +201,7 @@ export function AnnaHome({character,soundEnabled:audio,play}:Props){
           aria-pressed={selected===s.id} style={pieceStyle(s)} data-moving={drag?.id===s.id}
           data-kind={item.group} {...bind(s.id,s)}>
           <span key={active?effect.key:0} className="nest-figure" data-play={active}><Piece id={s.id}/></span>
-          {active&&<span className="nest-reaction" key={effect.key}>
+          {active&&<span className="nest-reaction" key={'reaction-'+effect.key}>
             {effect.icon==='heart'?<Heart fill="#ff4576" color="white"/>:<img src={byId.get(effect.icon!)?.src} alt=""/>}
           </span>}
         </button>
