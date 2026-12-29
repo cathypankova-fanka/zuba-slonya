@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DIGITS, dotsFor, Glyph, LETTERS } from '../data/glyphs';
 import { soundEngine } from '../utils/soundEngine';
@@ -18,6 +19,7 @@ export const TraceGame: React.FC<{ kind: 'numbers' | 'letters'; soundEnabled: bo
   const [si, setSi] = useState(0); // текущий штрих
   const [di, setDi] = useState(0); // следующая точка в штрихе
   const [done, setDone] = useState(false);
+  useGift(done);
   const svgRef = useRef<SVGSVGElement>(null);
   const startRef = useRef<SVGCircleElement>(null);
   const down = useRef(false);

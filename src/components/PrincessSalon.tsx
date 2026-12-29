@@ -1,3 +1,4 @@
+import { award } from '../home/collection';
 import React, { useRef, useState } from 'react';
 import { FlipHorizontal2 } from 'lucide-react';
 import { Outfit, PrincessDoll, princesses } from './PrincessDoll';
@@ -15,6 +16,7 @@ interface Props {
 type Gesture={id:number;mark:Mark;fromTray:boolean;start:Point};
 
 export function PrincessSalon({model,outfit,onChange,soundEnabled,done}: Props) {
+  const changed=useRef(false);
   const [styling,setStyling]=useState(false);
   const [tool,setTool]=useState<Mark['tool']>('lip');
   const [color,setColor]=useState(paints[0]);
@@ -71,6 +73,7 @@ export function PrincessSalon({model,outfit,onChange,soundEnabled,done}: Props) 
     if(e.type==='pointerup'){
       draw(e);
       if(g.mark.points.length){
+        changed.current=true;
         onChange({marks:[...marks.slice(-79),g.mark]});
         setCleared([]);
         soundEngine.playGamePop(soundEnabled,7);
@@ -89,6 +92,7 @@ export function PrincessSalon({model,outfit,onChange,soundEnabled,done}: Props) 
     neck:outfit.extras?.neck,nose:outfit.extras?.nose
   };
   function putOn({slot,id}:Accessory){
+    changed.current=true;
     const value=worn[slot]===id?undefined:id;
     soundEngine.playGamePop(soundEnabled,7);
     if(slot==='eyes'||slot==='ears'){
@@ -106,7 +110,7 @@ export function PrincessSalon({model,outfit,onChange,soundEnabled,done}: Props) 
     <div className="beauty-mirror" ref={glass}><PrincessDoll id={model} outfit={outfit} closeup styling/></div>
     <div className="salon-finish">
       <button aria-label="К косметике" onClick={()=>setStyling(false)}><img src="/assets/design/ui/btn_back.webp" alt=""/></button>
-      <button aria-label="Закончить примерку" onClick={done}><img src="/assets/design/ui/btn_check.webp" alt=""/></button>
+      <button aria-label="Закончить примерку" onClick={()=>{if(changed.current)award('makeup');changed.current=false;done()}}><img src="/assets/design/ui/btn_check.webp" alt=""/></button>
     </div>
     <FaceAccessories target={glass} worn={worn} putOn={putOn}/>
   </div>;

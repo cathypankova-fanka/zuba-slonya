@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useEffect, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
@@ -45,6 +46,7 @@ const Dryer: React.FC<{ on: boolean; size: string }> = ({ on, size }) => (
 
 export const BathMission: React.FC<{ character: CharacterItem; soundEnabled: boolean; onNewRound?: () => void }> = ({ character, soundEnabled, onNewRound }) => {
   const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
+  useGift(step==='done');
   const [spots, setSpots] = useState<Spot[]>([]);
   const spotsRef = useRef<Spot[]>([]);
   const [foam, setFoam] = useState<Foam[]>([]);

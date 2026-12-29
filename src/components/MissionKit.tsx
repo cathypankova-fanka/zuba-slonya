@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import { earnSticker, DishMode } from '../utils/wishes';
 import { passengerContext, PrincessDoll, readOutfits } from './PrincessDoll';
 import React from 'react';
@@ -57,6 +58,7 @@ export const FeedServe: React.FC<{
   const princess = React.useContext(passengerContext);
   const [outfit] = React.useState(() => princess === null ? null : readOutfits()[princess]);
   const [fed, setFed] = React.useState(false);
+  useGift(fed);
   const [off, setOff] = React.useState({ x: 0, y: 0 });
   const [dragging, setDragging] = React.useState(false);
   const avatarRef = React.useRef<HTMLDivElement>(null);

@@ -19,7 +19,7 @@ const frames: Record<string,number[]> = {
 };
 const coats = ['#13b7e5','#a567fd','#ff548f','#ff9323','#12caaa'];
 
-function Doll({person}:{person:CharacterItem}){
+export function Doll({person}:{person:CharacterItem}){
   const [x,y,w,h]=frames[person.id]??[10,5,80,72];
   return <span className="walk-doll" aria-hidden="true">
     <i className="walk-leg"/><i className="walk-leg other"/>

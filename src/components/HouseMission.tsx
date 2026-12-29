@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useEffect, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
@@ -46,6 +47,7 @@ interface Placed { uid: number; item: Item; x: number; y: number; wiggle: number
 
 export const HouseMission: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
   const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
+  useGift(step==='guest');
   const [wall, setWall] = useState(WALLS[0]);
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [lampOn, setLampOn] = useState(true);

@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { RotateCw, Star } from 'lucide-react';
@@ -123,6 +124,7 @@ export const RoundReplayOverlay: React.FC<RoundReplayOverlayProps> = ({
   soundEnabled,
   onReplay,
 }) => {
+  useGift(open);
   useEffect(() => {
     if (!open) return;
     soundEngine.playGameReward(soundEnabled);

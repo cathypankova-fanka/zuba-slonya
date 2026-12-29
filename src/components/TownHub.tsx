@@ -1,3 +1,4 @@
+import { previewStyle } from './preview';
 import React,{useEffect,useRef,useState} from 'react';
 import { getActiveHelper } from "../utils/activeHelper";
 import {RefreshCw,ArrowLeft,ChevronLeft,ChevronRight,Crown,Heart,Map as MapIcon,Star,Users,BookHeart} from 'lucide-react';
@@ -12,6 +13,7 @@ import { Dress, PrincessDoll } from './PrincessDoll';
 import { playVoice } from '../utils/voice';
 import { TownWalk } from './TownWalk';
 import './town.css';
+import { HomeLink } from '../home/Parcels';
 
 type Place = AllGameMode|'castle';
 const places:{title:string;items:Place[]}[]=[
@@ -22,24 +24,14 @@ const places:{title:string;items:Place[]}[]=[
   {title:'Путешествия и магазины',items:['train','delivery','shoplist','shopheroes','shadow','coins','fishing','picnic']},
   {title:'Парк игр',items:['puzzle','memory','bubbles','popit','marble','dice','bigsmall','domino','straws','simon']},
 ];
-// Each WebP contains nine scenes in reading order.
-const covers:Place[][]=[
-  ['pizza','cake','icecream','pancakes','cookies','fruitart','milkshake','drinks','skewers'],
-  ['castle','wardrobe','lift','face','birthday','weather','coloring','tshirt','music'],
-  ['burger','pasta','soup','sandwich','popcorn','picnic','letters','numbers','emotions'],
-  ['house','wash','doctor','feed','bedtime','garden','laundry','phone','tv'],
-  ['train','delivery','shoplist','shopheroes','shadow','coins','fishing','rain','simon'],
-  ['puzzle','memory','bubbles','popit','marble','dice','bigsmall','domino','straws'],
-];
 function Preview({mode}:{mode:Place}){
+  if(mode==='house')return <span className="nest-cover"><img alt="" src="/assets/nest/house.webp"/><img alt="" src="/assets/nest/gift.webp"/></span>;
   if(mode==='face')return <span className="town-preview mask-cover"/>;
   if(mode==='makeup')return <span className="town-preview makeup-cover">
     <PrincessDoll id={0} closeup outfit={{dress:0,jewel:3,shoes:0}}/>
   </span>;
-  const sheet=covers.findIndex(row=>row.includes(mode));
-  if(sheet<0)return <GameIcon mode={mode}/>;
-  const i=covers[sheet].indexOf(mode);
-  return <span className="town-preview" style={{backgroundImage:`url(${`/assets/previews/${sheet}.webp`})`,backgroundPosition:`${(i%3)*50}% ${Math.floor(i/3)*50}%`}}/>;
+  const style=previewStyle(mode);
+  return style?<span className="town-preview" style={style}/>:<GameIcon mode={mode}/>;
 }
 const defaultPins:Place[]=['lift','pizza','fruitart','wardrobe','icecream'];
 const pinKey='anna.town.pins.v1';
@@ -106,6 +98,7 @@ export function TownHub({view,go,changeHelper,choosingHelper,...props}:Props){
   if(area==='map')return <><MapHub {...props}/>{back}</>;
   return <main className="town" aria-label="Городок Анны">
     {area!=='town'&&back}
+    <HomeLink town={area==='town'} open={()=>open('house')}/>
     {area==='town'&&<>
       <button className="town-round town-map" aria-label="Большая карта" onClick={()=>move({area:'map',page:0})}><MapIcon/></button>
       <button className="town-helper" aria-label="Сменить помощника" onClick={changeHelper}>

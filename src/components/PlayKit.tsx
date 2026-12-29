@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS as ALL_HEROES, CharacterItem } from '../data/characters';
 import { emotionUrl, hasEmotion } from '../data/emotionAssets';
@@ -171,6 +172,7 @@ export const HeroFace: React.FC<{ hero: CharacterItem; emotion?: string; size: s
 /** Финал не-едовой игры: герой радуется (анимация реакции), звёзды и «ещё раз». */
 export const Celebrate: React.FC<{ hero: CharacterItem; runKey: number; soundEnabled: boolean; onRestart: () => void; children?: React.ReactNode }> = ({ hero, runKey, soundEnabled, onRestart, children }) => {
   const reaction = useMemo(() => pickReaction('cake', hero.id), [runKey, hero.id]);
+  useGift(true);
   useEffect(() => {
     soundEngine.playGameReward(soundEnabled);
     const t = window.setTimeout(() => sayRandom('win', 6, soundEnabled), 2600);

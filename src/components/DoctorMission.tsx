@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import './DoctorMission.css';
 import {stopVoice} from '../utils/voice';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -48,6 +49,7 @@ export function DoctorMission({character,soundEnabled}:Props){
   const [visits,setVisits]=useState(()=>waitingRoom(character,0));
   const [active,setActive]=useState<number|null>(null);
   const done=visits.every(v=>v.gift);
+  useGift(done);
   if(active!==null)return <Treatment {...visits[active]} round={round} sound={soundEnabled} finish={gift=>{
     setVisits(old=>old.map((v,i)=>i===active?{...v,gift}:v));
     setActive(null);

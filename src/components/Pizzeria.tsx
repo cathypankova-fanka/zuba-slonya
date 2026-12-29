@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import { earnSticker } from '../utils/wishes';
 import type { CharacterItem } from '../data/characters';
 import React, { useEffect, useRef, useState } from 'react';
@@ -104,6 +105,7 @@ function Drive({ soundEnabled, arrive, guest, stamp }: Pick<OrderProps,'guest'|'
 
 export function FinishOrder({ dish, guest, count, soundEnabled, delivery, next, cut }: OrderProps & {cut:number; delivery:boolean; next:()=>void}) {
   const [phase,setPhase]=useState<'pack'|'drive'|'eat'|'happy'>(delivery?'pack':'eat');
+  useGift(phase==='happy');
   const [stamp,setStamp]=useState('');
   const [bites,setBites]=useState(0);
   const arrive=React.useCallback(()=>setPhase('eat'),[]);

@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Check, LayoutGrid, Star, Trash2, Undo2 } from 'lucide-react';
@@ -211,6 +212,7 @@ export const ColoringGame: React.FC<ColoringGameProps> = ({ soundEnabled }) => {
   const [everActed, setEverActed] = useState(false);
   const [undoCount, setUndoCount] = useState(0);
   const [celebrating, setCelebrating] = useState(false);
+  useGift(celebrating);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);

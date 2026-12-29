@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS, CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
@@ -174,6 +175,7 @@ export const ShopMission: React.FC<{ character: CharacterItem; soundEnabled: boo
   if (phase === 'pay') { hintTarget = termRef; from = phoneRef; }
 
   // телефон вертикально: покупатель сверху, витрина под ним, всё крупнее
+  useGift(phase==='done');
   const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth * 1.2;
   const S = portrait ? 'min(30vw, 220px)' : 'min(26vh, 220px)';
   const PLATE = portrait ? 'min(19vw, 132px)' : 'min(15.5vmin, 132px)';

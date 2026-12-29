@@ -1,3 +1,4 @@
+import { award } from '../home/collection';
 import { BARS, Note, rememberSong } from '../utils/paradeSong';
 import { passengerContext, PrincessDoll, readOutfits } from './PrincessDoll';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -74,6 +75,7 @@ export const MusicGame: React.FC<{ character: CharacterItem; soundEnabled: boole
       const n = song + 1;
       if (n >= SONG.length) {
         setSong(null);
+        award('music');
         soundEngine.playGameReward(soundEnabled);
         window.setTimeout(() => say('mu_song_done', soundEnabled), 400);
         window.setTimeout(() => sayRandom('win', 6, soundEnabled), 2600);

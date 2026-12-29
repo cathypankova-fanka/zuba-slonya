@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useEffect, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
@@ -18,6 +19,7 @@ const illustration=(id:string)=>`/assets/items/accessories/${id}.webp`;
 
 export const BedtimeMission: React.FC<{ character: CharacterItem; soundEnabled: boolean; onNewRound?: () => void }> = ({ character, soundEnabled, onNewRound }) => {
   const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
+  useGift(step==='night');
   const [brush, setBrush] = useState(0);
   const [bp, setBp] = useState<{ x: number; y: number } | null>(null);
   const [pj, setPj] = useState(false);

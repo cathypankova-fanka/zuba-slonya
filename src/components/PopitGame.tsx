@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from '../utils/soundEngine';
 import { CookScreen, Plate } from './CookKit';
@@ -62,6 +63,7 @@ export const PopitGame: React.FC<{ soundEnabled: boolean }> = ({ soundEnabled })
 
   useEffect(() => { say('po_start', soundEnabled); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const done = pressed.size === bubbles.length;
+  useGift(done);
   useEffect(() => {
     if (!done) return;
     const reward = window.setTimeout(() => {

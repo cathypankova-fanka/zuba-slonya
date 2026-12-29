@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
@@ -132,6 +133,7 @@ export const MarbleRun: React.FC<{ character: CharacterItem; soundEnabled: boole
   const [bi, setBi] = useState(0);
   const [sw, setSw] = useState<Record<string, boolean>>({});
   const [cups, setCups] = useState<string[][]>([[], [], []]);
+  useGift(cups.reduce((sum,c)=>sum+c.length,0)>=3);
   const [lit, setLit] = useState<Record<number, number>>({});
   const balls = useRef<Ball[]>([]);
   const [, setTick] = useState(0);

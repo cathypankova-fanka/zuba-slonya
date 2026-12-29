@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import { FaceAccessories, accSrc, Slot, Worn } from './FaceAccessories';
 import { earnSticker } from '../utils/wishes';
 import React, { useEffect, useRef, useState } from 'react';
@@ -127,6 +128,7 @@ export const FaceMission: React.FC<{ character: CharacterItem; soundEnabled: boo
 
   const H = step === 'paint' || step === 'draw' ? 'min(50vh, 460px, calc((100vw - 110px) * 4 / 3))' : 'min(58vh, 520px, calc((100vw - 110px) * 4 / 3))';
   const mirror = step === 'mirror';
+  useGift(mirror);
   useEffect(()=>{if(mirror) earnSticker(character.id,'face')},[mirror,character.id]);
   const ready = step === 'paint' ? rv.pct > 0.55 : step === 'draw' || step === 'dress';
   const goNext = () => {

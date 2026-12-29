@@ -1,3 +1,4 @@
+import { GiftFlash } from './home/Parcels';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
@@ -1584,12 +1585,19 @@ export default function App() {
     [soundEnabled, toolMode]
   );
 
+  const fromHome=useRef(false);
   const handleReturnToMenu = useCallback(() => {
     setSelectedTShirtStickerUid(null);
     setPraiseBubble(null);
     if (ride?.inside) {
       setRide({...ride,inside:false});
       soundEngine.playTapPop(soundEnabled, 1);
+      return;
+    }
+    if(fromHome.current){
+      fromHome.current=false;
+      setGameMode('house');
+      soundEngine.playTapPop(soundEnabled,1);
       return;
     }
     if (returnToCastle.current) {
@@ -1617,6 +1625,7 @@ export default function App() {
     <passengerContext.Provider value={ride?.model ?? null}>
     <DishMode.Provider value={gameMode}>
     <StickerFlash/>
+    <GiftFlash/>
     <DragProvider>
     <div
       className={`relative h-[100dvh] flex flex-col text-[#24211D] overflow-hidden ${screen === 'play' ? 'toy-stage-bg' : 'bg-[#FAF8F4]'}`}
@@ -1634,7 +1643,7 @@ export default function App() {
             <img src={ride ? '/assets/design/ui/btn_back.webp' : '/assets/design/ui/btn_home.webp'} alt="" draggable={false} className="w-full h-full object-contain pointer-events-none" />
           </button>
           <div className="flex items-center gap-2 shrink-0">
-            <PWAInstallButton />
+            {gameMode!=='house'&&<PWAInstallButton />}
           </div>
         </header>
       ) : (
@@ -1657,7 +1666,7 @@ export default function App() {
         />
       ) : (PLAY_MODES as string[]).includes(gameMode) || REMADE_MODES.includes(gameMode) ? (
         <main className="flex-1 min-h-0">
-          <PlayRouter invite={(hero,mode)=>{
+          <PlayRouter fromHouse={mode=>{fromHome.current=true;handleStartMode(mode)}} invite={(hero,mode)=>{
             handleSelectCharacter(hero);
             setTown({area:'album',page:0});
             handleStartMode(mode);

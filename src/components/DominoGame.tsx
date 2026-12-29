@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
@@ -194,6 +195,7 @@ export const DominoGame: React.FC<{ character: CharacterItem; soundEnabled: bool
     };
   }, [level, dim, drawing, points]);
   const allDown = !!L?.doms.length && fallen.size === L.doms.length;
+  useGift(allDown && (!drawing || points.length>=5));
 
   const fallenRef = useRef<Set<number>>(new Set());
   const LRef = useRef<Level | null>(null);

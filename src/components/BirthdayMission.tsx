@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import { partyCake } from '../utils/partyCake';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS, CharacterItem } from '../data/characters';
@@ -25,6 +26,7 @@ export const BirthdayMission: React.FC<{ character: CharacterItem; soundEnabled:
   const friend = useMemo(() => randomHero(CHARACTERS, character.id), [round, character.id]);
   const age = useMemo(() => 3 + Math.floor(Math.random() * 4), [round]);
   const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
+  useGift(step==='party');
   const [flags, setFlags] = useState(0);
   const [bIdx, setBIdx] = useState(0);
   const [bSize, setBSize] = useState(0);

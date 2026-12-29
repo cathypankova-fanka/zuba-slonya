@@ -22,7 +22,7 @@ import { TShirtMission } from './TShirtMission';
 import { BathMission } from './BathMission';
 import { ShopMission } from './ShopMission';
 import { MusicGame } from './MusicGame';
-import { HouseMission } from './HouseMission';
+import { AnnaHome } from '../home/AnnaHome';
 import { BirthdayMission } from './BirthdayMission';
 import { PastaMission } from './PastaMission';
 import { BurgerMission } from './BurgerMission';
@@ -46,7 +46,7 @@ export const REMADE_MODES: string[] = ['face', 'tshirt', 'wash', 'shadow'];
 
 /** Маршрутизатор новых мини-игр. */
 export const PlayRouter: React.FC<{ mode: PlayMode | string; character: CharacterItem; soundEnabled: boolean;
-  invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite }) => {
+  fromHouse:(mode:AllGameMode)=>void; invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite,fromHouse }) => {
   const p = { character, soundEnabled };
   switch (mode) {
     case 'wardrobe': return <WardrobeGame soundEnabled={soundEnabled} initialModel={ride?.model} onSelect={onSelect} onRide={onRide}
@@ -66,7 +66,7 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'numbers': return <TraceGame key="n" kind="numbers" soundEnabled={soundEnabled} />;
     case 'letters': return <TraceGame key="l" kind="letters" soundEnabled={soundEnabled} />;
     case 'music': return <MusicGame {...p} />;
-    case 'house': return <HouseMission {...p} />;
+    case 'house': return <AnnaHome {...p} play={fromHouse}/>;
     case 'birthday': return <BirthdayMission {...p} />;
     case 'pasta': return <PastaMission {...p} />;
     case 'burger': return <BurgerMission {...p} />;

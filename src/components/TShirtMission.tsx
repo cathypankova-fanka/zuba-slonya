@@ -1,3 +1,4 @@
+import { useGift } from '../home/collection';
 import { earnSticker } from '../utils/wishes';
 import React, { useEffect, useRef, useState } from 'react';
 import { STICKERS } from '../data/artTools';
@@ -52,6 +53,7 @@ const Shirt: React.FC<{ uid: string; color: string; fill?: number; art?: React.R
 
 export const TShirtMission: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
   const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
+  useGift(step==='show');
   const [runKey, setRunKey] = useState(0);
   const [base, setBase] = useState<string | null>(null);
   const [fill, setFill] = useState(0);

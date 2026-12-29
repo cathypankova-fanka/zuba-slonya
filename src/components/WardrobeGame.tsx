@@ -1,3 +1,4 @@
+import { award } from '../home/collection';
 import { BARS, playParade, readSong } from '../utils/paradeSong';
 import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
@@ -111,6 +112,7 @@ export function WardrobeGame({ soundEnabled, initialModel=0, start, onRide, onSe
         <img src="/assets/princess/markers/lift.webp" alt=""/>
       </button>
       <button type="button" aria-label="Показ мод" className="start-parade" onClick={() => {
+        if(history.length)award('wardrobe');
         setShow(true); setGrab(null); soundEngine.playGameReward(soundEnabled);
         void confetti({ particleCount: 85, spread: 120, origin:{y:.63}, zIndex:80 });
       }}>
