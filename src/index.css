@@ -325,6 +325,33 @@ body[data-cook='1'] .helper-corner {
 @keyframes rainfall { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(260%); opacity: 0; } }
 @keyframes receipt { 0% { height: 0; } 100% { height: 7vmin; } }
 
+/* На iOS системный свайп может начаться даже при нулевом safe-area-inset.
+   Под перетаскиваемыми предметами оставляем место для пальца. */
+:root {
+  --drag-clearance: 0px;
+  --tap-clearance: 0px;
+}
+@media (any-pointer: coarse), (orientation: portrait) {
+  :root {
+    --drag-clearance: max(clamp(60px, 8dvh, 84px), calc(env(safe-area-inset-bottom, 0px) + 32px));
+    --tap-clearance: max(20px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+  }
+  .legacy-play {
+    padding-bottom: var(--tap-clearance);
+  }
+  .legacy-play:is([data-game=feed], [data-game=puzzle], [data-game=weather], [data-game=memory]) {
+    padding-bottom: calc(var(--drag-clearance) - 16px);
+  }
+  .cook-tray:not(:empty) {
+    padding-bottom: var(--drag-clearance);
+  }
+}
+@media (any-pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --drag-clearance: max(46px, calc(env(safe-area-inset-bottom, 0px) + 24px));
+  }
+}
+
 /* ---------- телефон вертикально: помощник наверху справа, низ экрана свободен для предметов ---------- */
 @media (orientation: portrait) and (max-width: 640px) {
   .helper-corner {
@@ -346,18 +373,20 @@ body[data-cook='1'] .helper-corner {
     padding-left: 10px !important;
     padding-right: 10px !important;
     /* снизу — жест «домой» телефона: поднимаем тарелочки, чтобы не закрывать приложение */
-    padding-bottom: max(11vh, calc(env(safe-area-inset-bottom) + 64px)) !important;
+    padding-bottom: max(11dvh, var(--drag-clearance), calc(env(safe-area-inset-bottom) + 64px));
   }
 }
-/* сенсорные экраны: нижняя полоска — системный жест, держим предметы подальше от края */
-@media (pointer: coarse) {
-  .cook-tray:not(:empty) {
-    padding-bottom: max(5vh, calc(env(safe-area-inset-bottom) + 36px));
-  }
-}
-@media (pointer: coarse) and (min-width: 641px) {
+@media (any-pointer: coarse) and (min-width: 641px) {
   body[data-cook='1'] .helper-corner {
-    bottom: calc(min(13.5vmin, 120px) + 44px + max(5vh, 36px)) !important;
+    bottom: calc(min(13.5vmin, 120px) + 44px + var(--drag-clearance)) !important;
+  }
+}
+@media (orientation: portrait) and (min-width: 641px) {
+  body:has([data-step="music"]) .helper-corner {
+    top: max(8px, env(safe-area-inset-top));
+    bottom: auto !important;
+    width: 9vh;
+    height: 9vh;
   }
 }
 
@@ -367,6 +396,15 @@ body[data-cook='1'] .helper-corner {
     width: 64px !important;
     height: 64px !important;
     border-width: 3px !important;
+  }
+  /* На коротком экране длинный ряд красок не должен закрывать футболку. */
+  .cook-tray:has(> button[data-copy-btn]:nth-child(7)) {
+    padding-inline: 1.5vw;
+    column-gap: 1vw;
+  }
+  .cook-tray:has(> button[data-copy-btn]:nth-child(7)) > button[data-copy-btn] {
+    max-width: 9.5vw;
+    max-height: 9.5vw;
   }
 }
 /* старые игры рассчитаны на высокий экран — на телефоне горизонтально просим повернуть телефон */

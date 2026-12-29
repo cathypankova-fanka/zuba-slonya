@@ -53,7 +53,7 @@ const STEPS = [
 ] as const;
 type StepId = (typeof STEPS)[number]['id'];
 
-const BOARD = 'min(82vw, 56vh, 600px)';
+const BOARD = 'min(82vw, 56vh, 600px, calc(85dvh - 110px))';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const say = (id: string, on: boolean) => playVoice(id, on);
 
@@ -535,14 +535,14 @@ export const PizzaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
       )}
 
       {step === 'gather' && (
-        <div className="flex flex-col items-center gap-[3vmin]">
+        <div className="flex flex-col [@media(min-aspect-ratio:5/4)]:flex-row items-center gap-[3vmin]">
         <NeedRow items={recipe.toppings.map((t) => ({ key: t, src: getPizzaToppingAssetUrl(t), done: basket.includes(t) }))} />
-        <TopBasket boxRef={basketRef} size="min(86vw, 72vmin, 560px)" items={basket.map((b) => getPizzaToppingAssetUrl(b))} />
+        <TopBasket boxRef={basketRef} size="min(86vw, 72vmin, 560px, calc(100dvh - 142px))" items={basket.map((b) => getPizzaToppingAssetUrl(b))} />
         </div>
       )}
 
       {(step === 'dough' || step === 'sauce' || step === 'cheese' || step === 'top' || step === 'cut') && (
-        <div className="flex flex-col items-center gap-[3vmin]">
+        <div className="flex flex-col [@media(min-aspect-ratio:5/4)]:flex-row items-center gap-[3vmin]">
         {step === 'top' && <NeedRow items={recipe.toppings.map((t) => ({ key: t, src: getPizzaToppingAssetUrl(t), done: placed.filter((q) => q.id === t).length >= recipe.perTopping }))} />}
         <div className="rounded-full bg-[#C7A27C] shadow-[0_14px_0_#A07C58,0_24px_40px_rgba(0,0,0,0.25)] flex items-center justify-center"
           style={{ background: 'radial-gradient(circle,transparent 62%,#7d3b1a66 63%,#ffda96 64%,transparent 65%),repeating-linear-gradient(86deg,#eeb271,#ffcf91 9%,#e1a15e 9.5%,#f3bb77 10%)', width: `calc(${BOARD} * 1.1)`, height: `calc(${BOARD} * 1.1)` }}>

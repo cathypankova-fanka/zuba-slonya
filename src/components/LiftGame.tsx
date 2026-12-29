@@ -186,7 +186,7 @@ export const LiftGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
     );
   }
 
-  const TOWER_H = portrait ? 'min(74vh, 150vw)' : 'min(80vh, 120vmin)';
+  const TOWER_H = portrait ? 'min(74vh, 150vw)' : 'min(80vh, calc(100dvh - var(--drag-clearance) - 46px))';
   const TOWER_W = portrait ? 'min(49vw, 380px)' : `calc(${TOWER_H} * 0.73)`;
   const cabFloor = manual ?? (moving ? target : floor);
   const lit = manual===null ? passing : Math.round(manual);
@@ -196,7 +196,7 @@ export const LiftGame: React.FC<{ character: CharacterItem; soundEnabled: boolea
   return (
     <CookScreen stepKey={`t${ti}`} stepIdx={ti} total={tasks.length} done={false}
       bg="linear-gradient(#d5faff88,#fcffe470),url('/assets/princess/bg/map_splash.webp') center / cover">
-      <div className="flex items-center justify-center gap-[3vmin] w-full h-full">
+      <div className="flex items-center justify-center gap-[3vmin] w-full h-full landscape:pb-[max(0px,calc(var(--drag-clearance)-12px))]">
         {/* башня */}
         <div ref={towerRef} className="relative shrink-0" style={{ width: TOWER_W, height: TOWER_H }}>
           <div className="absolute left-1/2 -translate-x-1/2 -top-[5%] w-[106%] h-[6%] rounded-t-full"

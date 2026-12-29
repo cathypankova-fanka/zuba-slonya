@@ -1683,7 +1683,7 @@ export default function App() {
         gameMode === 'emotions' ||
         gameMode === 'tv' ||
         gameMode === 'coloring' ? (
-        <main className="legacy-play flex-1 flex flex-col p-2 sm:p-4 max-w-[1160px] w-full mx-auto min-h-0 overflow-hidden">
+        <main data-game={gameMode} className="legacy-play flex-1 flex flex-col p-2 sm:p-4 max-w-[1160px] w-full mx-auto min-h-0 overflow-hidden">
           {/* телефон горизонтально: эти игры удобнее вертикально */}
           <div className="rotate-hint" aria-hidden><span>📱</span></div>
           {gameMode === 'feed' && (

@@ -1,5 +1,5 @@
 body:has(.domino-workshop) .helper-corner{display:none}
-.domino-workshop{--btn:min(14vw,12vh,94px);display:flex;flex-direction:column;align-items:center;width:100%;height:100%;gap:2vmin;padding:3vmin 0 max(3vmin,env(safe-area-inset-bottom))}
+.domino-workshop{--btn:min(14vw,12vh,94px);display:flex;flex-direction:column;align-items:center;width:100%;height:100%;gap:2vmin;padding:3vmin 0 max(3vmin,env(safe-area-inset-bottom),var(--tap-clearance))}
 .domino-board{position:relative;flex:1;width:94%;border-radius:5vmin;overflow:hidden;touch-action:none;background:radial-gradient(ellipse,#eafff8,#9de6e3);box-shadow:0 0 0 .75vmin #fff6cf,0 1.4vmin #d57846,inset 0 .7vmin 1.6vmin #27748866}
 .domino-board[data-edit=true]{cursor:crosshair;background:radial-gradient(#fff9 1.5px,transparent 2px) 0 0/5vmin 5vmin,radial-gradient(ellipse,#e8fbff,#a2d4ff)}
 .domino-board img,.domino-board[data-edit=true] [data-piece]{pointer-events:none}

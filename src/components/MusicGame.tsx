@@ -99,12 +99,17 @@ export const MusicGame: React.FC<{ character: CharacterItem; soundEnabled: boole
 
   const hintOn = useStepHint(`${inst}-${song ?? 'free'}-${hits > 3}`, 2500, 9000, hits < 3 || song !== null);
   // телефон вертикально: сцена, под ней кнопки инструментов, внизу крупный инструмент
-  const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth * 1.2;
-  const H = portrait ? '36vw' : 'min(30vh, 250px)';
+  const [portrait,setPortrait] = useState(() => window.innerHeight > window.innerWidth * 1.2);
+  useEffect(() => {
+    const resize = () => setPortrait(window.innerHeight > window.innerWidth * 1.2);
+    window.addEventListener('resize',resize);
+    return () => window.removeEventListener('resize',resize);
+  },[]);
+  const H = portrait ? 'min(36vw, 24dvh)' : 'min(30vh, 250px)';
   const U = portrait ? 'vw' : 'vmin';
   return (
     <CookScreen stepKey="music" stepIdx={0} total={0} bg={passenger !== null ? "linear-gradient(#fff0cc22,#ffaa6780),url('/assets/princess/bg/throne.webp') center / cover" : "radial-gradient(circle at 50% 0%, #FDE68A 0%, #FBCFE8 35%, #C4B5FD 70%, #818CF8 100%)"}>
-      <div className={`relative w-full h-full flex flex-col items-center justify-between pb-[2vmin] ${portrait ? 'pt-[10vh]' : 'pt-[1vmin]'}`}>
+      <div className={`relative w-full h-full flex flex-col items-center justify-between pb-[max(2vmin,var(--drag-clearance))] ${portrait ? 'pt-[10vh]' : 'pt-[1vmin]'}`}>
         {/* сцена с танцующими героями */}
         <div ref={stageRef} className="relative flex items-end justify-center gap-[4vmin]" style={{ height: H }}>
           <div className="absolute -bottom-[1.5vmin] left-[-6vmin] right-[-6vmin] h-[4vmin] rounded-[50%] bg-[#7C3AED]/40 blur-[2px]" />
@@ -145,7 +150,7 @@ export const MusicGame: React.FC<{ character: CharacterItem; soundEnabled: boole
                     <div key={i} ref={i === (song !== null ? SONG[song] : 0) ? firstRef : undefined} data-bar={i}
                       onPointerDown={(e) => { (e.target as Element).releasePointerCapture?.(e.pointerId); lastBar.current = i; playBar(i, e); }}
                       className={`relative rounded-[1.2rem] flex flex-col justify-between items-center py-[1.4vmin] cursor-pointer transition-transform ${pressed === `b${i}` ? 'scale-95 brightness-110' : ''} ${next ? 'animate-pulse' : ''}`}
-                      style={{ width: portrait ? '10vw' : 'min(10.5vmin, 90px)', height: `calc(${portrait ? '64vw' : 'min(40vmin, 330px)'} * ${1 - i * 0.065})`, background: `linear-gradient(90deg, ${b.c}, ${b.c}cc)`,
+                      style={{ width: portrait ? '10vw' : 'min(10.5vmin, 90px)', height: `calc(${portrait ? 'min(64vw, 40dvh)' : 'min(40vmin, 330px)'} * ${1 - i * 0.065})`, background: `linear-gradient(90deg, ${b.c}, ${b.c}cc)`,
                         boxShadow: next ? `0 0 0 6px #fff, 0 0 30px 10px ${b.c}` : '0 6px 0 rgba(0,0,0,.25), inset 0 4px 0 rgba(255,255,255,.4)' }}>
                       <span className="w-[1.6vmin] h-[1.6vmin] rounded-full bg-white/80" />
                       <span className="w-[1.6vmin] h-[1.6vmin] rounded-full bg-white/80" />
@@ -155,7 +160,7 @@ export const MusicGame: React.FC<{ character: CharacterItem; soundEnabled: boole
               </div>
             </div>
           ) : (
-            <div className="relative" style={portrait ? { width: '96vw', height: '62vw' } : { width: 'min(84vmin, 720px)', height: 'min(46vmin, 390px)' }}>
+            <div className="relative" style={portrait ? { width: '96vw', height: 'min(62vw, 42dvh)' } : { width: 'min(84vmin, 720px)', height: 'min(46vmin, 390px)' }}>
               {DRUMS.map((d) => (
                 <div key={d.id} role="button" aria-label="барабан" onPointerDown={(e) => playDrum(d, e)}
                   className={`absolute rounded-full cursor-pointer transition-transform ${pressed === d.id ? 'scale-90' : ''}`}

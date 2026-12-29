@@ -27,7 +27,6 @@ body:has(.cafe-kitchen) .helper-corner {display:none}
   .cafe-guest {left:34%;width:min(63vw,42vh)}
   .cafe-card {left:72%;top:24%;max-width:49vw}
   .cafe-tools {bottom:10%}
-  .cafe-kitchen .cook-tray:not(:empty) {padding-bottom:max(3vh,env(safe-area-inset-bottom))!important}
 }
 .cafe-kitchen .editable-dish [data-piece] {pointer-events:auto;cursor:grab;touch-action:none}
 .cafe-kitchen .editable-dish [data-piece]:active {z-index:5;scale:1.12}

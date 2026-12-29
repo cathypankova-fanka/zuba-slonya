@@ -147,13 +147,13 @@ body:has(.dress-up) .helper-corner{display:none}
 .closet-mix{position:absolute;left:4%;bottom:19%;width:clamp(44px,9vmin,84px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:.55vmin solid white;background:linear-gradient(#ff9dcc,#aa4cdb);box-shadow:0 .6vmin #953f8e,0 1vmin 1vmin #50222538;color:white}
 .closet-mix svg{width:63%;height:63%;stroke-width:3}
 @media(orientation:portrait){
- .closet{top:58%;height:40%;left:3%;width:94%}
- .closet-tabs{display:flex;gap:.45vw;justify-content:center;flex-wrap:nowrap}
+ .closet{top:58%;height:auto;bottom:max(2%,var(--tap-clearance));left:3%;width:94%;flex-direction:column-reverse}
+ .closet-tabs{display:flex;gap:.45vw;justify-content:center;flex-wrap:nowrap;margin:clamp(10px,1.75vmin,18px) 0 0}
  .closet-tabs button{width:8.8vw;padding:.5vmin}
  .clothes-line{flex-direction:column;background:linear-gradient(#ffdaa7,#fff6d8 44%,#d48b5d 50%,#ffdaa7 51%,#fff6d8 95%,#d48b5d);gap:6%}
  .closet-mix{bottom:65%}
 }
-.salon-accessories{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3vmin;padding-top:13vmin}
+.salon-accessories{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3vmin;padding-top:13vmin;padding-bottom:var(--drag-clearance)}
 .salon-accessories .beauty-mirror{width:min(86vw,56vh,590px);margin:0}
 .salon-finish{display:flex;gap:5vmin}
 .salon-finish button{width:clamp(44px,10vmin,88px)}

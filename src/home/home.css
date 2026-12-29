@@ -66,7 +66,7 @@ body:has(.anna-home) .helper-corner {display:none}
 .nest-dock{
   position:relative;display:flex;align-items:center;justify-content:center;gap:1.5vmin;z-index:180;
   background:linear-gradient(#fff0b8,#ffca97);border-top:var(--rim) solid #fff8df;box-shadow:0 -1vmin 2vmin #82492133;
-  padding:1.35vmin max(1.5vmin,env(safe-area-inset-right)) max(2vmin,env(safe-area-inset-bottom)) max(1.5vmin,env(safe-area-inset-left))
+  padding:1.35vmin max(1.5vmin,env(safe-area-inset-right)) max(2vmin,var(--drag-clearance)) max(1.5vmin,env(safe-area-inset-left))
 }
 .nest-dock nav{display:flex;gap:1.3vmin}
 .nest-dock nav button{width:clamp(44px,7.8vmin,72px);background:linear-gradient(#ff9ccb,#fa568b);box-shadow:0 .6vmin #d74771}
@@ -75,7 +75,7 @@ body:has(.anna-home) .helper-corner {display:none}
 .nest-dock nav button:nth-child(4){background:linear-gradient(#56eadb,#05abb9);box-shadow:0 .6vmin #187aa2}
 .nest-dock nav button:nth-child(5){background:linear-gradient(#70caff,#4380ea);box-shadow:0 .6vmin #3b57c6}
 .nest-dock nav [aria-pressed=true]{outline:.6vmin solid #f99c1a;translate:0 -.75vmin;scale:1.09}
-.nest-tray{flex:1;min-width:0;overflow:auto;scrollbar-width:none;display:flex;gap:1.2vmin;padding:.7vmin;touch-action:pan-x;overscroll-behavior:contain}
+.nest-tray{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;display:flex;gap:1.2vmin;padding:.7vmin;touch-action:pan-x;overscroll-behavior:none}
 .nest-tray button{position:relative;width:var(--tray);aspect-ratio:1;flex:none;border-radius:26%;background:#fffae9;border:3px solid white;box-shadow:inset 0 -.5vmin #f7ddb9,0 .5vmin #dca06f;touch-action:pan-x}
 .nest-tray button[data-tray]{touch-action:none}
 .nest-tray button>img:first-child{width:88%;height:88%;position:absolute;object-fit:contain;filter:drop-shadow(0 3px 1px #bc8a6833)}
@@ -84,11 +84,17 @@ body:has(.anna-home) .helper-corner {display:none}
 .nest-tray button>:nth-child(2){width:38%;height:38%;position:absolute;bottom:-4%;right:-3%;border-radius:50%;padding:3%;background:white;color:#27bd82;stroke-width:4}
 .nest-tray button>svg:only-child{width:60%;height:60%;color:white;stroke-width:4}
 .nest-more{width:clamp(38px,6.2vmin,60px);flex:none}
+/* Keep the draggable row next to the room. Only tap buttons go below it. */
+@media (orientation:portrait), (any-pointer:coarse) and (min-height:501px){
+  .nest-dock{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(10px,1.8vmin,16px) 1vw;
+    padding-bottom:var(--tap-clearance)
+  }
+  .nest-dock nav{grid-row:2;grid-column:1/-1;justify-self:center;gap:clamp(6px,2vw,20px)}
+  .nest-dock nav button{width:clamp(40px,10vmin,64px)}
+}
 @media (orientation:portrait){
   .nest-nav{left:max(70px,16vw)}
-  .nest-dock{padding-top:calc(var(--tool)*1.08);gap:1vw}
-  .nest-dock nav{position:absolute;top:1vmin;gap:3vw}
-  .nest-dock nav button{width:clamp(40px,10vw,70px)}
   .nest-object{--unit:min(1.12cqw,1.24cqh)}
 }
 @media (max-width:365px){.anna-home{--tool:38px}.nest-nav{right:2vw;gap:2px}}
@@ -105,4 +111,3 @@ body:has(.anna-home) .helper-corner {display:none}
 .nest-tray .art-frame img{width:auto;max-width:calc(var(--tray)*.76);max-height:calc(var(--tray)*.76)}
 .nest-tray .nest-paint{background:linear-gradient(#ffa3d0,#8d5cf0)}
 .nest-dock nav button:nth-child(6){background:linear-gradient(#a6e66c,#3fb04f);box-shadow:0 .6vmin #2f8a45}
-@media(orientation:portrait){.nest-dock nav{gap:2vw}}

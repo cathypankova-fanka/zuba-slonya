@@ -1,5 +1,5 @@
 body:has(.juice-game) .helper-corner{display:none}
-.juice-game{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;flex-direction:column;touch-action:none;padding:1vh 0 3vh;--guest:min(11vmin,92px);--cup:min(22vw,29vh,235px)}
+.juice-game{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;flex-direction:column;touch-action:none;padding:1vh 0 max(3vh,var(--drag-clearance));--guest:min(11vmin,92px);--cup:min(22vw,29vh,235px)}
 .juice-score,.juice-tray{display:flex;align-items:center;background:linear-gradient(white,#ffe5a0);border:.6vmin solid white;box-shadow:0 .7vmin #e98536,0 1vmin 2vmin #732e2155;border-radius:20vmin;gap:1vmin;padding:1vmin 2vmin}
 .juice-score span{width:min(5vmin,46px);aspect-ratio:1;border-radius:50%;background:#ffbc66;box-shadow:inset 0 .4vmin .45vmin #af5b37}
 .juice-score img{width:100%;height:100%;object-fit:contain;pointer-events:none}
@@ -34,7 +34,7 @@ body:has(.juice-game) .helper-corner{display:none}
 @keyframes fizz{to{bottom:100%;opacity:0}}
 @keyframes juice-cruise{from{transform:translate(-9%,-12%) rotate(-5deg)}to{transform:translate(9%,12%) rotate(5deg)}}
 @media(orientation:portrait){
- .juice-game{--cup:min(36vw,20vh);padding-top:8vh;padding-bottom:5vh}
+ .juice-game{--cup:min(36vw,20vh);padding-top:8vh;padding-bottom:max(5vh,var(--drag-clearance))}
  .juice-counter{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);place-items:center;padding-top:4vh}
  .juice-lane:last-child:nth-child(odd){grid-column:span 2}
  .juice-tray button{width:18vw}
