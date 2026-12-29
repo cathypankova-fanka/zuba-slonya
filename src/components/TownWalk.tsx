@@ -4,6 +4,7 @@ import type { CharacterItem } from '../data/characters';
 import type { AllGameMode } from '../data/kitchenData';
 import { emotionUrl, hasEmotion } from '../data/emotionAssets';
 import { hasSticker, wishes } from '../utils/wishes';
+import { shirtOwners, useShirt } from '../utils/shirts';
 import { playVoice, stopVoice } from '../utils/voice';
 import './walk.css';
 
@@ -21,10 +22,12 @@ const coats = ['#13b7e5','#a567fd','#ff548f','#ff9323','#12caaa'];
 
 export function Doll({person}:{person:CharacterItem}){
   const [x,y,w,h]=frames[person.id]??[10,5,80,72];
-  return <span className="walk-doll" aria-hidden="true">
+  const shirt=useShirt(person.id);
+  return <span className="walk-doll" aria-hidden="true" data-shirt={!!shirt} style={shirt&&{'--coat':shirt.color} as React.CSSProperties}>
     <i className="walk-leg"/><i className="walk-leg other"/>
     <i className="walk-arm"/><i className="walk-arm other"/>
-    <i className="walk-coat"><Heart fill="white" stroke="none"/></i>
+    {shirt?<img className="walk-shirt" draggable={false} src={shirt.src} alt=""/>
+      :<i className="walk-coat"><Heart fill="white" stroke="none"/></i>}
     <span className="walk-face" data-id={person.id}>
       <img draggable={false} src={person.imageSrc} alt="" style={{
         left:-100*x/w+'%', top:-100*y/h+'%', width:10000/w+'%', height:10000/h+'%'
@@ -39,8 +42,12 @@ function lineup(people:CharacterItem[], companion:CharacterItem){
     const j=Math.floor(Math.random()*(i+1));
     [queue[i],queue[j]]=[queue[j],queue[i]];
   }
-  queue.splice(2,0,companion);
-  return queue;
+  // Friends dressed by Anna come out first, leaving room for a new face.
+  const owners=shirtOwners();
+  const dressed=queue.filter(p=>owners.includes(p.id)).slice(0,3);
+  const row=[...dressed,...queue.filter(p=>!dressed.includes(p))];
+  row.splice(2,0,companion);
+  return row;
 }
 
 // Prefer unfinished games. Neighbours suggest different kinds of activities.
@@ -101,6 +108,7 @@ export function TownWalk({people,companion,paused,sound,onTap,onPlay,title,icon:
   const dialog=useRef<HTMLDialogElement>(null);
   const frozen=paused||!!visit;
   const person=visit?.person;
+  const shirt=useShirt(person?.id??'');
   useEffect(()=>{
     if(frozen)return;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -165,9 +173,12 @@ export function TownWalk({people,companion,paused,sound,onTap,onPlay,title,icon:
       onCancel={dismiss} onClick={e=>{if(e.target===e.currentTarget)dismiss()}}>
       <div className="walk-card">
         <button aria-label="Закрыть" className="town-round walk-close" onClick={dismiss}><X/></button>
-        <button className="walk-portrait" aria-label={person.name} onClick={()=>playVoice('hero_'+person.id,sound,undefined,'replace')}>
-          <img alt="" src={hasEmotion(person.id,'joy')?emotionUrl(person.id,'joy'):person.imageSrc}/>
-        </button>
+        <div className="walk-guest" data-shirt={!!shirt}>
+          <button className="walk-portrait" aria-label={person.name} onClick={()=>playVoice('hero_'+person.id,sound,undefined,'replace')}>
+            <img alt="" src={hasEmotion(person.id,'joy')?emotionUrl(person.id,'joy'):person.imageSrc}/>
+          </button>
+          {shirt&&<img className="walk-worn" alt="" draggable={false} src={shirt.src}/>}
+        </div>
         <div className="walk-bubble"
           onPointerDown={e=>{swipe.current=e.clientX;e.target instanceof Element&&e.target.setPointerCapture(e.pointerId)}}
           onPointerCancel={()=>{swipe.current=null}}

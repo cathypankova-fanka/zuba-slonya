@@ -6,6 +6,7 @@ import { CharacterItem } from '../data/characters';
 import { soundEngine } from '../utils/soundEngine';
 import { getStickerAssetUrl } from '../utils/itemAssets';
 import { buildTShirtPath2D, TSHIRT_SVG_PATH } from '../utils/canvasRender';
+import { keepShirt } from '../utils/shirts';
 import { sayRandom } from '../utils/voice';
 import { ArtPalette, ArtTool, DoneButton, usePaint, usePhoto } from './ArtKit';
 import { CookScreen, GestureHint, HintKind, LoopScroller, Plate, useStepHint } from './CookKit';
@@ -78,6 +79,8 @@ export const TShirtMission: React.FC<{ character: CharacterItem; soundEnabled: b
   useEffect(() => {
     if (step === 'show') soundEngine.playGameReward(soundEnabled);
     if(step==='show') earnSticker(character.id,'tshirt');
+    // Теперь друг гуляет по городку в этой футболке.
+    if (step === 'show' && base) void keepShirt(character.id, { color: base, paint: artShot, stickers: placed.map((s) => ({ ...s, src: stkSrc(s.id) })) }).catch(() => { /* игра идёт дальше */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, runKey]);
   useEffect(() => {

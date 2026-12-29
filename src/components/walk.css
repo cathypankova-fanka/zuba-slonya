@@ -104,3 +104,19 @@
 .walk-thought[data-side=right]:before{left:-8%;bottom:32%}
 .walk-thought[data-side=above]{bottom:100%}
 .walk-thought[data-side=above] .town-game{width:clamp(42px,8vmin,85px)}
+
+/* A shirt painted by Anna replaces the plain coat; a smaller head leaves room for the picture. */
+.town .walk-shirt,.walk-shirt{left:14%;bottom:7%;width:72%;height:auto;max-width:none;filter:drop-shadow(0 1px 1px #39211655)}
+.walk-doll[data-shirt=true]{scale:1.16;transform-origin:50% 100%}
+.walk-doll[data-shirt=true] .walk-face{scale:.8;translate:0 -13%}
+.walk-doll[data-shirt=true] .walk-arm{bottom:22%;left:16%}
+.walk-doll[data-shirt=true] .walk-arm.other{left:66%}
+.walk-guest{display:flex;flex-direction:column;align-items:center}
+.walk-guest .walk-portrait{position:relative;z-index:1}
+.walk-guest[data-shirt=true]{translate:0 5vmin}
+.walk-guest[data-shirt=true] .walk-portrait{translate:none;height:min(32vmin,26vw)}
+.town .walk-guest .walk-worn{width:min(42vmin,32vw);height:auto;flex:none;margin-top:-6vmin;filter:drop-shadow(0 1vmin 1.4vmin #48153555);animation:town-arrive .4s both}
+@media(orientation:portrait){
+  .walk-guest[data-shirt=true]{flex-direction:row;translate:0}
+  .town .walk-guest[data-shirt=true] .walk-worn{margin:0 0 0 -4vmin}
+}
