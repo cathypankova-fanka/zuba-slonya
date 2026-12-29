@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RotateCw } from 'lucide-react';
+import { RotateCw, Smile, Users, Hand } from 'lucide-react';
 import { soundEngine } from '../utils/soundEngine';
 import { RoundReplayOverlay } from './MiniGameShell';
 import { playVoice, whenVoiceIdle } from '../utils/voice';
@@ -28,7 +28,8 @@ const pickAnimFor = (hero: string, emotion: string): string | null => {
  * смайлик из трёх. Без слов.
  */
 
-import { EMOTION_HEROES, HERO_EMOTIONS } from '../data/emotionAssets';
+import './EmotionsGame.css';
+import { EMOTION_HEROES, HERO_EMOTIONS, emotionUrl } from '../data/emotionAssets';
 
 const EMOTIONS: Array<{ id: string; emoji: string; bg: string }> = [
   { id: 'joy', emoji: '😊', bg: '#FFE27A' },
@@ -43,9 +44,14 @@ const EMOTIONS: Array<{ id: string; emoji: string; bg: string }> = [
   { id: 'shy', emoji: '😳', bg: '#FBCFE8' },
 ];
 
+const names:Record<string,string>={
+  joy:'Радость',laugh:'Смех',sad:'Грусть',surprised:'Удивление',scared:'Страх',
+  angry:'Злость',sleepy:'Сонливость',curious:'Любопытство',proud:'Гордость',shy:'Смущение'
+};
 const ROUNDS = 6;
 
 interface Round {
+  friend: string;
   hero: string;
   emotion: string;
   options: string[];
@@ -70,11 +76,15 @@ function buildRounds(): Round[] {
     const [hero, emotion] = pair.split('/');
     usedHeroes.push(hero);
     usedEmotions.push(emotion);
-    const others = allIds
+    const friend = pickRandom(EMOTION_HEROES.filter(h=>h!==hero && HERO_EMOTIONS[h].includes(emotion))) ?? hero;
+    // Keep easily confused expressions out of the same question.
+    const groups = [['joy','laugh','proud'],['curious','surprised','scared'],['sad','shy','sleepy']];
+    const similar = groups.find(group=>group.includes(emotion)) ?? [];
+    const others = allIds.filter(id=>HERO_EMOTIONS[friend].includes(id) && !similar.includes(id))
       .filter((id) => id !== emotion)
       .sort(() => Math.random() - 0.5)
       .slice(0, 2);
-    return { hero, emotion, options: [emotion, ...others].sort(() => Math.random() - 0.5) };
+    return { friend, hero, emotion, options: [emotion, ...others].sort(() => Math.random() - 0.5) };
   });
 }
 
@@ -90,16 +100,28 @@ export const EmotionsGame: React.FC<EmotionsGameProps> = ({ soundEnabled }) => {
   const [done, setDone] = useState(false);
   const [mimic, setMimic] = useState(false);
   const [wonAnim, setWonAnim] = useState<string | null>(null);
+  const [faces,setFaces] = useState(true);
+  const [guide,setGuide] = useState(false);
+  const [drag,setDrag] = useState<{id:string;x:number;y:number;over:boolean}|null>(null);
+  const grip = useRef<{pointer:number;x:number;y:number}|null>(null);
+  const target = useRef<HTMLDivElement>(null);
+  const generation = useRef(0);
   const timers = useRef<number[]>([]);
 
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
   };
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  useEffect(() => () => {
+    generation.current++;
+    timers.current.forEach(clearTimeout);
+  }, []);
 
   const restart = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
+    generation.current++;
+    grip.current=null;
+    setDrag(null);setGuide(false);setMimic(false);
     setRounds(buildRounds());
     setIdx(0);
     setWon(false); setWonAnim(null);
@@ -111,18 +133,22 @@ export const EmotionsGame: React.FC<EmotionsGameProps> = ({ soundEnabled }) => {
 
   // новый раунд: помощник спрашивает, какое у героя лицо
   useEffect(() => {
-    if (!round || done) return;
+    if (!round || done || won) return;
     const asks = ['emotion_1', 'em_ask_2', 'em_ask_3'];
     const t = window.setTimeout(() => playVoice(asks[Math.floor(Math.random() * asks.length)], soundEnabled), 500);
-    return () => window.clearTimeout(t);
+    const help=window.setTimeout(()=>setGuide(true),6500);
+    return () => {window.clearTimeout(t);window.clearTimeout(help)};
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, done]);
+  }, [idx, done, won, rounds]);
 
   if (!round) return null;
 
   const choose = (id: string) => {
     if (won || done) return;
     if (id === round.emotion) {
+      const current=generation.current;
+      const afterSpeech=(fn:()=>void)=>whenVoiceIdle(()=>{if(generation.current===current)fn()});
+      setGuide(false);setWrong(null);
       setWon(true);
       setWonAnim(pickAnimFor(round.hero, round.emotion));
       soundEngine.playGameOk(soundEnabled, idx);
@@ -134,96 +160,82 @@ export const EmotionsGame: React.FC<EmotionsGameProps> = ({ soundEnabled }) => {
       playVoice(`em_${round.emotion}`, soundEnabled, undefined, 'replace');
       if (Math.random() < 0.5) {
         playVoice(`em_try_${1 + Math.floor(Math.random() * 4)}`, soundEnabled);
-        whenVoiceIdle(() => {
+        afterSpeech(() => {
           setMimic(true);
           later(() => {
             playVoice(`em_great_${1 + Math.floor(Math.random() * 3)}`, soundEnabled);
-            whenVoiceIdle(() => later(goNext, 400));
+            afterSpeech(() => later(goNext, 400));
           }, 3200);
         });
       } else {
-        whenVoiceIdle(() => later(goNext, 500));
+        afterSpeech(() => later(goNext, 950));
       }
     } else {
-      setWrong(id);
+      setGuide(true);setWrong(id);
       soundEngine.playGamePop(soundEnabled, 0);
       later(() => setWrong(null), 500);
     }
   };
 
-  const emo = EMOTIONS.find((e) => e.id === round.emotion)!;
+  const inside = (x:number,y:number) => {
+    const r=target.current?.getBoundingClientRect();
+    return !!r && x>=r.left-24 && x<=r.right+24 && y>=r.top-24 && y<=r.bottom+24;
+  };
+  const cancel=()=>{grip.current=null;setDrag(null)};
+  const portrait=emotionUrl(round.hero,round.emotion);
+  const icon=(id:string)=>EMOTIONS.find(e=>e.id===id)!.emoji;
+  const picture=(id:string)=>faces
+    ? <img src={emotionUrl(round.friend,id)} alt="" draggable={false}
+        onError={()=>setFaces(false)}/>
+    : icon(id);
 
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-between gap-2 p-2 sm:p-4 toy-panel overflow-hidden select-none touch-none">
-      <div className="w-full flex items-center justify-between gap-2 shrink-0">
-        <div className="toy-pill flex items-center gap-1.5 px-3 py-2">
-          {Array.from({ length: ROUNDS }).map((_, i) => (
-            <span
-              key={i}
-              className="block w-4 h-4 sm:w-5 sm:h-5 rounded-full border-[3px] border-white"
-              style={{ background: i < idx || done ? '#FF8A3D' : i === idx ? '#FFD84D' : '#F3EEE6' }}
-            />
-          ))}
+    <div className="emotion-stage" data-round={idx} data-won={won}>
+      <div className="emotion-bar">
+        <button aria-label={faces?'Смайлики':'Лица друзей'} disabled={!!drag||won}
+          onClick={()=>{cancel();setFaces(!faces)}}>{faces?<Smile/>:<Users/>}</button>
+        <div className="emotion-album">
+          {rounds.map((r,i)=><span key={i}>{(i<idx || (i===idx&&won)) &&
+            <img src={emotionUrl(r.hero,r.emotion)} alt="" draggable={false}/>}</span>)}
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playGamePop(soundEnabled, 3);
-            restart();
-          }}
-          aria-label="Начать заново"
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FF7A1A] hover:bg-[#F97316] border-2 border-white text-white shadow-[0_4px_0_#C2410C] active:translate-y-0.5 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
-        >
-          <RotateCw className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.6]" />
-        </button>
+        <button aria-label="Начать заново" onClick={restart}><RotateCw/></button>
       </div>
-
-      {/* Герой с эмоцией */}
-      <div className="flex-1 min-h-0 w-full flex items-center justify-center">
-        <div
-          key={`${idx}-${round.hero}`}
-          className={`relative h-full max-h-[460px] aspect-square rounded-[2.4rem] border-[6px] border-white bg-white overflow-hidden shadow-[0_10px_0_#E8B77D,0_18px_26px_rgba(120,60,10,0.25)] animate-pop-in transition-transform duration-300 ${
-            won ? 'scale-105' : ''
-          }`}
-          style={{ backgroundColor: won ? emo.bg : '#fff' }}
-        >
-          {mimic && (
-            <div className="absolute inset-0 pointer-events-none flex items-end justify-center pb-2 z-10">
-              <span className="text-7xl animate-bounce drop-shadow-lg">{emo.emoji}👀</span>
-            </div>
-          )}
-          <img
-            src={won && wonAnim ? `${reactionAnimUrl(round.hero, wonAnim)}?r=${idx}` : `/assets/emotions/${round.hero}/${round.emotion}.webp`}
-            alt=""
-            draggable={false}
-            className="w-full h-full object-contain pointer-events-none"
-          />
-        </div>
+      <div className="emotion-mirror" ref={target} data-over={drag?.over}>
+        <img key={idx} alt="" draggable={false}
+          src={won && wonAnim && !mimic ? reactionAnimUrl(round.hero,wonAnim) : portrait}
+          onError={()=>setWonAnim(null)}/>
+        {mimic && <span>{icon(round.emotion)}</span>}
       </div>
-
-      {/* Три смайлика на выбор */}
-      <div className="w-full flex items-center justify-center gap-3 sm:gap-6 shrink-0 pb-1">
-        {round.options.map((id) => {
-          const e = EMOTIONS.find((x) => x.id === id)!;
-          const isRight = won && id === round.emotion;
-          return (
-            <button
-              key={id}
-              type="button"
-              onPointerDown={() => choose(id)}
-              aria-label={id}
-              style={{ background: `radial-gradient(circle at 30% 25%, #fff8, transparent 55%), ${e.bg}` }}
-              className={`w-[28vw] h-[28vw] max-w-[150px] max-h-[150px] rounded-[2rem] border-[5px] border-white shadow-[0_7px_0_rgba(0,0,0,0.15)] flex items-center justify-center text-[4.6rem] sm:text-[5.6rem] leading-none cursor-pointer outline-none transition-transform active:scale-90 ${
-                isRight ? 'scale-110 ring-8 ring-[#10C97A]' : ''
-              } ${wrong === id ? 'animate-gentle-shake' : ''}`}
-            >
-              {e.emoji}
-            </button>
-          );
+      <div className="emotion-options" key={idx}>
+        {round.options.map(id=>{
+          const right=id===round.emotion;
+          return <button key={id} disabled={won} aria-label={names[id]} data-emotion={id}
+            data-right={won&&right} data-wrong={wrong===id}
+            onPointerDown={e=>{
+              if(!e.isPrimary||e.button!==0||grip.current)return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              grip.current={pointer:e.pointerId,x:e.clientX,y:e.clientY};
+            }}
+            onPointerMove={e=>{
+              const g=grip.current;
+              if(!g||g.pointer!==e.pointerId||Math.hypot(e.clientX-g.x,e.clientY-g.y)<10)return;
+              setDrag({id,x:e.clientX,y:e.clientY,over:inside(e.clientX,e.clientY)});
+            }}
+            onPointerUp={e=>{
+              const g=grip.current;
+              if(!g||g.pointer!==e.pointerId)return;
+              cancel();
+              if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<14||inside(e.clientX,e.clientY))choose(id);
+            }}
+            onLostPointerCapture={e=>{if(grip.current?.pointer===e.pointerId)cancel()}}
+            onClick={e=>{if(!e.detail)choose(id)}}>
+            {picture(id)}
+            {guide && right && !drag && <Hand fill="#ffcc89"/>}
+          </button>
         })}
       </div>
-
-      <RoundReplayOverlay open={done} soundEnabled={soundEnabled} onReplay={restart} />
+      {drag&&<div className="emotion-carry" style={{left:drag.x,top:drag.y}}>{picture(drag.id)}</div>}
+      <RoundReplayOverlay open={done} soundEnabled={soundEnabled} onReplay={restart}/>
     </div>
   );
 };

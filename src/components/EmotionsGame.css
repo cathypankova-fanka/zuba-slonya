@@ -1,0 +1,35 @@
+body:has(.emotion-stage) .helper-corner {display:none}
+.emotion-stage {
+  width:100%;height:100%;container-type:size;isolation:isolate;border-radius:26px;
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;
+  background:linear-gradient(#ffacc744,#a34e8133),url('/assets/design/bg/studio.webp') center/cover;
+  overflow:hidden;touch-action:none;user-select:none
+}
+.emotion-stage button {display:grid;place-items:center;cursor:pointer;touch-action:none}
+.emotion-stage img {width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
+.emotion-bar,.emotion-options,.emotion-album {display:flex;align-items:center;justify-content:center;gap:min(3cqw,3cqh)}
+.emotion-bar button,.emotion-album,.emotion-options button,.emotion-carry {
+  border:solid 4px white;border-radius:50%;background:#fff8df;box-shadow:0 6px #b95180,0 11px 15px #59244744
+}
+.emotion-bar button {width:clamp(44px,min(14cqw,10cqh),80px);aspect-ratio:1;color:white;background:linear-gradient(#ffad5c,#ff6349)}
+.emotion-bar button:first-child {background:linear-gradient(#d09aff,#854adb)}
+.emotion-bar svg {width:68%;height:68%;stroke-width:2.6}
+.emotion-album {border-radius:100px;padding:4px;gap:1cqw}
+.emotion-album span {width:min(8cqw,7cqh);aspect-ratio:1;background:#ffd8a9;border-radius:50%;box-shadow:inset 0 3px #ab583533}
+.emotion-album img,.emotion-mirror img {animation:face-arrive .4s}
+.emotion-mirror {
+  position:relative;width:min(78cqw,44cqh);aspect-ratio:1;border:6px solid #fff9d6;
+  background:white;border-radius:50%;box-shadow:0 0 0 8px #ffbd51,0 0 0 12px #ec8955,0 20px 24px #80393966;
+}
+.emotion-mirror[data-over=true],.emotion-stage[data-won=true] .emotion-mirror {outline:9px solid #76eebb}
+.emotion-mirror span {position:absolute;bottom:0;right:0;font-size:min(19cqw,14cqh);line-height:1}
+.emotion-options button,.emotion-carry {
+  width:min(28cqw,23cqh);aspect-ratio:1;font-size:min(19cqw,16cqh);line-height:1;
+  background:radial-gradient(white,#ffdeb3);position:relative
+}
+.emotion-options button[data-right=true] {outline:6px solid #51e4a5;scale:1.06}
+.emotion-options button[data-wrong=true] {animation:face-arrive .36s}
+.emotion-options svg {position:absolute;bottom:-6%;right:-2%;width:44%;height:44%;color:white;filter:drop-shadow(0 3px 4px #753e59);animation:face-arrive .9s infinite;pointer-events:none}
+.emotion-carry {position:fixed;pointer-events:none;translate:-50% -85%;display:grid;place-items:center;z-index:45}
+@keyframes face-arrive {40%{transform:rotate(-8deg) scale(.91)}75%{transform:rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.emotion-stage *{animation:none!important}}
