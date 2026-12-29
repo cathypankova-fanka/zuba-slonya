@@ -1,11 +1,12 @@
 import { useContext, useEffect, useRef, useSyncExternalStore } from 'react';
 import { CHARACTERS } from '../data/characters';
+import { COLORING_PAGES } from '../data/coloringPages';
 import type { AllGameMode } from '../data/kitchenData';
 import { DishMode } from '../utils/wishes';
 
 export const rooms = ['Гостиная','Спальня','Кухня'];
 export const art = (id:string) => `/assets/nest/${id}.webp`;
-export type Group = 'furniture'|'toys'|'food'|'friends';
+export type Group = 'furniture'|'toys'|'food'|'friends'|'pictures';
 export type Item = {id:string; name:string; size:number; group:Group; src:string};
 const items:Item[]=[];
 function add(group:Group, rows:[string,string,number][], src=art){
@@ -38,7 +39,11 @@ export const objects=items.map(i=>i.id);
 export const guestId=(id:string)=>'friend-'+id;
 export const catalog:Item[]=[...items,...CHARACTERS.map(c=>({
   id:guestId(c.id), name:c.name, size:18, src:c.imageSrc, group:'friends' as const,
+})),...COLORING_PAGES.map(page=>({
+  // Anna's own finished pages: never a prize, so they stay out of `objects`.
+  id:'art-'+page, name:'Картина Анны', size:15, src:'', group:'pictures' as const,
 }))];
+export const pageOf=(id:string)=>id.startsWith('art-')?id.slice(4):'';
 export const byId=new Map(catalog.map(item=>[item.id,item]));
 
 const themed:Partial<Record<AllGameMode,string>>={

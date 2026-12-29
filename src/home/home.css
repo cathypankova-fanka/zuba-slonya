@@ -98,3 +98,11 @@ body:has(.anna-home) .helper-corner {display:none}
 @keyframes nest-ride{50%{translate:36% 0;rotate:-5deg}}
 @keyframes nest-twinkle{to{opacity:.22;scale:.62}}
 @media(prefers-reduced-motion:reduce){.anna-home *{animation:none!important;transition:none!important}}
+/* Finished colouring pages hang on the wall in frames. */
+.nest-object[data-kind=pictures]{filter:drop-shadow(0 .5vmin .5vmin #7e403466)}
+.nest-object[data-kind=pictures]:before{display:none}
+.nest-tray .art-frame{width:fit-content;padding:5px;border-radius:9px}
+.nest-tray .art-frame img{width:auto;max-width:calc(var(--tray)*.76);max-height:calc(var(--tray)*.76)}
+.nest-tray .nest-paint{background:linear-gradient(#ffa3d0,#8d5cf0)}
+.nest-dock nav button:nth-child(6){background:linear-gradient(#a6e66c,#3fb04f);box-shadow:0 .6vmin #2f8a45}
+@media(orientation:portrait){.nest-dock nav{gap:2vw}}

@@ -2,67 +2,15 @@ import { useGift } from '../home/collection';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Check, LayoutGrid, Star, Trash2, Undo2 } from 'lucide-react';
+import { COLORING_PAGES } from '../data/coloringPages';
+import { art } from '../home/collection';
+import { blankPage, Framed, keepPicture, usePictures } from '../utils/pictures';
 import { soundEngine } from '../utils/soundEngine';
 import { IdleHandPointer } from './MiniGameShell';
 
 interface ColoringGameProps {
   soundEnabled: boolean;
 }
-
-const COLORING_PAGES = [
-  'zs_01',
-  'zs_02',
-  'zs_03',
-  'zs_04',
-  'zs_05',
-  'zs_06',
-  'zs_07',
-  'zs_08',
-  'zs_09',
-  'zs_10',
-  'zs_11',
-  'zs_12',
-  'zs_13',
-  'zs_14',
-  'zs_15',
-  'zs_16',
-  'bear',
-  'bunny',
-  'kitten',
-  'puppy',
-  'fox',
-  'lion',
-  'frog',
-  'owl',
-  'panda',
-  'koala',
-  'elephant',
-  'giraffe',
-  'zebra',
-  'monkey',
-  'hedgehog',
-  'flamingo',
-  'chick',
-  'duckling',
-  'penguin',
-  'turtle',
-  'octopus',
-  'whale',
-  'fish',
-  'crab',
-  'starfish',
-  'seahorse',
-  'jellyfish',
-  'snail',
-  'caterpillar',
-  'ladybug',
-  'bee',
-  'dino',
-  'dragon',
-  'unicorn',
-  'butterfly_a',
-  'butterfly_b',
-] as const;
 
 const COLORING_COLORS = [
   '#ef4444',
@@ -213,6 +161,8 @@ export const ColoringGame: React.FC<ColoringGameProps> = ({ soundEnabled }) => {
   const [undoCount, setUndoCount] = useState(0);
   const [celebrating, setCelebrating] = useState(false);
   useGift(celebrating);
+  const pictures = usePictures();
+  const [framed, setFramed] = useState('');
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -622,6 +572,10 @@ export const ColoringGame: React.FC<ColoringGameProps> = ({ soundEnabled }) => {
     const page = pageRef.current;
     if (!page || celebrating) return;
     setCelebrating(true);
+    // Последняя заливка могла ещё не доиграть.
+    for (const a of animsRef.current) page.pctx.drawImage(a.mask, 0, 0);
+    animsRef.current = [];
+    if (keepPicture(page.id, page.paint, page.line)) setFramed(page.id);
 
     const updated = new Set(doneIds);
     updated.add(page.id);
@@ -641,8 +595,9 @@ export const ColoringGame: React.FC<ColoringGameProps> = ({ soundEnabled }) => {
 
     window.setTimeout(() => {
       setCelebrating(false);
+      setFramed('');
       setShowGallery(true);
-    }, 1700);
+    }, 2200);
   };
 
   if (showGallery) {
@@ -663,7 +618,7 @@ export const ColoringGame: React.FC<ColoringGameProps> = ({ soundEnabled }) => {
                 className="relative aspect-square w-full overflow-hidden rounded-[22px] bg-white p-2.5 sm:p-3 border-2 border-white/80 shadow-[0_5px_0_rgba(148,163,184,0.22)] hover:scale-[1.04] active:scale-95 transition-transform cursor-pointer"
               >
                 <img
-                  src={`/assets/coloring/pages/${id}.webp`}
+                  src={pictures.get(id) ?? blankPage(id)}
                   alt=""
                   loading="lazy"
                   draggable={false}
@@ -765,6 +720,12 @@ export const ColoringGame: React.FC<ColoringGameProps> = ({ soundEnabled }) => {
           <Check className="w-9 h-9 sm:w-11 sm:h-11 stroke-[3.4]" />
         </button>
       </div>
+
+      {framed && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none bg-white/70 backdrop-blur-sm" role="status" aria-label="Картина для домика">
+          <div className="art-ready"><Framed page={framed} /><img src={art('house')} alt="" /></div>
+        </div>
+      )}
 
       {/* Bottom Palette & Tool Tray */}
       <div className="w-full px-2 sm:px-4 py-2 sm:py-2.5 bg-white/75 backdrop-blur-md border-t border-white/80 rounded-t-[26px] shadow-[0_-4px_18px_rgba(0,0,0,0.06)] flex flex-col gap-2 items-center shrink-0 z-20">
