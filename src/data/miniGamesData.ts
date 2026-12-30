@@ -81,6 +81,12 @@ export const MINI_FOOD_ITEMS: Record<string, MiniGameAssetItem> = {
     label: 'Мятное мороженое',
     colorGroup: 'green',
   },
+  'icecream/flavors/strawberry': {
+    id: 'icecream/flavors/strawberry',
+    src: '/assets/items/icecream/flavors/strawberry.webp',
+    label: 'Клубничное мороженое',
+    colorGroup: 'pink',
+  },
   'icecream/flavors/vanilla': {
     id: 'icecream/flavors/vanilla',
     src: '/assets/items/icecream/flavors/vanilla.webp',
