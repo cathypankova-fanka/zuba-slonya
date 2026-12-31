@@ -430,9 +430,15 @@ export const ColoringGame: React.FC<ColoringGameProps> = ({ soundEnabled }) => {
       tctx.lineWidth = BRUSH_WIDTHS[sizeIdxRef.current] * (page.w / 780) * 0.9;
 
       tctx.beginPath();
-      tctx.moveTo(x1, y1);
-      tctx.lineTo(x2 ?? x1, y2 ?? y1);
-      tctx.stroke();
+      if (x2 === undefined || y2 === undefined) {
+        // A tap has no line segment. Paint the round brush tip even without a move.
+        tctx.arc(x1, y1, tctx.lineWidth / 2, 0, Math.PI * 2);
+        tctx.fill();
+      } else {
+        tctx.moveTo(x1, y1);
+        tctx.lineTo(x2, y2);
+        tctx.stroke();
+      }
 
       // Clip strictly inside tapped region so color never crosses outline lines
       tctx.globalCompositeOperation = 'destination-in';

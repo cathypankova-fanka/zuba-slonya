@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useSyncExternalStore } from 'react';
 import { CHARACTERS } from '../data/characters';
 import { COLORING_PAGES } from '../data/coloringPages';
+import { puzzlePages } from '../data/puzzles';
 import type { AllGameMode } from '../data/kitchenData';
 import { DishMode } from '../utils/wishes';
 
@@ -42,6 +43,8 @@ export const catalog:Item[]=[...items,...CHARACTERS.map(c=>({
 })),...COLORING_PAGES.map(page=>({
   // Anna's own finished pages: never a prize, so they stay out of `objects`.
   id:'art-'+page, name:'Картина Анны', size:15, src:'', group:'pictures' as const,
+})),...[...puzzlePages.values()].map(({page,name,src})=>({
+  id:'art-'+page, name, size:18, src, group:'pictures' as const,
 }))];
 export const pageOf=(id:string)=>id.startsWith('art-')?id.slice(4):'';
 export const byId=new Map(catalog.map(item=>[item.id,item]));
@@ -52,7 +55,7 @@ const themed:Partial<Record<AllGameMode,string>>={
   fishing:'fish',bubbles:'fish',music:'piano',simon:'piano',coloring:'rainbow',numbers:'clock',
   letters:'books',doctor:'puppy',weather:'hot_air_balloon',domino:'car',popit:'balloon',memory:'kitty',
   dice:'castle',bedtime:'owl_sticker',emotions:'panda_sticker',bigsmall:'dino',tshirt:'drawers',
-  pancakes:'banana',burger:'fridge',straws:'shake',feed:'cookie_heart',birthday:'cake',
+  pancakes:'banana',burger:'fridge',straws:'shake',feed:'cookie_heart',birthday:'cake',puzzle:'castle',
 };
 export type Spot={id:string;x:number;y:number};
 export type Room={spots:Spot[]; paint:number; night:boolean};

@@ -1,5 +1,6 @@
 import React from 'react';
 import { keepsakes } from './keepsakes';
+import { puzzlePages } from '../data/puzzles';
 import './pictures.css';
 
 /** Готовые раскраски: у каждой страницы — последняя, которую закончила Анна. */
@@ -29,11 +30,13 @@ export function keepPicture(page: string, paint: HTMLCanvasElement, line: HTMLIm
 const FRAMES = [
   ['#ffd66b', '#d98a1f'], ['#ff9fc6', '#d9457f'], ['#8fd8ff', '#2f86d0'], ['#c9a5ff', '#7c4bd0'], ['#a6e88b', '#4a9f45'], ['#e0a372', '#93552b'],
 ];
-/** Раскраска в рамке. Цвет рамки у каждой страницы свой и не меняется. */
+/** У раскрасок и пазлов одна и та же рамка. */
 export function Framed({ page }: { page: string }) {
   const src = store.useOne(page);
+  const puzzle = puzzlePages.get(page);
   const [light, dark] = FRAMES[[...page].reduce((n, ch) => n + ch.charCodeAt(0), 0) % FRAMES.length];
   return <span className="art-frame" style={{ '--light': light, '--dark': dark } as React.CSSProperties}>
-    <img src={src ?? blankPage(page)} alt="" draggable={false} />
+    <img src={puzzle?.src ?? src ?? blankPage(page)} alt="" draggable={false} loading="lazy"
+      style={puzzle && {aspectRatio:'1',objectFit:'cover',objectPosition:'top',background:puzzle.hero?.accentBg}} />
   </span>;
 }

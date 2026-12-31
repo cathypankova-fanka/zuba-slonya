@@ -1568,8 +1568,10 @@ export default function App() {
     [soundEnabled]
   );
 
+  const [openPictures,setOpenPictures] = useState(false);
   const handleStartMode = useCallback(
     (mode: AllGameMode) => {
+      setOpenPictures(false);
       setGameMode(mode);
       if (mode !== 'wardrobe' && mode !== 'makeup') playVoice(`name_${mode}`, soundEnabled);
       if (mode !== 'tshirt') {
@@ -1643,7 +1645,7 @@ export default function App() {
             <img src={ride ? '/assets/design/ui/btn_back.webp' : '/assets/design/ui/btn_home.webp'} alt="" draggable={false} className="w-full h-full object-contain pointer-events-none" />
           </button>
           <div className="flex items-center gap-2 shrink-0">
-            {gameMode!=='house'&&gameMode!=='feed'&&<PWAInstallButton />}
+            {gameMode!=='house'&&gameMode!=='feed'&&gameMode!=='puzzle'&&<PWAInstallButton />}
           </div>
         </header>
       ) : (
@@ -1666,7 +1668,7 @@ export default function App() {
         />
       ) : (PLAY_MODES as string[]).includes(gameMode) || REMADE_MODES.includes(gameMode) ? (
         <main className="flex-1 min-h-0">
-          <PlayRouter fromHouse={mode=>{fromHome.current=true;handleStartMode(mode)}} invite={(hero,mode)=>{
+          <PlayRouter openPictures={openPictures} fromHouse={mode=>{fromHome.current=true;handleStartMode(mode)}} invite={(hero,mode)=>{
             handleSelectCharacter(hero);
             setTown({area:'album',page:0});
             handleStartMode(mode);
@@ -1708,6 +1710,11 @@ export default function App() {
             <PuzzleGame
               initialCharacter={activeCharacter}
               soundEnabled={soundEnabled}
+              showPictures={()=>{
+                fromHome.current=false;
+                handleStartMode('house');
+                setOpenPictures(true);
+              }}
             />
           )}
           {gameMode === 'weather' && (

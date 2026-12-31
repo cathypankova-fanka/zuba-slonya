@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Armchair,ArrowDownToLine,Blocks,Brush,Check,ChevronRight,CloudOff,Heart,Image as Picture,Moon,Palette,Star,Sun,Undo2,Users,Utensils} from 'lucide-react';
+import {Armchair,ArrowDownToLine,Blocks,Brush,Check,ChevronRight,CloudOff,Heart,Image as Picture,Moon,Palette,Puzzle,Star,Sun,Undo2,Users,Utensils} from 'lucide-react';
 import { CHARACTERS, type CharacterItem } from '../data/characters';
+import { puzzleBook } from '../data/puzzles';
 import type { AllGameMode } from '../data/kitchenData';
 import { soundEngine as sound } from '../utils/soundEngine';
 import { playVoice } from '../utils/voice';
@@ -13,7 +14,7 @@ import { Parcels } from './Parcels';
 import './home.css';
 
 type Tab=Group|'decor';
-type Props={character:CharacterItem;soundEnabled:boolean;play:(mode:AllGameMode)=>void};
+type Props={character:CharacterItem;soundEnabled:boolean;play:(mode:AllGameMode)=>void;openPictures?:boolean};
 type Grip={id:string;pointer:number;sx:number;sy:number;offsetX:number;offsetY:number;shelf:boolean;moved:boolean;scroll:number;sliding:boolean};
 const tabs=[
   ['furniture','Мебель',Armchair],['toys','Игрушки',Blocks],['food','Угощения',Utensils],
@@ -46,13 +47,13 @@ function Piece({id}:{id:string}){
   return person?<Doll person={person}/>:<img src={byId.get(id)!.src} alt="" draggable={false}/>;
 }
 
-export function AnnaHome({character,soundEnabled:audio,play}:Props){
+export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props){
   const home=useHome();
   const pictures=usePictures();
   const room=home.rooms[home.room];
   const [classic,setClassic]=useState(false);
   const [parcels,setParcels]=useState(false);
-  const [tab,setTab]=useState<Tab>('furniture');
+  const [tab,setTab]=useState<Tab>(openPictures?'pictures':'furniture');
   const wall=art(home.room===2?'kitchen':'lounge');
   const [ready,setReady]=useState('');
   const [history,setHistory]=useState<Layout[]>([]);
@@ -65,6 +66,11 @@ export function AnnaHome({character,soundEnabled:audio,play}:Props){
   const tray=useRef<HTMLDivElement>(null);
   useEffect(()=>()=>clearTimeout(timer.current),[]);
   const visible=catalog.filter(i=>i.group===tab&&(tab==='friends'||(tab==='pictures'?pictures.has(pageOf(i.id)):home.owned.includes(i.id))));
+  if(tab==='pictures'){
+    const puzzles=puzzleBook().album.map(page=>byId.get('art-'+page)!);
+    if(openPictures)visible.unshift(...puzzles);
+    else visible.push(...puzzles);
+  }
   const soundPop=()=>sound.playTapPop(audio,4);
   const cancel=()=>{grip.current=null;setDrag(null)};
   function commit(next:Layout['rooms']){
@@ -250,9 +256,9 @@ export function AnnaHome({character,soundEnabled:audio,play}:Props){
           <button className="nest-classic" onClick={()=>setClassic(true)} aria-label="Игра с обоями и фотографией"><img src={art('house')} alt=""/><Brush/></button>
           {paint.map((bg,i)=><button aria-label={'Цвет комнаты '+(i+1)} key={bg} style={{backgroundColor:bg}}
             aria-pressed={room.paint===i} onClick={()=>decorate({paint:i})}>{room.paint===i&&<Check/>}</button>)}
-        </>:<>{tab==='pictures'&&<button className="nest-paint" aria-label="Раскрасить новую картину" onClick={()=>play('coloring')}>
+        </>:<>{tab==='pictures'&&<><button className="nest-paint" aria-label="Раскрасить новую картину" onClick={()=>play('coloring')}>
           <Brush/>
-        </button>}{visible.map(item=>{
+        </button><button className="nest-puzzle" aria-label="Собрать пазл" onClick={()=>play('puzzle')}><Puzzle/></button></>}{visible.map(item=>{
           const here=room.spots.some(s=>s.id===item.id);
           const elsewhere=home.rooms.findIndex(r=>r.spots.some(s=>s.id===item.id));
           return <button key={item.id} aria-label={(here?'Убрать — ':'Поставить — ')+item.name}

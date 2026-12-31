@@ -110,4 +110,5 @@ body:has(.anna-home) .helper-corner {display:none}
 .nest-tray .art-frame{width:fit-content;padding:5px;border-radius:9px}
 .nest-tray .art-frame img{width:auto;max-width:calc(var(--tray)*.76);max-height:calc(var(--tray)*.76)}
 .nest-tray .nest-paint{background:linear-gradient(#ffa3d0,#8d5cf0)}
+.nest-tray .nest-puzzle{background:linear-gradient(#76e7ff,#3084ee)}
 .nest-dock nav button:nth-child(6){background:linear-gradient(#a6e66c,#3fb04f);box-shadow:0 .6vmin #2f8a45}
