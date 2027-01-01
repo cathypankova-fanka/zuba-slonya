@@ -2,7 +2,7 @@
 .garden-map>img,.garden-map>svg+svg{position:absolute;width:72%;height:auto;right:-28%;bottom:-22%;filter:drop-shadow(0 2px 2px #70472955)}
 .garden-map>svg+svg{fill:#13bcab}
 .garden-transfer{position:absolute;z-index:5;left:calc(-1 * max(76px,13vw) + 50vw);top:0;translate:-50%;display:flex;justify-content:center;gap:1vmin;background:#ffdd9b;border-radius:20vmin;padding:1vmin;box-shadow:0 6px #ce7936}
-.garden-transfer span{width:min(14vw,12vmin,92px);aspect-ratio:1;border-radius:50%;background:#fffaf0;display:grid;place-items:center;transition:scale .18s}
+.garden-transfer span{width:min(12.6vw,12vmin,92px);aspect-ratio:1;border-radius:50%;background:#fffaf0;display:grid;place-items:center;transition:scale .18s}
 .garden-transfer img{width:88%;height:88%;object-fit:contain}
 .garden-transfer [data-here=true]{box-shadow:0 0 0 3px #ff8c35}
 .garden-transfer [data-hover=true]{scale:1.16;background:#a0fca9;box-shadow:0 0 0 4px #22b986}
@@ -12,7 +12,7 @@
 .garden-window{margin:auto;position:fixed;inset:0;overflow:visible;padding:0;border:none;background:none;max-width:95vw;max-height:92dvh;color:#704031;touch-action:none}
 .garden-window::backdrop{background:#41255399;backdrop-filter:blur(4px)}
 .garden-window>.nest-btn{position:absolute;right:-1vmin;top:-3vmin;background:#ff5e7b;box-shadow:0 .7vmin #bf355e;z-index:2}
-.garden-atlas,.garden-unload{display:grid;grid-template-columns:repeat(3,1fr);gap:2vmin;width:min(92vw,141dvh,1000px);padding:3vmin;background:linear-gradient(#fff7df,#ffd58c);border:.9vmin solid white;border-radius:5vmin;box-shadow:0 1vmin #e78d50,0 2vmin 4vmin #53234250}
+.garden-atlas,.garden-unload{display:grid;grid-template-columns:repeat(3,1fr);gap:2vmin;width:min(92vw,114dvh,1000px);padding:3vmin;background:linear-gradient(#fff7df,#ffd58c);border:.9vmin solid white;border-radius:5vmin;box-shadow:0 1vmin #e78d50,0 2vmin 4vmin #53234250}
 .garden-atlas button{position:relative;aspect-ratio:1.35;background-position:center;background-size:cover;border-radius:3vmin;border:.6vmin solid white;box-shadow:0 .55vmin #c77b49}
 .garden-atlas [aria-pressed=true]{border-color:#ffbb02;outline:.55vmin solid white}
 .garden-atlas button>img:first-child{width:62%;height:68%;object-fit:contain;position:absolute;bottom:6%;filter:drop-shadow(0 .55vmin .45vmin #53234277)}
@@ -28,7 +28,7 @@
 .anna-home .garden-unload button{display:flex;border-radius:50px;background:#48d796;border:.6vmin solid white;box-shadow:0 .8vmin #159e69;color:white;width:44%;justify-content:center}
 .garden-unload button img{width:50%}
 .garden-unload svg{width:32%;height:auto;stroke-width:4}
-@media (orientation:portrait){.garden-atlas{grid-template-columns:repeat(2,1fr);width:min(92vw,65dvh)}.garden-atlas button{aspect-ratio:1.08}}
+@media (orientation:portrait){.garden-atlas{grid-template-columns:repeat(2,1fr);width:min(92vw,49dvh)}.garden-atlas button{aspect-ratio:1.08}}
 .garden-arrival,.garden-door,.garden-wheel,.garden-light{position:absolute;left:50%;translate:-50%;width:max(11cqw,20cqh);top:20%;height:29%}
 .garden-arrival{left:52%;top:auto;bottom:8%;width:min(25cqw,34cqh);height:auto;z-index:155}
 .garden-wheel{top:12%;width:25cqh;height:29%}
@@ -75,3 +75,44 @@
 .garden-bite img{width:100%;height:100%;object-fit:cover;object-position:top}
 .garden-bite+.nest-reaction{bottom:42%;left:98%}
 @keyframes garden-bite{0%,100%{opacity:0;scale:.7}15%,84%{opacity:1;scale:1}}
+/* The studio opens from the same map and drag strip as the other rooms. */
+.nest-tabs[data-outdoors=true] button{width:min(8vw,var(--tool))}
+@media(max-width:365px){.nest-tabs[data-outdoors=true]{gap:.5vw}.nest-tabs[data-outdoors=true] button{width:7.8vw}.nest-nav:has([data-outdoors=true]){--tool:34px}}
+.garden-atlas button:last-child{grid-column:span 2;aspect-ratio:2.28}
+.garden-atlas button:last-child>img:first-child{width:64%;height:92%;bottom:3%}
+.garden-atlas button:last-child span img{width:14%}
+.garden-atlas button:last-child>svg{width:16%}
+@media (orientation:landscape){
+ .garden-atlas{grid-template-columns:repeat(4,1fr);width:min(92vw,164dvh,1170px)}
+ .garden-atlas button{aspect-ratio:1.13}
+}
+.anna-home[data-night=true][data-evening=true] .nest-stage:after{opacity:.13}
+.nest-figure .loft-cake{position:absolute;left:18%;bottom:75%;width:64%;filter:drop-shadow(0 .6vmin .3vmin #61344955)}
+.nest-object[data-object=buffet]:after{content:'';position:absolute;inset:-72% 15% 56%}
+.loft-hits{position:absolute;bottom:-17%;left:0;display:flex;width:100%;color:white}
+.loft-hits svg{width:33%;height:auto}
+.loft-sweets{display:flex;position:absolute;gap:4vmin;bottom:6%;left:50%;translate:-50%;z-index:158;pointer-events:none}
+.loft-sweets button{width:min(19vmin,125px);aspect-ratio:1;pointer-events:auto;background:#fff2c6;border-radius:50%;border:var(--rim) solid white;box-shadow:0 .7vmin #da8c38,0 1.3vmin 2vmin #58383666}
+.loft-sweets img{width:84%}
+.loft-disco{position:absolute;inset:0;pointer-events:none;z-index:142;overflow:hidden}
+.loft-disco i{position:absolute;width:20%;height:144%;top:-21%;left:40%;background:linear-gradient(#ffabefaf,transparent);transform-origin:top;rotate:-28deg;mix-blend-mode:screen}
+.loft-disco i:nth-child(2n){rotate:29deg;background:linear-gradient(#64fff6aa,transparent)}
+.loft-disco i:nth-child(3n){left:10%}
+.loft-disco i:nth-child(3n+1){left:74%}
+@media(prefers-reduced-motion:no-preference){
+ .loft-sweets button{animation:loft-fall .47s ease-out}
+ .anna-home[data-disco=true] [data-kind=friends] .nest-figure{animation:loft-dance .62s ease-in-out infinite}
+ .anna-home[data-disco=true] [data-kind=friends]:nth-child(even) .nest-figure{animation-delay:-.23s}
+ .anna-home[data-disco=true] [data-object=disco] img{animation:loft-light 2s infinite}
+ .loft-disco i{animation:loft-sweep 1.92s infinite alternate}
+ .loft-disco i:nth-child(even){animation-direction:alternate-reverse}
+}
+@keyframes loft-fall{0%{translate:0 -120%;scale:.3}74%{translate:0 12%}}
+@keyframes loft-dance{25%{rotate:-9deg;translate:-5% -14%}75%{rotate:9deg;translate:5% -12%}}
+@keyframes loft-light{to{filter:hue-rotate(360deg) brightness(1.42)}}
+@keyframes loft-sweep{to{transform:rotate(46deg);opacity:.2}}
+
+.nest-tools{position:absolute;inset:2%}
+.nest-tools img{position:absolute;bottom:2%;left:0;width:100%;height:68%;object-fit:contain;filter:drop-shadow(0 .4vmin .32vmin #7e40344a)}
+.nest-tools img:nth-child(2){height:69%;width:56%;left:48%;bottom:21%;rotate:26deg}
+.nest-tools img:last-child{height:65%;width:66%;left:0;bottom:29%;rotate:-18deg}

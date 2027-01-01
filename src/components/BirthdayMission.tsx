@@ -1,254 +1,206 @@
-import { useGift } from '../home/collection';
-import { partyCake } from '../utils/partyCake';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CHARACTERS, CharacterItem } from '../data/characters';
-import { hasReactionAnim, reactionAnimUrl } from '../data/reactionAssets';
-import { soundEngine } from '../utils/soundEngine';
-import { useBlow } from '../utils/useBlow';
-import { playVoice, sayRandom } from '../utils/voice';
-import { usePhoto } from './ArtKit';
-import { CookScreen, GestureHint, HintKind, Plate, useStepHint } from './CookKit';
-import { BlowBadge, HeroFace, randomHero, say, useHold, useSteps } from './PlayKit';
+import React,{useEffect,useRef,useState} from 'react';
+import {CakeSlice,Check,Mic,MicOff,RotateCcw,Users,Wind} from 'lucide-react';
+import {CHARACTERS,type CharacterItem} from '../data/characters';
+import {hasEmotion,emotionUrl} from '../data/emotionAssets';
+import {hasReactionAnim,reactionAnimUrl} from '../data/reactionAssets';
+import {bringFriends,club,hangPhoto,loft,useGift,type Print} from '../home/collection';
+import {Window} from '../home/Neighborhood';
+import {firstPicture,PhotoStudio} from '../home/PhotoStudio';
+import {partyCake} from '../utils/partyCake';
+import {soundEngine as sound} from '../utils/soundEngine';
+import {useBlow} from '../utils/useBlow';
+import {playVoice} from '../utils/voice';
+import {GestureHint,sparkleBurst,useStepHint} from './CookKit';
+import {useHold} from './PlayKit';
+import {useCarry} from './useCarry';
+import './birthday.css';
 
-/**
- * День рождения друга: украсить комнату флажками → надуть шарики (держать или подуть) →
- * поставить на торт столько свечек, сколько лет (считаем вслух), задуть → выбрать и вручить подарок → праздник, фото.
- */
+const voices={decor:'bd_start',balloons:'bd_balloons',cake:'bd_candles',blow:'bd_blow',gift:'bd_gift',party:'bd_party'};
+type Step=keyof typeof voices;
+const toy=(id:string)=>'/assets/items/party/'+id+'.webp';
+const bunting=toy('bunting');
+const balloons=[toy('balloon_red'),toy('balloon_blue'),toy('balloon_yellow'),club('gold')];
+const candles=['pink','blue','yellow','green','purple','red'].map(id=>'/assets/cake/candles/'+id+'.webp');
+const gifts=['red','blue','green'].map(id=>toy('gift_'+id));
+const styles=['pink','mint','chocolate','blue','white','yellow'].map(id=>'/assets/cake/cakes/'+id+'.webp');
+const colors=['Розовая','Голубая','Жёлтая','Зелёная','Фиолетовая','Красная'];
+const flagColors=['Весенние','Морские','Ягодные'];
+const tints=[0,95,243];
+type Props={character:CharacterItem;soundEnabled:boolean;home:()=>void};
 
-const STEPS = ['decor', 'balloons', 'cake', 'gift', 'party'] as const;
-const VOICES = { decor: 'bd_start', balloons: 'bd_balloons', cake: 'bd_candles', gift: 'bd_gift', party: 'bd_party' };
-const PT = (n: string) => `/assets/items/party/${n}.webp`;
-const BALLOONS = ['red', 'blue', 'yellow'] as const;
-const GIFTS = ['gift_red', 'gift_blue', 'gift_green'];
-
-export const BirthdayMission: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
-  const [round, setRound] = useState(0);
-  const friend = useMemo(() => randomHero(CHARACTERS, character.id), [round, character.id]);
-  const age = useMemo(() => 3 + Math.floor(Math.random() * 4), [round]);
-  const { idx, step, doneFx, next, restart: restartSteps } = useSteps(STEPS, soundEnabled, VOICES);
-  useGift(step==='party');
-  const [flags, setFlags] = useState(0);
-  const [bIdx, setBIdx] = useState(0);
-  const [bSize, setBSize] = useState(0);
-  const [candles, setCandles] = useState(0);
-  const [lit, setLit] = useState(false);
-  const [blown, setBlown] = useState(false);
-  const [gift, setGift] = useState<string | null>(null);
-  const [opened, setOpened] = useState(false);
-  const roomRef = useRef<HTMLDivElement>(null);
-  const balloonRef = useRef<HTMLButtonElement>(null);
-  const cakeRef = useRef<HTMLButtonElement>(null);
-  const blowRef = useRef<HTMLButtonElement>(null);
-  const friendRef = useRef<HTMLDivElement>(null);
-  const flagPlate = useRef<HTMLButtonElement | null>(null);
-  const giftPlate = useRef<HTMLButtonElement | null>(null);
-  const photoRef = useRef<HTMLButtonElement>(null);
-  const finished = useRef(false);
-  const photo = usePhoto(soundEnabled);
-
-  // в начале: «Сегодня день рождения у …!»
-  useEffect(() => {
-    const t = window.setTimeout(() => playVoice(`hero_${friend.id}`, soundEnabled), 2600);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round]);
-  useEffect(() => { finished.current = false; }, [step]);
-  useEffect(() => {
-    if (step === 'cake') window.setTimeout(() => playVoice(`d_${age}`, soundEnabled), 400);
-    if (step === 'party') { soundEngine.playCakeBirthdaySong?.(soundEnabled); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
-  useEffect(() => {
-    if (!photo.taken) return;
-    const t = window.setTimeout(() => sayRandom('win', 6, soundEnabled), 1200);
-    return () => window.clearTimeout(t);
-  }, [photo.taken, soundEnabled]);
-
-  // 1) флажки
-  const hangFlag = () => {
-    if (step !== 'decor' || doneFx || flags >= 3) return;
-    soundEngine.playCakePlace?.(soundEnabled);
-    const n = flags + 1; setFlags(n);
-    if (n >= 3) { finished.current = true; window.setTimeout(() => next(), 600); }
+function Breath({puff,close}:{puff:(n:number)=>void;close:()=>void}){
+  const mic=useBlow(true,puff);
+  return <button aria-label="Выключить микрофон" className="party-mic" onClick={close} data-status={mic.status}>
+    {mic.status==='denied'?<MicOff/>:<Mic style={{scale:1+mic.level*.3}}/>}
+  </button>;
+}
+export function BirthdayMission(props:Props){
+  const [round,replay]=useState(0);
+  return <Party key={round} {...props} again={()=>replay(round+1)}/>;
+}
+function Party({character,soundEnabled:audio,home,again}:Props & {again:()=>void}){
+  const [friend,choose]=useState(character);
+  const [age,setAge]=useState(4);
+  const [step,stage]=useState<Step>('decor');
+  const [flags,hang]=useState<number[]>([]);
+  const [air,float]=useState<number[]>([]);
+  const [cake,sponge]=useState(partyCake);
+  const [lights,add]=useState<number[]>([]);
+  const [gift,wrap]=useState<number|null>(null);
+  const [big,grow]=useState(0);
+  const [mic,listen]=useState(false);
+  const [modal,open]=useState<'choose'|'photo'|null>(null);
+  const [mood,react]=useState(false);
+  const face=useRef<HTMLButtonElement>(null);
+  const prop=useRef<HTMLButtonElement>(null);
+  const blow=useRef<HTMLButtonElement>(null);
+  const tray=useRef<HTMLButtonElement>(null);
+  const shutter=useRef<HTMLButtonElement>(null);
+  const surface=useRef<HTMLDivElement>(null);
+  const power=useRef(0);
+  const party=step==='party';
+  const decorating=step==='decor';
+  const inflating=step==='balloons';
+  const lit=step==='blow';
+  const next=decorating&&flags.length===3?'balloons':inflating&&air.length===3?'cake':
+    step==='cake'&&lights.length===age?'blow':step==='gift'&&gift!==null?'party':null;
+  useGift(party);
+  useEffect(()=>{
+    if(!next)return;
+    const t=setTimeout(()=>{stage(next);listen(false);power.current=0},next==='blow'?850:650);
+    return ()=>clearTimeout(t);
+  },[next]);
+  const targetAge=step==='cake'?age:null;
+  useEffect(()=>{
+    const timer=setTimeout(()=>{
+      playVoice(voices[step],audio,undefined,'replace');
+      if(targetAge)playVoice('d_'+targetAge,audio);
+      if(step==='decor')playVoice('hero_'+friend.id,audio);
+      if(step==='party'){sparkleBurst(innerWidth*.52,innerHeight*.45,44);sound.playGameReward(audio)}
+    },180);
+    return ()=>clearTimeout(timer);
+  },[step,friend.id,audio,targetAge]);
+  const count=decorating?flags.length:inflating?air.length:lights.length;
+  const total=step==='cake'||lit?age:3;
+  const celebrate=()=>{
+    if(next||party)return;
+    sound.playGameOk(audio);
+    const r=prop.current?.getBoundingClientRect();
+    if(r)sparkleBurst(r.left+r.width*.5,r.top+r.height*.33,17);
   };
-
-  // 2) шарики: держать палец на шарике или дуть в микрофон
-  const inflate = (amount: number) => {
-    if (step !== 'balloons' || doneFx || finished.current) return;
-    setBSize((v) => {
-      const n = Math.min(1, v + amount);
-      if (Math.floor(n * 6) !== Math.floor(v * 6)) soundEngine.playGamePop(soundEnabled, 2 + Math.floor(n * 6));
-      if (n >= 1 && v < 1) {
-        soundEngine.playGameOk(soundEnabled);
-        window.setTimeout(() => {
-          setBIdx((i) => {
-            const ni = i + 1;
-            if (ni >= BALLOONS.length) { finished.current = true; next(); }
-            return ni;
-          });
-          setBSize(0);
-        }, 450);
-      }
-      return n;
-    });
+  const place=(i:number)=>{
+    if(next||modal)return;
+    if(decorating){hang([...flags,i]);sound.playCakePlace(audio)}
+    if(inflating){
+      grow(0);float([...air,i]);power.current=0;sound.playBubblePop(audio);
+    }
+    if(step==='cake'){
+      add([...lights,i]);sound.playGamePop(audio,4+count);
+      playVoice('d_'+(count+1),audio,undefined,'replace');
+    }
+    if(lit){celebrate();listen(false);stage('gift');power.current=0}
+    if(step==='gift'){wrap(i);celebrate()}
   };
-  const hold = useHold(step === 'balloons' && !doneFx, (dt) => inflate(dt * 0.55));
-  const mic = useBlow((step === 'balloons' || (step === 'cake' && lit && !blown)) && !doneFx, (lv) => {
-    if (step === 'balloons') inflate(lv * 0.03);
-    else blowOut(lv * 0.06);
+  const puff=(amount:number)=>{
+    if(next||modal||(!lit&&!inflating))return;
+    const prev=power.current;
+    power.current+=amount;
+    if(power.current>=1){place(air.length);return}
+    if(inflating&&Math.floor(power.current*5)!==Math.floor(prev*5))sound.playGamePop(audio,4+air.length);
+    grow(power.current);
+  };
+  const hold=useHold(inflating&&!next,dt=>puff(dt*.98));
+  const options=decorating?[bunting,bunting,bunting]:inflating?balloons:step==='cake'?candles:step==='gift'?gifts:[];
+  const {carry,bind}=useCarry((i,p)=>{
+    if(p){
+      const r=surface.current?.getBoundingClientRect();
+      if(!r||p.x<r.left-20||p.x>r.right+20||p.y<r.top-40||p.y>r.bottom+20)return;
+    }
+    place(i);
   });
-
-  // 3) торт: свечки по числу лет, считаем вслух, потом задуваем
-  const blowAcc = useRef(0);
-  const addCandle = () => {
-    if (step !== 'cake' || doneFx || lit || candles >= age) return;
-    const n = candles + 1; setCandles(n);
-    soundEngine.playGamePop(soundEnabled, 3 + n);
-    playVoice(`d_${n}`, soundEnabled, undefined, 'replace');
-    if (n >= age) window.setTimeout(() => { setLit(true); soundEngine.playGamePop(soundEnabled, 9); say('bd_blow', soundEnabled); }, 900);
+  const image=party?'dance':gift!==null?'partypop':lit?'blow':mood?'peekaboo':'';
+  const hint=useStepHint(step,2700,6500,!next&&!modal);
+  const subjects=[friend.id,'baby',character.id,'bunny','fox'];
+  const visit=(pic?:Print)=>{
+    bringFriends([...new Set(subjects)].slice(0,2).concat(pic?.people.map(f=>f.id)??[]),loft);
+    if(pic)hangPhoto(pic.key);
+    home();
   };
-  const blowOut = (amount: number) => {
-    if (!lit || blown) return;
-    blowAcc.current += amount;
-    if (blowAcc.current < 1) return;
-    setBlown(true); soundEngine.playGameReward(soundEnabled);
-    window.setTimeout(() => next(), 1400);
-  };
-
-  // 4) подарок
-  const openedRef = useRef(false);
-  const giveGift = (g: string | null = gift) => {
-    if (step !== 'gift' || !g || opened || openedRef.current) return;
-    openedRef.current = true;
-    if (g !== gift) setGift(g);
-    setOpened(true);
-    soundEngine.playGameReward(soundEnabled);
-    window.setTimeout(() => { finished.current = true; next(); }, 2400);
-  };
-
-  const restart = () => {
-    setFlags(0); setBIdx(0); setBSize(0); setCandles(0); setLit(false); setBlown(false); setGift(null); setOpened(false);
-    blowAcc.current = 0; openedRef.current = false; photo.reset(); setRound((r) => r + 1); restartSteps();
-  };
-
-  const hintOn = useStepHint(`${step}-${candles}-${lit}-${gift}`, 2600, 8000, !doneFx && !photo.taken && !opened);
-  let hintKind: HintKind = 'tap';
-  let hintTarget: React.RefObject<Element | null> = roomRef;
-  let from: React.RefObject<Element | null> | undefined;
-  if (step === 'decor') { hintKind = 'drag'; from = flagPlate; }
-  if (step === 'balloons') { hintKind = 'hold'; hintTarget = balloonRef; }
-  if (step === 'cake') { hintTarget = lit ? blowRef : cakeRef; }
-  if (step === 'gift') { if (gift) { hintKind = 'drag'; hintTarget = friendRef; from = giftPlate; } else { hintTarget = giftPlate; } }
-  if (step === 'party') { hintTarget = photoRef; }
-
-  const tray = step === 'decor'
-    ? [<Plate key="flag" src={PT('bunting')} label="" plateRef={(el) => { flagPlate.current = el; }} onPick={hangFlag} target={roomRef} onDrop={hangFlag} />]
-    : step === 'gift'
-      ? GIFTS.map((g, i) => <Plate key={g} src={PT(g)} label="" selected={gift === g} plateRef={(el) => { if (gift ? gift === g : i === 0) giftPlate.current = el; }}
-          onPick={() => { if (!gift || gift !== g) { setGift(g); soundEngine.playGamePop(soundEnabled, 6); } else giveGift(g); }} target={friendRef} onDrop={() => giveGift(g)} />)
-      : undefined;
-
-  const done = BALLOONS.slice(0, bIdx);
-  const friendSize = step === 'party' ? 'min(30vh, 260px, 42vw)' : 'min(20vh, 170px, 38vw)';
-  const dance = step === 'party' && hasReactionAnim(friend.id, 'dance') ? reactionAnimUrl(friend.id, 'dance') : null;
-  const partyHat = <img src="/assets/items/accessories/party_hat.webp" alt="" className="absolute left-1/2 -translate-x-1/2 -top-[26%] w-[42%] pointer-events-none z-10" />;
-
-  return (
-    <CookScreen stepKey={step} stepIdx={idx} total={STEPS.length} done={doneFx} tray={tray}
-      bg="linear-gradient(#FDF2F8 0%, #FCE7F3 60%, #F9A8D4 60%, #F472B6 100%)">
-      <div ref={roomRef} className="relative w-full h-full flex items-center justify-center">
-        {/* флажки под потолком */}
-        <div className="absolute top-[1vmin] left-[8%] right-[8%] flex justify-around pointer-events-none">
-          {Array.from({ length: flags }).map((_, k) => <img key={k} src={PT('bunting')} alt="" className="w-[30%] animate-pop-in" style={{ transform: `rotate(${k % 2 ? 3 : -3}deg)` }} />)}
-        </div>
-        {/* надутые шарики */}
-        <div className="absolute top-[7vmin] left-[2vmin] flex gap-[1vmin] pointer-events-none">
-          {done.map((b, k) => <img key={k} src={PT(`balloon_${b}`)} alt="" className="w-[9vmin] animate-[bob_2s_ease-in-out_infinite]" style={{ animationDelay: `${k * 0.3}s` }} />)}
-        </div>
-
-        <div className="flex items-end gap-[5vmin]">
-          {/* именинник */}
-          <div ref={friendRef} className="relative flex flex-col items-center">
-            <div className={`relative ${step === 'party' && !photo.taken ? 'animate-[bob_1.2s_ease-in-out_infinite]' : ''}`}>
-              {dance
-                ? <div className="rounded-full overflow-hidden border-[6px] border-white shadow-2xl" style={{ width: friendSize, height: friendSize, background: friend.accentBg }}><img src={dance} alt="" className="w-full h-full object-cover" /></div>
-                : <HeroFace hero={friend} emotion={opened || blown || step === 'party' ? 'joy' : 'curious'} size={friendSize} />}
-              {partyHat}
-            </div>
-            <div className="mt-[1vmin] rounded-full bg-white shadow px-[2vmin] py-[0.4vmin] text-[4vmin]">🎂 {age}</div>
-          </div>
-
-          {step === 'decor' && <div className="text-[14vmin] animate-bounce pointer-events-none">🎉</div>}
-
-          {step === 'balloons' && bIdx < BALLOONS.length && (
-            <button ref={balloonRef} type="button" aria-label="Шарик" {...hold.bind}
-              className="relative flex items-end justify-center" style={{ ...hold.bind.style, width: 'min(34vmin, 290px)', height: 'min(44vmin, 380px)' }}>
-              <img src={bSize < 0.08 ? PT('balloon_flat') : PT(`balloon_${BALLOONS[bIdx]}`)} alt="" draggable={false}
-                className="pointer-events-none transition-all duration-100" style={{ width: bSize < 0.08 ? '70%' : `${30 + bSize * 70}%` }} />
-              {hold.holding && <span className="absolute -bottom-[2vmin] text-[7vmin] pointer-events-none">💨</span>}
-            </button>
-          )}
-
-          {step === 'cake' && (
-            <div className="flex flex-col items-center gap-[1.5vmin]">
-              <div className="flex gap-[1vmin]">
-                {Array.from({ length: age }).map((_, k) => <span key={k} className={`w-[3.6vmin] h-[3.6vmin] rounded-full border-4 border-white ${k < candles ? 'bg-[#22C55E]' : 'bg-white/60'}`} />)}
-              </div>
-              <button ref={cakeRef} type="button" aria-label="Торт" onClick={addCandle} className="relative" style={{ width: 'min(40vmin, 340px)' }}>
-                <img src={partyCake()} alt="" draggable={false} className="w-full pointer-events-none drop-shadow-xl" />
-                <div className="absolute left-[18%] right-[18%] top-[2%] flex justify-around items-end pointer-events-none">
-                  {Array.from({ length: candles }).map((_, k) => (
-                    <div key={k} className="relative flex flex-col items-center animate-pop-in">
-                      {lit && !blown && <span className="text-[4.5vmin] leading-none animate-pulse" style={{ transform: `skewX(${-mic.level * 30}deg)` }}>🔥</span>}
-                      {blown && <span className="text-[3.5vmin] leading-none opacity-70">💨</span>}
-                      <div className="w-[1.8vmin] h-[8vmin] rounded-sm" style={{ background: `repeating-linear-gradient(45deg, ${['#F472B6', '#60A5FA', '#FACC15', '#34D399', '#A78BFA', '#FB923C'][k]} 0 6px, #fff 6px 12px)` }} />
-                    </div>
-                  ))}
-                </div>
-              </button>
-              {lit && !blown && (
-                <div className="flex items-center gap-[2vmin]">
-                  <button ref={blowRef} type="button" aria-label="Задуть" onClick={() => blowOut(1)}
-                    className="rounded-full bg-white shadow-xl flex items-center justify-center active:scale-90 transition-transform animate-bounce"
-                    style={{ width: 'min(14vmin, 115px)', height: 'min(14vmin, 115px)', fontSize: 'min(8vmin, 66px)' }}>💨</button>
-                  <BlowBadge status={mic.status} level={mic.level} />
-                </div>
-              )}
-            </div>
-          )}
-
-          {step === 'gift' && (
-            <button type="button" aria-label="Подарок" onClick={() => giveGift()} className="relative" style={{ width: 'min(30vmin, 250px)' }}>
-              {opened
-                ? <img src={PT('gift_open')} alt="" draggable={false} className="w-full animate-pop-in pointer-events-none" />
-                : gift && <img src={PT(gift)} alt="" draggable={false} className="w-full pointer-events-none animate-[bob_1.2s_ease-in-out_infinite]" />}
-              {opened && ['🎊', '🎉', '✨', '⭐'].map((e, k) => <span key={k} className="absolute text-[6vmin] r-fx pointer-events-none" style={{ left: `${10 + k * 25}%`, top: '10%', animationDelay: `${k * 0.15}s` }}>{e}</span>)}
-            </button>
-          )}
-
-          {step === 'party' && (
-            <div className="flex flex-col items-center gap-[2vmin]">
-              <div className="flex items-end gap-[2vmin]">
-                <div className="relative"><HeroFace hero={character} emotion="joy" size="min(18vh, 150px)" className={photo.taken ? '' : 'r-dance'} />{partyHat}</div>
-                <img src={PT('cupcake')} alt="" className="w-[10vmin]" />
-                <img src={PT('popper')} alt="" className="w-[12vmin] animate-bounce" />
-              </div>
-              {!photo.taken
-                ? <button ref={photoRef} type="button" aria-label="Фото" onClick={() => { photo.shoot(); say('fm_photo', soundEnabled); }}
-                    className="rounded-full bg-white shadow-xl flex items-center justify-center active:scale-90 transition-transform animate-bounce"
-                    style={{ width: 'min(14vmin, 112px)', height: 'min(14vmin, 112px)', fontSize: 'min(8vmin, 64px)' }}>📸</button>
-                : <button type="button" aria-label="Ещё раз" onClick={restart}
-                    className="rounded-full bg-white shadow-xl flex items-center justify-center active:scale-90 transition-transform"
-                    style={{ width: 'min(13vmin, 110px)', height: 'min(13vmin, 110px)', fontSize: 'min(7vmin, 56px)' }}>🔄</button>}
-            </div>
-          )}
-        </div>
-        {step === 'party' && ['🎈', '🎊', '🎉', '✨', '🎈', '⭐'].map((e, k) => (
-          <span key={k} className="absolute text-[6vmin] animate-bounce pointer-events-none" style={{ left: `${8 + k * 16}%`, top: `${12 + (k % 2) * 8}%`, animationDelay: `${k * 0.2}s` }}>{e}</span>
-        ))}
+  const label=(i:number)=>decorating?flagColors[i]+' флажки':inflating?'Надуть шарик '+(i+1):
+    step==='cake'?colors[i]+' свечка':'Выбрать подарок '+(i+1);
+  const night=lit||step==='gift'||party;
+  return <section className="tree-party" data-step={step} style={{backgroundImage:'url('+club(night?'night':'day')+')'}}>
+    <div className="party-flags">{flags.map((h,i)=><img src={bunting} alt="" key={i} style={{filter:'hue-rotate('+tints[h]+'deg)'}}/>)}</div>
+    <div className="party-scene" ref={surface}>
+      {air.map((n,i)=><img key={i} src={balloons[n]} className={'party-up party-up-'+i} alt=""/>)}
+      <button ref={face} className="party-friend" data-friend={friend.id}
+        aria-label={'Именинник — '+friend.name} onClick={()=>{
+          if(decorating)open('choose');
+          else if(step==='gift')place(0);
+          else{react(!mood);sound.playTapPop(audio,4);if(party)sparkleBurst(innerWidth/2,innerHeight/2,38)}
+        }}>
+        <img key={image} alt={friend.name} src={image&&hasReactionAnim(friend.id,image)?reactionAnimUrl(friend.id,image):
+          hasEmotion(friend.id,'joy')?emotionUrl(friend.id,'joy'):friend.imageSrc}/>
+        <img alt="" src="/assets/items/accessories/party_hat.webp"/>
+        {decorating&&<span><Users/>{friend.name}</span>}
+      </button>
+      <div className="party-stand">
+        <img alt="" src={club('buffet')}/>
+        {decorating?<button className="party-prop" ref={prop} aria-label="Повесить флажки" onClick={()=>place(flags.length)}>
+          <img alt="" src={bunting}/></button>:
+        inflating?<button className="party-prop" ref={prop} aria-label="Шарик" {...hold.bind}
+          onClick={()=>puff(.42)}>
+          {air.length<3&&<img alt="" style={{scale:.54+big*.46}} src={balloons[air.length]}/>}</button>:
+        step==='gift'||party?<button className="party-prop" ref={prop} aria-label="Подарок" onClick={()=>party?open('photo'):place(0)}>
+          <img alt="" src={gift===null?gifts[0]:party?toy('gift_open'):gifts[gift]}/>
+          {party&&<img className="party-prize" src={club(['snap','disco','pinata'][gift??0])} alt=""/>}</button>:
+        <button ref={prop} className="party-prop party-cake" aria-label="Торт" onClick={()=>place(count%6)}>
+          <img src={cake} alt=""/>
+          <span className="party-lights">{Array.from({length:age},(_,j)=>
+            <span key={j} className="party-stick">
+              {lights[j]===undefined?<i/>:<img src={candles[lights[j]]} alt=""/>}
+              {lit&&<b style={{rotate:-big*36+'deg'}}/>}
+            </span>)}
+          </span>
+        </button>}
       </div>
-      {photo.overlay}
-      <GestureHint show={hintOn} kind={hintKind} target={hintTarget} from={from} />
-    </CookScreen>
-  );
-};
+    </div>
+    {!party&&step!=='gift'&&<div className="party-score">
+      {step==='cake'||lit?<button aria-label="Выбрать другой торт" onClick={()=>{
+        sponge(styles[(styles.indexOf(cake)+1)%styles.length]);sound.playGameFlip(audio);
+      }}><CakeSlice/>{age}</button>:Array.from({length:total},(_,i)=><i key={i} data-ready={i<count}/>)}
+    </div>}
+    {(inflating||lit)&&(mic?<Breath close={()=>listen(false)} puff={v=>puff(v*.049)}/>:
+      <button aria-label="Включить микрофон" className="party-mic" onClick={()=>listen(true)}><Mic/></button>)}
+    <div className="party-bottom">
+      {decorating&&<div className="party-ages">{[1,2,3,4,5,6].map(n=>
+        <button key={n} aria-label={'Свечей — '+n} aria-pressed={age===n} onClick={()=>{
+          setAge(n);playVoice('d_'+n,audio,undefined,'replace');
+        }}>{n}</button>)}</div>}
+      <div className="party-tray" key={step}>
+        {options.map((src,i)=><button key={i} aria-label={label(i)} {...bind(i)} ref={i===0?tray:undefined}>
+          <img alt="" src={src} style={decorating?{filter:'hue-rotate('+tints[i]+'deg)'}:undefined}/>
+        </button>)}
+        {lit&&<button ref={blow} aria-label="Задуть" onClick={()=>place(0)}><Wind/></button>}
+        {party&&<>
+          <button aria-label="Ещё раз" onClick={again}><RotateCcw/></button>
+          <button ref={shutter} aria-label="Сфотографироваться" onClick={()=>open('photo')}><img alt="" src={club('snap')}/></button>
+          <button aria-label="В домик на дереве" onClick={()=>visit()}><img alt="" src={club('loft')}/></button>
+        </>}
+      </div>
+    </div>
+    {carry&&options[carry.index]&&<img className="call-ghost" src={options[carry.index]}
+      alt="" style={{left:carry.x,top:carry.y,maxHeight:'24vmin'}}/>}
+    <GestureHint show={hint} kind={lit||party?'tap':'drag'} target={lit?blow:party?shutter:step==='gift'?face:prop}
+      from={lit||party?undefined:tray} itemSrc={options[0]}/>
+    {modal==='photo'&&<Window close={()=>open(null)} name="Фотозона">
+      <PhotoStudio audio={audio} initial={firstPicture(subjects,loft+1,true)} hang={visit}/>
+    </Window>}
+    {modal==='choose'&&<Window close={()=>open(null)} name="Кого поздравим">
+      <div className="party-guests">{CHARACTERS.map(c=>
+        <button key={c.id} aria-label={'Поздравить — '+c.name} aria-pressed={friend.id===c.id} onClick={()=>{choose(c);open(null)}}>
+          <img src={c.imageSrc} alt=""/>{friend.id===c.id&&<Check/>}
+        </button>)}</div>
+    </Window>}
+  </section>;
+}

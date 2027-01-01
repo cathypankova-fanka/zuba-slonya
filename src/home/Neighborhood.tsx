@@ -3,11 +3,11 @@ import {ArrowRight,Check,Map,Truck,X} from 'lucide-react';
 import type {CharacterItem} from '../data/characters';
 import {goodById} from '../data/shopGoods';
 import {Doll} from '../components/TownWalk';
-import {art,byId,outside,rooms,useHome} from './collection';
+import {art,byId,club,loft,outside,rooms,useHome} from './collection';
 import './neighborhood.css';
 
-export const roomIcons=['sofa','bed','tea','tree','slide','boat'].map(id=>byId.get(id)!.src);
-export const walls=[art('lounge'),art('lounge'),art('kitchen'),outside('yard'),outside('park'),outside('sea')];
+export const roomIcons=['sofa','bed','tea','tree','slide','boat'].map(id=>byId.get(id)!.src).concat(club('loft'));
+export const walls=[art('lounge'),art('lounge'),art('kitchen'),outside('yard'),outside('park'),outside('sea'),club('day')];
 export const rides=['slide','jump','duck','pony','boat','bed','sofa','chair','seat'];
 export function Rider({person,ride}:{person:CharacterItem;ride:string}){
   return <span className="garden-rider" data-ride={ride}><Doll person={person}/>{ride==='wheel'&&<i/>}{ride==='bed'&&<img alt="" src={art('moon')}/>}</span>;
@@ -26,7 +26,7 @@ export function Places({open,go,carry,aim}:PlacesProps){
     <button className="nest-btn garden-map" aria-label="Все места" onClick={open}>
       <Map/>{!!home.delivery.length?<Truck/>:<img src={outdoors?art('house'):outside('tree')} alt=""/>}
     </button>
-    <div className="nest-tabs">
+    <div className="nest-tabs" data-outdoors={outdoors}>
       {rooms.map((name,i)=>(i>=3)===outdoors&&<button key={i} aria-label={name} aria-pressed={home.room===i}
         onClick={()=>go(i)}><img src={roomIcons[i]} alt=""/></button>)}
     </div>
@@ -57,7 +57,7 @@ export function Atlas({close,go}:{close:()=>void;go:(i:number)=>void}){
   return <Window close={close} name="Дом и окрестности">
     <div className="garden-atlas">{rooms.map((name,i)=>
       <button key={i} aria-label={'Перейти — '+name} aria-pressed={room===i} onClick={()=>go(i)}
-        style={{backgroundImage:'url('+walls[i]+')'}}>
+        style={{backgroundImage:'url('+(i===loft&&layout[i].night?club('night'):walls[i])+')'}}>
         <img src={roomIcons[i]} alt=""/>
         <span>{layout[i].spots.filter(s=>s.id.startsWith('friend-')).slice(0,3).map(s=>
           <img key={s.id} alt={byId.get(s.id)!.name} src={byId.get(s.id)!.src}/>)}</span>

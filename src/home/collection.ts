@@ -6,7 +6,9 @@ import type { AllGameMode } from '../data/kitchenData';
 import { GROCERY } from '../data/shopGoods';
 import { DishMode } from '../utils/wishes';
 
-export const rooms = ['Гостиная','Спальня','Кухня','Двор','Площадка','Пляж'];
+export const rooms = ['Гостиная','Спальня','Кухня','Двор','Площадка','Пляж','Домик на дереве'];
+export const loft=6;
+export const club=(name:string)=>'/assets/club/'+name+'.webp';
 export const outside=(id:string)=>'/assets/neighborhood/'+id+'.webp';
 export const art = (id:string) => `/assets/nest/${id}.webp`;
 export type Group = 'furniture'|'toys'|'food'|'friends'|'pictures';
@@ -40,7 +42,17 @@ add('food',[
 ],id=>`/assets/items/play/${id==='apple'?'fa_apple':id}.webp`);
 // The new scenery is available from the start. Only the original gift pool earns stars.
 export const objects=items.map(i=>i.id);
+const studio:Item[]=[
+  {id:'phone',name:'Телефон',size:16,group:'toys',src:club('phone')},
+  {id:'instant',name:'Фотоаппарат со снимком',size:15,group:'toys',src:club('snap')},
+  {id:'buffet',name:'Праздничный стол',size:35,group:'furniture',src:club('buffet')},
+  {id:'records',name:'Проигрыватель',size:18,group:'toys',src:club('records')},
+  {id:'pinata',name:'Пиньята',size:19,group:'toys',src:club('pinata')},
+  {id:'disco',name:'Зеркальный шар',size:14,group:'toys',src:club('disco')},
+  {id:'gold',name:'Звёздный шарик',size:13,group:'toys',src:club('gold')},
+];
 const outdoor:Item[]=[
+  ...studio,
   ...([['tree','Яблоня',36],['post','Почтовый ящик',17],['can','Лейка',17],
     ['slide','Горка',38],['jump','Батут',34],['duck','Качалка',21],
     ['boat','Парусник',21],['pail','Ведёрко',16],['sand','Замок из песка',31],
@@ -74,28 +86,44 @@ const themed:Partial<Record<AllGameMode,string>>={
 export type Spot={id:string;x:number;y:number;level?:number};
 export type Room={spots:Spot[]; paint:number; night:boolean};
 export type Layout={room:number; rooms:Room[]};
-type Home=Layout & {owned:string[]; gifts:string[];pantry:string[];delivery:string[];companion?:string};
+export type Snapshot={scene:number;people:{id:string;hat:string;mood:string}[];border:number};
+export type Print=Snapshot & {key:string};
+export const isPrint=(id:string)=>id.startsWith('print-');
+function register(photo:Print){
+  byId.set(photo.key,{id:photo.key,name:'Фотография с друзьями',size:19,group:'pictures',src:''});
+}
+function isPhoto(pic:Print){
+  return pic&&typeof pic.key==='string'&&/^print-\d+$/.test(pic.key)
+    &&Number.isInteger(pic.scene)&&Number.isInteger(pic.border)&&Array.isArray(pic.people)
+    &&pic.people.length>0&&pic.people.length<=3&&pic.people.every(f=>f&&CHARACTERS.some(c=>c.id===f.id)
+      &&typeof f.hat==='string'&&typeof f.mood==='string');
+}
+type Home=Layout & {photos:Print[];owned:string[]; gifts:string[];pantry:string[];delivery:string[];companion?:string};
 const initial=(paint:number,...placed:[string,number,number][]):Room=>({
   paint,night:false,spots:placed.map(([id,x,y])=>({id,x,y})),
 });
 const starter=[
-  initial(0,['sun',50,94],['sofa',34,68],['plant',12,64],['chair',81,71],['bear',33,62],['friend-baby',58,85]),
+  initial(0,['sun',50,94],['sofa',34,68],['plant',12,64],['chair',81,71],['bear',33,62],['friend-baby',58,85],['phone',18,91]),
   initial(1,['bed',25,73],['closet',84,66],['moon',51,62],['duckling',72,88]),
   initial(0,['tea',48,83],['seat',24,79],['teapot',47,67],['oven',84,67],['basket',72,92]),
   initial(0,['tree',21,72],['can',24,93],['post',83,70],['van',60,89]),
   initial(0,['slide',24,77],['jump',55,94],['duck',85,78],['cash',13,96]),
   initial(0,['boat',43,56],['sand',73,87],['pail',47,94]),
+  initial(0,['disco',49,40],['pinata',20,49],['gold',79,47],['buffet',51,83],['records',85,92],['instant',16,92]),
 ];
 const basic=[...outdoor.map(o=>o.id),...starter.flatMap(r=>r.spots.map(s=>s.id)).filter(i=>objects.includes(i)),'table','apple','soccer_ball'];
 const key='anna.home.v1';
 export const giftCount=objects.filter(id=>!basic.includes(id)).length;
-export const isWall=(id:string)=>!!pageOf(id)||['clock','rainbow','balloon','hot_air_balloon'].includes(id);
+export const isFrame=(id:string)=>!!pageOf(id)||isPrint(id);
+export const isWall=(id:string)=>isFrame(id)||['disco','pinata','gold'].includes(id)||['clock','rainbow','balloon','hot_air_balloon'].includes(id);
 export function autoPosition(id:string,spots:Spot[]){
-  if(pageOf(id)){
+  if(isFrame(id)){
     // Pictures share the wall on both sides of the window and only avoid one another.
     const hung=spots.filter(s=>s.id!==id&&isWall(s.id));
     const gap=(p:Spot)=>Math.min(99,...hung.map(s=>Math.hypot(s.x-p.x,(s.y-p.y)*.6)));
-    const free=[42,62].flatMap(y=>[11,89,23.5,76.5].map(x=>({x,y,id})));
+    const clubWall=spots.some(s=>s.id==='disco'||s.id==='pinata');
+    const free=clubWall?[34,66,12,88].map(x=>({x,y:33,id})).concat([34,66,12,88].map(x=>({x,y:52,id}))):
+      [42,62].flatMap(y=>[11,89,23.5,76.5].map(x=>({x,y,id})));
     return free.find(p=>gap(p)>11)??free.sort((a,b)=>gap(b)-gap(a))[0];
   }
   const wall=isWall(id);
@@ -117,6 +145,12 @@ function read():Home {
           const kitchen=h.rooms[2].spots.filter(s=>byId.has(s.id));
           h.rooms[2].spots.push(autoPosition('basket',kitchen));
         }
+        h.photos=Array.isArray(h.photos)?h.photos.filter(isPhoto):[];
+        h.photos.forEach(register);
+        if(h.rooms.length<=loft){
+          const lounge=h.rooms[0].spots.filter(s=>byId.has(s.id));
+          h.rooms[0].spots.push(autoPosition('phone',lounge));
+        }
         h.rooms.push(...starter.slice(h.rooms.length));
         const food=(ids:string[])=>Array.isArray(ids)?ids.filter(id=>GROCERY.some(g=>g.id===id)):[];
         h.delivery=food(h.delivery);
@@ -128,7 +162,7 @@ function read():Home {
       }
     }
   }catch{ /* A new room is still playable without storage. */ }
-  return {room:0,rooms:starter,owned:basic,gifts:['pony'],delivery:[],pantry:[]};
+  return {room:0,rooms:starter,photos:[],owned:basic,gifts:['pony'],delivery:[],pantry:[]};
 }
 let home=read();
 const listeners=new Set<()=>void>();
@@ -140,6 +174,32 @@ function update(patch:Partial<Home>){
   home={...home,...patch};
   try{localStorage.setItem(key,JSON.stringify(home));saved=true}catch{saved=false}
   listeners.forEach(fn=>fn());
+}
+// Store a tiny scene description. No camera access or full screenshots in localStorage.
+export function printPhoto(scene:Snapshot){
+  let n=home.photos.length+1;
+  while(byId.has('print-'+n))n++;
+  const photo:Print={...scene,key:'print-'+n};
+  register(photo);
+  update({photos:[photo,...home.photos]});
+  return photo;
+}
+export function bringFriends(ids:string[],room=home.room){
+  const requested=new Set(ids.map(guestId));
+  const places=home.rooms.map((r,i)=>({...r,spots:i===room?[...r.spots]:r.spots.filter(s=>!requested.has(s.id))}));
+  const spots=places[room].spots;
+  for(const id of requested){
+    if(byId.has(id)&&!spots.some(s=>s.id===id))spots.push(autoPosition(id,spots));
+  }
+  update({rooms:places,room});
+}
+export function hangPhoto(id:string){
+  if(!home.photos.some(photo=>photo.key===id))return;
+  const room=home.room;
+  if(home.rooms[room].spots.some(s=>s.id===id))return;
+  const places=home.rooms.map(r=>({...r,spots:r.spots.filter(s=>s.id!==id)}));
+  places[room].spots.push(autoPosition(id,places[room].spots));
+  update({rooms:places});
 }
 export function follow(id:string){update({companion:id})}
 export function visitPlace(room:number,held?:string){

@@ -29,12 +29,15 @@ export function useBlow(active: boolean, onBlow: (level: number) => void) {
     (async () => {
       try {
         if (!sharedStream || sharedStream.getAudioTracks().every((t) => t.readyState === 'ended')) {
-          sharedStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+          const opened = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+          if (stopped) { opened.getTracks().forEach(t => t.stop()); return; }
+          sharedStream = opened;
         }
         if (stopped) return;
         const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         sharedCtx = sharedCtx ?? new AC();
         if (sharedCtx.state === 'suspended') await sharedCtx.resume().catch(() => undefined);
+        if (stopped || !sharedStream) return;
         src = sharedCtx.createMediaStreamSource(sharedStream);
         const an = sharedCtx.createAnalyser();
         an.fftSize = 512;

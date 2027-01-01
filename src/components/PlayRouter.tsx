@@ -66,12 +66,12 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'garden': return <GardenMission {...p} />;
     case 'laundry': return <LaundryMission {...p} />;
     case 'popit': return <PopitGame soundEnabled={soundEnabled} />;
-    case 'phone': return <PhoneGame {...p} invite={invite}/>;
+    case 'phone': return <PhoneGame {...p} invite={invite} home={()=>travel('house')}/>;
     case 'numbers': return <TraceGame key="n" kind="numbers" soundEnabled={soundEnabled} />;
     case 'letters': return <TraceGame key="l" kind="letters" soundEnabled={soundEnabled} />;
     case 'music': return <MusicGame {...p} />;
     case 'house': return <AnnaHome {...p} play={fromHouse} openPictures={openPictures}/>;
-    case 'birthday': return <BirthdayMission {...p} />;
+    case 'birthday': return <BirthdayMission {...p} home={()=>travel('house')}/>;
     case 'pasta': return <PastaMission {...p} />;
     case 'burger': return <BurgerMission {...p} />;
     case 'assembly': case 'tools': return <Workshop rideTrain={()=>travel('train')} visit={visit} key={mode} mode={mode} {...p}/>;

@@ -98,3 +98,10 @@ body:has(.bench) .helper-corner{display:none}
   .bench-dock:has(:nth-child(6)) .bench-chip{width:14vw}
 }
 @media(prefers-reduced-motion:reduce){.bench *{animation:none!important}}
+
+.bench-guide{z-index:4;border-radius:50%;border:clamp(3px,.64vmin,6px) solid #fff;box-shadow:0 .72vmin #db724b,0 1.45vmin 2vmin #75423463;background:#fff2b0}
+.bench-guide>img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.bench-guide svg{position:absolute;bottom:-12%;right:-7%;padding:6%;width:51%;height:51%;background:#119dee;color:white;border:2px solid white;stroke-width:3;border-radius:50%}
+.bench-guide[data-speaking=true] svg{background:#10b581}
+@media(prefers-reduced-motion:no-preference){.bench-guide[data-speaking=true] svg{animation:bench-voice .45s infinite alternate}}
+@keyframes bench-voice{to{scale:1.16}}

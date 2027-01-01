@@ -1,9 +1,11 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {Check,ChevronRight,RotateCcw} from 'lucide-react';
+import React,{useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {Check,ChevronRight,RotateCcw,Volume2} from 'lucide-react';
 import type {CharacterItem} from '../data/characters';
 import {art,award} from '../home/collection';
 import {soundEngine} from '../utils/soundEngine';
-import {sayRandom} from '../utils/voice';
+import {isVoicePlaying,playVoice,sayRandom,stopVoice,watchVoice} from '../utils/voice';
+import {getActiveHelper} from '../utils/activeHelper';
+import {tools,useToolSounds} from './useToolSounds';
 import {finishes,paint,plans,saveFinish,toolArt} from './projects';
 import {GestureHint,sparkleBurst,useStepHint} from './CookKit';
 import {HeroFace} from './PlayKit';
@@ -17,7 +19,6 @@ const toys:{id:string;name:string;src:string;ratio:number;bolts:number[][];nails
   {id:'plane',name:'Самолёт',src:'/assets/items/accessories/airplane_sticker.webp',ratio:1.44,bolts:[[33,73],[67,51],[19,28]],nails:[[43,25],[81,52]]},
   {id:'car',name:'Машинка',src:'/assets/items/accessories/car.webp',ratio:1,bolts:[[51,83],[80,80]],nails:[[22,67],[63,66]]},
 ];
-const tools=['drill','driver','hammer'];
 const verbs=['Просверлить','Закрутить болт','Забить гвоздь'];
 const names=['Дрель','Шуруповёрт','Молоток'];
 
@@ -88,27 +89,12 @@ function Assembly({index,sound,finish}:{index:number;sound:boolean;finish:()=>vo
   </>;
 }
 
-function motor(sound:boolean,tool:number){
-  if(!sound)return;
-  if(tool===2){soundEngine.playClack(true,1);soundEngine.playNote(true,109,.15,'triangle',.24);return}
-  const ctx=soundEngine.ensureContext();
-  if(!ctx)return;
-  const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
-  osc.type=tool?'square':'sawtooth';
-  filter.frequency.value=tool?570:970;
-  osc.frequency.setValueAtTime(64,t);
-  osc.frequency.linearRampToValueAtTime(tool?142:244,t+.13);
-  osc.frequency.linearRampToValueAtTime(tool?83:174,t+.47);
-  osc.frequency.linearRampToValueAtTime(39,t+.57);
-  gain.gain.setValueAtTime(0,t);
-  gain.gain.linearRampToValueAtTime(.047,t+.055);
-  gain.gain.linearRampToValueAtTime(.032,t+.48);
-  gain.gain.linearRampToValueAtTime(0,t+.59);
-  osc.connect(filter).connect(gain).connect(ctx.destination);osc.start(t);osc.stop(t+.6);
-}
-
 function Tools({index,sound,finish}:{index:number;sound:boolean;finish:()=>void}){
   const toy=toys[index];
+  const motor=useToolSounds(sound);
+  const helper=getActiveHelper();
+  const speaking=useSyncExternalStore(watchVoice,isVoicePlaying);
+  const helped=useRef(false);
   const [stage,setStage]=useState(0);
   const [worked,mark]=useState<number[]>([]);
   const [active,working]=useState<number|null>(null);
@@ -118,11 +104,17 @@ function Tools({index,sound,finish}:{index:number;sound:boolean;finish:()=>void}
   const targets=useRef<(HTMLButtonElement|null)[]>([]);
   const toolRef=useRef<HTMLButtonElement>(null),nextRef=useRef<HTMLButtonElement>(null);
   useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(wrongTimer.current)},[]);
+  useEffect(()=>()=>stopVoice(),[]);
+  useEffect(()=>{
+    if(stage>=3)return;
+    const timer=setTimeout(()=>playVoice('fix_'+tools[stage],sound,undefined,stage===0?'replace':'queue'),120);
+    return ()=>clearTimeout(timer);
+  },[stage,sound]);
   const spots=stage===2?toy.nails:toy.bolts,need=stage===2?3:1;
   const next=spots.findIndex((_,i)=>(worked[i]??0)<need);
   function work(i:number){
     if(busy.current||stage>=3||i<0||worked[i]>=need)return;
-    busy.current=true;working(i);motor(sound,stage);
+    busy.current=true;working(i);motor(stage,worked[i]??0);
     timer.current=window.setTimeout(()=>{
       const r=targets.current[i]?.getBoundingClientRect();
       if(r)sparkleBurst(r.left+r.width/2,r.top+r.height/2,stage===2?5:10);
@@ -137,7 +129,9 @@ function Tools({index,sound,finish}:{index:number;sound:boolean;finish:()=>void}
   const {carry,bind}=useCarry((i,at)=>{
     if(stage!==i){
       clearTimeout(wrongTimer.current);setOops(i);wrongTimer.current=window.setTimeout(()=>setOops(-1),440);
-      soundEngine.playTapPop(sound,1);return;
+      soundEngine.playTapPop(sound,1);
+      if(stage<3&&!isVoicePlaying())playVoice('fix_'+tools[stage],sound);
+      return;
     }
     if(!at){work(next);return}
     let best=-1,d=Infinity;
@@ -149,8 +143,22 @@ function Tools({index,sound,finish}:{index:number;sound:boolean;finish:()=>void}
     });
     work(best);
   });
+  // One extra invitation after a long pause. A fresh action resets the timer.
+  useEffect(()=>{
+    if(stage>=3||active!==null||carry||helped.current||!sound)return;
+    const timer=setTimeout(()=>{
+      if(isVoicePlaying())return;
+      helped.current=true;playVoice('fix_help',sound);
+    },8200);
+    return ()=>clearTimeout(timer);
+  },[active,stage,carry,sound]);
   const hint=useStepHint(stage+'-'+worked.join(),2900,5700,stage<3&&!carry&&active===null);
   return <>
+    {stage<3&&<button className="bench-friend bench-guide" type="button" aria-label="Повторить подсказку"
+      data-speaking={speaking} onClick={()=>playVoice('fix_'+tools[stage],sound,undefined,'replace')}>
+      <img alt={helper==='zuba'?'Зуба':'Слоня'} src={'/assets/helper_anim/'+helper+'/'+(speaking?'wave':'idle_1')+'.webp'}/>
+      <Volume2/>
+    </button>}
     <div className="bench-stage">
       <div className="bench-model toy-job" data-complete={stage===3} data-toy={toy.id}
         style={{'--ratio':toy.ratio} as React.CSSProperties}>
@@ -208,7 +216,7 @@ export function Workshop({mode,character,soundEnabled,visit,rideTrain}:Props){
       <img alt="" src={furniture?art(p.id):toys[i].src}/>
       {furniture&&p.id in saved&&<Check/>}
     </button>)}</nav>
-    <div className="bench-friend"><HeroFace hero={character} emotion={done?'joy':'curious'} size="100%"/></div>
+    {(furniture||done)&&<div className="bench-friend"><HeroFace hero={character} emotion={done?'joy':'curious'} size="100%"/></div>}
     <Game key={round} index={index} sound={soundEnabled} finish={finish}/>
     {done&&<div className="bench-actions" inert={!ready}>
       <button aria-label="Собрать заново" onClick={()=>pick(index)}><RotateCcw/></button>

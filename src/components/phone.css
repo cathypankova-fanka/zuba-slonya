@@ -1,0 +1,59 @@
+body:has(.toy-call,.tree-party) .helper-corner{display:none}
+.toy-call,.tree-party{position:fixed;inset:0;z-index:25;isolation:isolate;overflow:hidden;background:center/cover;user-select:none;touch-action:manipulation}
+.toy-call{display:grid;place-items:center;padding: max(66px,8dvh) 2vw max(3dvh,var(--drag-clearance))}
+.toy-call:before{content:'';position:absolute;inset:0;backdrop-filter:blur(4px);background:#ffa37038;z-index:-1}
+.call-case{width:min(94vw,59dvh,580px);height:min(100%,850px);padding:clamp(10px,2.4vmin,20px);display:grid;grid-template-rows:48% 1fr;border-radius:8vmin;background:linear-gradient(145deg,#ffaabe,#ff6792 54%,#ed548b);box-shadow:inset 0 5px 5px #fff9,inset 0 -7px 4px #bf397c66,0 6px 0 #ba4578,0 14px 32px #73343588;gap:2vmin;border:3px solid #fff3d4;min-height:0}
+.toy-call button,.tree-party button:where(:not(dialog *)){touch-action:none;display:grid;place-items:center;position:relative;cursor:pointer;min-height:0;min-width:0}
+.toy-call button:active,.tree-party button:active{scale:.95}
+.toy-call img,.tree-party img:where(:not(dialog *)){pointer-events:none;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.call-window{background:center/cover;border-radius:6vmin;position:relative;box-shadow:inset 0 6px 14px #913f5570,0 3px 1px #ffdee9;border:4px solid #d84283;display:grid;place-items:center}
+.call-window>b,.call-window>svg{position:absolute;bottom:2%;display:flex;align-items:center;gap:.45em;color:#983b7b;font-size:min(5vmin,28px);font-weight:900;background:#fffcf2;padding:.14em .55em;border-radius:3em;box-shadow:0 3px 0 #ffa1ae}
+.call-window>svg{bottom:7%;right:5%;width:18%;height:auto;color:#14be6f;animation:call-wiggle .6s infinite}
+.call-window>b svg{color:#fe5285}
+.call-face,.call-toy{height:83%;max-width:90%;aspect-ratio:1;position:absolute;top:4%;border-radius:50%}
+.call-toy{filter:drop-shadow(0 10px 6px #74342166);animation:call-float 2s infinite ease-in-out}
+.call-face{box-shadow:0 0 0 5px #fffefa,0 10px 14px #8a383488}
+.call-face img:first-child{width:100%;height:100%;object-fit:cover;border-radius:50%;object-position:center top}
+.call-face strong{position:absolute;inset:0;display:grid;place-items:center;color:white;font-size:min(24vmin,145px);line-height:1}
+.call-heart{position:absolute;width:37%;right:-10%;bottom:4%;animation:call-float .8s infinite}
+.toy-call[data-line=ring] .call-face img{filter:brightness(.16) saturate(.4)}
+.toy-call[data-line=ring] .call-face,.toy-call[data-line=dial] .call-face{animation:call-wiggle .7s ease infinite}
+.call-panel{display:grid;grid-template-rows:26% minmax(0,1fr);gap:2vmin;min-width:0;min-height:0}
+.call-panel nav,.call-options,.call-list{display:flex;align-items:stretch;justify-content:center;gap:min(1.7vmin,13px)}
+.call-panel button{flex:1;background:linear-gradient(#fff,#ffefcf);color:#bf5284;border-radius:4vmin;box-shadow:0 4px 0 #ac3d68,0 6px 6px #993c5755,inset 0 3px 0 #fff8}
+.call-panel button svg{position:absolute;width:62%;height:58%;stroke-width:3}
+.call-panel nav button img,.call-options button img{position:absolute;inset:4%;width:92%;height:92%}
+.call-panel button[aria-pressed=true]{color:white;background:linear-gradient(#67eaff,#08a5ef);box-shadow:0 4px #3471c1}
+.call-panel button.call-green{color:white;background:linear-gradient(#abf850,#23be67);box-shadow:0 4px #298651}
+.call-panel button.call-red{color:white;background:linear-gradient(#ff9675,#f43457);box-shadow:0 4px #b51a4b}
+.toy-call[data-line=ring] .call-green{outline:4px solid #ffe370}
+.toy-call[data-line=ring] .call-green svg{animation:call-wiggle .5s infinite}
+.call-list{background:#ffdae9;border:3px solid #fff0ef;box-shadow:inset 0 4px 6px #ba656949;border-radius:4vmin;min-width:0;position:relative;padding:1% 0}
+.call-list>div{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:27%;grid-template-rows:repeat(2,minmax(0,1fr));gap:1.6vmin;padding:1% 1% 2%;overflow:auto hidden;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;scroll-snap-type:x proximity}
+.call-list>div button{touch-action:pan-x;scroll-snap-align:start;height:100%;width:100%;overflow:hidden;box-shadow:0 3px #ce7395;border:3px solid white}
+.call-list>div button img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:top}
+.call-case em{font-size:.92em;line-height:1.15;padding:.12em .25em;font-style:normal;color:white;font-weight:900;background:#9052ca;border-radius:1em}
+.call-list em{position:absolute;bottom:0;right:3%;font-size:clamp(13px,3.8vmin,24px)}
+.call-list>button{flex:none;width:10%;color:#0fa8e7}
+.call-pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:min(1.5vmin,11px);padding:0 4% 1.4%}
+.call-pad button{font-weight:900;font-size:min(6vmin,34px);line-height:1}
+.call-pad button:nth-child(3n){color:#914eff}
+.call-pad button:nth-child(3n+1){color:#1986ca}
+.call-pad button:nth-child(10){grid-column:2}
+.call-options{padding:4% 0}
+.call-options button{background:linear-gradient(#fffcee,#ffda76);border:4px solid #fff5da}
+.call-options button:nth-child(2){background:linear-gradient(#fffbfd,#ffb9eb)}
+.call-options button:nth-child(3){background:linear-gradient(#f3fcff,#98f3f5)}
+.call-options button img+img{inset:auto -3% 3% auto;width:48%;height:43%;transform:rotate(15deg)}
+.call-ghost{position:fixed;translate:-50% -86%;width:min(21vmin,145px);border-radius:50%;z-index:5;filter:drop-shadow(0 9px 5px #572f5977)}
+@media(orientation:landscape){
+ .toy-call{padding:max(3dvh,env(safe-area-inset-top)) max(8vw,66px) max(var(--drag-clearance),4dvh)}
+ .call-case{width:min(84vw,186dvh,1160px);height:min(100%,49vw,550px);grid-template:100% / 44% 1fr}
+ .call-panel{grid-template-rows:24% 1fr}
+ .call-list>div{grid-auto-flow:row;grid-template-columns:repeat(4,1fr);grid-template-rows:none;grid-auto-rows:48%;overflow:hidden auto;scroll-snap-type:y proximity}
+ .call-list>div,.call-list>div button{touch-action:pan-y}
+ .call-list>button svg{rotate:90deg}
+}
+@keyframes call-wiggle{25%{rotate:-7deg}75%{rotate:7deg}}
+@keyframes call-float{50%{translate:0 -4%;rotate:-5deg}}
+@media(prefers-reduced-motion:reduce){.toy-call *{animation:none!important}}

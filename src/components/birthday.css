@@ -1,0 +1,84 @@
+.tree-party{--rim:clamp(3px,.64vmin,6px);--tool:clamp(42px,10.6vmin,78px);--edge:max(4dvh,var(--drag-clearance));--unit:min(22vw,14dvh,139px);touch-action:none}
+.party-flags{position:absolute;display:flex;left:0;top:0;width:100%;height:22%;pointer-events:none}
+.party-flags img{width:33.5%;height:100%;object-position:center top;filter:drop-shadow(0 1vmin 1vmin #70453788)}
+.party-scene{position:absolute;inset:10% 0 calc(var(--edge) + var(--unit) + 2.8vmin);container-type:size}
+.tree-party[data-step=decor] .party-scene{bottom:calc(var(--edge) + var(--unit) + min(12vw,8dvh) + 5.5vmin)}
+.tree-party .party-friend{position:absolute;width:min(56cqw,42cqh);aspect-ratio:1;left:50%;top:13%;translate:-50%;background:#ffe3a2;border-radius:50%;box-shadow:0 0 0 .76vmin white,0 1vmin 2vmin #64361877;z-index:1}
+.tree-party .party-friend>img:first-child{width:100%;height:100%;position:absolute;object-fit:cover;object-position:top;border-radius:50%}
+.party-friend>img+img{position:absolute;bottom:79%;width:45%;height:48%;left:44%;rotate:15deg;filter:drop-shadow(.6vmin .55vmin .4vmin #86362366)}
+.party-friend span{position:absolute;display:flex;align-items:center;gap:.45em;bottom:-5%;background:#fffaf0;color:#a84180;line-height:1.6;border-radius:4em;padding:.1em .6em;font-size:min(4.5vmin,24px);font-weight:900;white-space:nowrap;box-shadow:0 3px #f4a052}
+.party-friend svg{width:1.15em;height:1.15em}
+.party-stand{position:absolute;bottom:1%;left:50%;translate:-50%;width:min(78cqw,53cqh);pointer-events:none;z-index:2;filter:drop-shadow(0 1.8vmin 1vmin #62213755)}
+.party-stand>img{width:100%;height:32cqh}
+.tree-party .party-prop{position:absolute;bottom:75%;width:60%;left:20%;aspect-ratio:1;pointer-events:auto}
+.party-prop img:first-child{width:100%;height:100%;position:absolute;filter:drop-shadow(0 1vmin .6vmin #80274366)}
+.tree-party[data-step=decor] .party-prop{width:62%;left:19%;height:53%;bottom:64%;border-radius:3vmin;background:#fff2db;border:.7vmin solid white;box-shadow:0 .6vmin #ffbc56}
+.tree-party[data-step=decor] .party-prop img{height:94%;width:94%;top:12%}
+.tree-party[data-step=balloons] .party-prop{bottom:66%;height:89%}
+.party-up{width:min(25cqw,28cqh);height:34cqh;position:absolute;left:2%;top:7%;rotate:-18deg;filter:drop-shadow(0 2vmin 1vmin #71275655)}
+.party-up-1{left:auto;right:2%;top:24%;rotate:12deg}
+.party-up-2{left:10%;top:42%;rotate:-4deg}
+.party-prize{position:absolute;top:-34%;height:75%;width:75%;rotate:12deg;filter:drop-shadow(0 1vmin 1vmin #82323766)}
+.party-lights{position:absolute;bottom:81%;height:31%;left:18%;width:64%;display:flex;justify-content:space-evenly}
+.party-stick{height:100%;width:14%;position:relative;display:grid;place-items:center}
+.party-stick img:first-child{height:100%;position:relative;filter:drop-shadow(0 .6vmin .34vmin #90342255)}
+.party-stick i{position:absolute;bottom:0;background:#fffadfbb;border:.4vmin dashed #ba5c82;border-radius:3vmin;width:80%;height:85%}
+.party-stick b{position:absolute;bottom:97%;width:88%;height:45%;border-radius:80% 10% 65% 45%;background:radial-gradient(ellipse at 38% 68%,white 9%,#ffe95b 30%,#ff7b08 71%);box-shadow:0 0 2vmin 1vmin #ffe555bf;transform-origin:bottom}
+.tree-party[data-step=cake] .party-friend,.tree-party[data-step=blow] .party-friend{width:min(43cqw,34cqh);top:9%}
+.tree-party[data-step=party] .party-friend{width:min(54cqw,38cqh);top:10%}
+.tree-party[data-step=party] .party-prop{width:49%;left:25%}
+.party-score,.party-mic,.party-ages,.party-tray{display:flex;justify-content:center;align-items:center;border:var(--rim) solid #fff9e9;box-shadow:0 .72vmin #ce7953,0 1.5vmin 2vmin #72325255;background:linear-gradient(#fff9bc,#ffc782);border-radius:5vmin;gap:1.15vmin;padding:1vmin}
+.party-score{position:absolute;z-index:3;top:max(env(safe-area-inset-top),3vmin);right:4vmin}
+.party-score i{width:min(5vmin,32px);aspect-ratio:1;border-radius:50%;background:#fff9ea;box-shadow:inset 0 .4vmin .55vmin #b2655088}
+.party-score i[data-ready=true]{background:linear-gradient(#bbf337,#08c58a)}
+.party-score button,.party-ages button,.party-tray button{color:white;border-radius:3vmin;box-shadow:0 .65vmin #b35e43,inset 0 .6vmin .6vmin #fff8;background:linear-gradient(#ffacc4,#eb4679);font-size:min(6vmin,35px);font-weight:900;line-height:1}
+.tree-party .party-score button{display:flex;gap:.25em;padding:.25em .5em}
+.party-score button svg{height:1em;width:1em}
+.party-bottom{position:absolute;left:50%;bottom:var(--edge);translate:-50%;display:grid;justify-items:center;gap:2vmin}
+.party-tray,.party-ages{padding:1vmin 1.4vmin 1.6vmin}
+.party-ages button{width:min(12vw,8dvh,82px);aspect-ratio:1;border-radius:50%;background:linear-gradient(#8fd4ff,#367de7)}
+.party-ages [aria-pressed=true]{background:linear-gradient(#a0f75c,#00af78);outline:.5vmin solid white;scale:1.07}
+.party-tray button{width:var(--unit);aspect-ratio:1;background:linear-gradient(white,#fff1ce)}
+.party-tray button img,.party-tray button svg{width:88%;height:88%;position:absolute;stroke-width:3}
+.tree-party[data-step=cake] .party-tray button{width:min(13.5vw,10dvh);height:var(--unit)}
+.tree-party[data-step=cake] .party-tray button img{rotate:12deg}
+.tree-party[data-step=balloons] .party-tray button{width:min(20vw,14dvh,127px)}
+.tree-party[data-step=decor] .party-tray button img{top:18%}
+.tree-party[data-step=blow] .party-tray button,.tree-party[data-step=party] .party-tray button:first-child{background:linear-gradient(#60defb,#4176ed)}
+.tree-party[data-step=party] .party-tray button:nth-child(2){background:#ffc2f1;scale:1.05}
+.tree-party button.party-mic{position:absolute;z-index:3;right:4vmin;top:calc(6vmin + var(--tool) * 1.23);color:white;background:#9f70ce;width:var(--tool);aspect-ratio:1}
+.party-mic svg{width:76%;height:auto}
+.tree-party button.party-mic[data-status=on]{background:#09c595}
+.tree-party button.party-mic[data-status=denied]{background:#ad7582}
+.party-guests{display:grid;grid-template-columns:repeat(5,1fr);gap:1vmin;width:min(92vw,83dvh,680px);background:#ffde94;border:var(--rim) solid white;border-radius:4vmin;padding:2vmin}
+.party-guests button{position:relative;aspect-ratio:1}
+.party-guests img{border-radius:50%;aspect-ratio:1;object-fit:cover;object-position:top;width:100%;position:absolute;inset:0}
+.party-guests svg{position:absolute;bottom:0;right:0;width:45%;height:auto;border-radius:50%;color:white;background:#19cc83;stroke-width:4}
+@container (aspect-ratio<=1.08){
+ .tree-party[data-step=blow] .party-stand,.tree-party[data-step=cake] .party-stand{width:min(74cqw,49cqh);bottom:0}
+ .tree-party[data-step=blow] .party-stand>img,.tree-party[data-step=cake] .party-stand>img{height:30cqh}
+}
+@container (aspect-ratio>1.08){
+ .tree-party .party-scene .party-friend{width:min(35cqw,66cqh);left:30%;top:23%}
+ .party-scene .party-stand{width:min(41cqw,95cqh);left:68%;bottom:0}
+ .party-scene .party-stand>img{height:48cqh}
+ .party-scene .party-up{width:min(20cqw,40cqh);height:49cqh}
+ .party-scene .party-up-1{right:1%;top:36%}
+ .party-scene .party-up-2{left:7%;top:49%}
+}
+@media(orientation:landscape) and (max-height:590px){
+ .tree-party[data-step=decor] .party-ages{position:absolute;right:calc(50% + 28vw);bottom:3dvh;display:grid;grid-template-columns:repeat(2,1fr)}
+ .tree-party[data-step=decor] .party-ages button{width:min(11dvh,7.8vw)}
+ .tree-party[data-step=decor] .party-scene{bottom:calc(var(--edge) + var(--unit) + 2.8vmin)}
+ .party-stand{max-width:68cqh}
+ .tree-party[data-step=cake] .party-tray button{width:14dvh}
+}
+@media(prefers-reduced-motion:no-preference){
+ .party-up{animation:party-rise .65s ease-out,party-air 2s .66s ease-in-out infinite alternate}
+ .party-flags img,.party-stick img,.party-prize{animation:party-pop .54s}
+ .party-stick b{animation:party-glow .52s infinite alternate}
+}
+@keyframes party-pop{0%{scale:.1}65%{scale:1.22}}
+@keyframes party-rise{from{translate:0 160%;scale:.3}}
+@keyframes party-air{to{translate:3% -8%}}
+@keyframes party-glow{0%{scale:1 .8;transform:rotate(-25deg)}100%{scale:.9 1;transform:rotate(18deg)}}

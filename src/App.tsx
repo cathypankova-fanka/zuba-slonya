@@ -1650,7 +1650,7 @@ export default function App() {
             <img src={ride ? '/assets/design/ui/btn_back.webp' : '/assets/design/ui/btn_home.webp'} alt="" draggable={false} className="w-full h-full object-contain pointer-events-none" />
           </button>
           <div className="flex items-center gap-2 shrink-0">
-            {gameMode!=='house'&&gameMode!=='feed'&&gameMode!=='puzzle'&&gameMode!=='weather'&&gameMode!=='train'&&!['delivery','shoplist','shopheroes'].includes(gameMode)&&<PWAInstallButton />}
+            {gameMode!=='house'&&gameMode!=='feed'&&gameMode!=='puzzle'&&gameMode!=='weather'&&gameMode!=='train'&&!['delivery','shoplist','shopheroes','birthday','phone'].includes(gameMode)&&<PWAInstallButton />}
           </div>
         </header>
       ) : (
@@ -1675,7 +1675,7 @@ export default function App() {
         <main className="flex-1 min-h-0">
           <PlayRouter travel={mode=>{if(mode==='house')fromHome.current=false;handleStartMode(mode)}} visit={room=>{ setCastleRoom(room); setScreen('menu'); setInCastle(true); }} openPictures={openPictures} fromHouse={(mode,guest)=>{fromHome.current=true;if(guest)handleSelectCharacter(guest);handleStartMode(mode)}} invite={(hero,mode)=>{
             handleSelectCharacter(hero);
-            setTown({area:'album',page:0});
+            if(mode!=='birthday')setTown({area:'album',page:0});
             handleStartMode(mode);
           }} ride={ride} onSelect={model=>{if(ride) setRide({...ride,model});}} onRide={model=>setRide({model, floor:ride?.floor ?? (gameMode === 'lift' ? 1 : 3),inside:false})} mode={gameMode} character={activeCharacter} soundEnabled={soundEnabled} />
         </main>
