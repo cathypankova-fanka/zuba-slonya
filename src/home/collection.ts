@@ -3,9 +3,11 @@ import { CHARACTERS } from '../data/characters';
 import { COLORING_PAGES } from '../data/coloringPages';
 import { puzzlePages } from '../data/puzzles';
 import type { AllGameMode } from '../data/kitchenData';
+import { GROCERY } from '../data/shopGoods';
 import { DishMode } from '../utils/wishes';
 
-export const rooms = ['Гостиная','Спальня','Кухня'];
+export const rooms = ['Гостиная','Спальня','Кухня','Двор','Площадка','Пляж'];
+export const outside=(id:string)=>'/assets/neighborhood/'+id+'.webp';
 export const art = (id:string) => `/assets/nest/${id}.webp`;
 export type Group = 'furniture'|'toys'|'food'|'friends'|'pictures';
 export type Item = {id:string; name:string; size:number; group:Group; src:string};
@@ -35,10 +37,22 @@ add('toys',[
 ],id=>`/assets/items/accessories/${id}.webp`);
 add('food',[
   ['apple','Яблочко',10],['banana','Банан',13],['cookie_heart','Печенье',11],
-],id=>`/assets/items/play/${id}.webp`);
+],id=>`/assets/items/play/${id==='apple'?'fa_apple':id}.webp`);
+// The new scenery is available from the start. Only the original gift pool earns stars.
 export const objects=items.map(i=>i.id);
+const outdoor:Item[]=[
+  ...([['tree','Яблоня',36],['post','Почтовый ящик',17],['can','Лейка',17],
+    ['slide','Горка',38],['jump','Батут',34],['duck','Качалка',21],
+    ['boat','Парусник',21],['pail','Ведёрко',16],['sand','Замок из песка',31],
+    ['basket','Корзинка',17],['cash','Касса',18],['van','Фургон',24]] as [string,string,number][])
+    .map(([id,name,size])=>({id,name,size,group:id==='basket'?'food' as const:'toys' as const,src:outside(id)})),
+];
+export const snackId=(id:string)=>id==='apple'?'apple':'snack-'+id;
+const groceries=GROCERY.filter(g=>g.id!=='apple').map(g=>({
+  id:snackId(g.id),name:g.name,size:12,src:g.src,group:'food' as const,
+}));
 export const guestId=(id:string)=>'friend-'+id;
-export const catalog:Item[]=[...items,...CHARACTERS.map(c=>({
+export const catalog:Item[]=[...items,...outdoor,...groceries,...CHARACTERS.map(c=>({
   id:guestId(c.id), name:c.name, size:18, src:c.imageSrc, group:'friends' as const,
 })),...COLORING_PAGES.map(page=>({
   // Anna's own finished pages: never a prize, so they stay out of `objects`.
@@ -57,36 +71,64 @@ const themed:Partial<Record<AllGameMode,string>>={
   dice:'castle',bedtime:'owl_sticker',emotions:'panda_sticker',bigsmall:'dino',tshirt:'drawers',
   assembly:'books',tools:'train',pancakes:'banana',burger:'fridge',straws:'shake',feed:'cookie_heart',birthday:'cake',puzzle:'castle',
 };
-export type Spot={id:string;x:number;y:number};
+export type Spot={id:string;x:number;y:number;level?:number};
 export type Room={spots:Spot[]; paint:number; night:boolean};
 export type Layout={room:number; rooms:Room[]};
-type Home=Layout & {owned:string[]; gifts:string[]};
+type Home=Layout & {owned:string[]; gifts:string[];pantry:string[];delivery:string[];companion?:string};
 const initial=(paint:number,...placed:[string,number,number][]):Room=>({
   paint,night:false,spots:placed.map(([id,x,y])=>({id,x,y})),
 });
 const starter=[
   initial(0,['sun',50,94],['sofa',34,68],['plant',12,64],['chair',81,71],['bear',33,62],['friend-baby',58,85]),
   initial(1,['bed',25,73],['closet',84,66],['moon',51,62],['duckling',72,88]),
-  initial(0,['tea',48,83],['seat',24,79],['teapot',47,67],['oven',84,67]),
+  initial(0,['tea',48,83],['seat',24,79],['teapot',47,67],['oven',84,67],['basket',72,92]),
+  initial(0,['tree',21,72],['can',24,93],['post',83,70],['van',60,89]),
+  initial(0,['slide',24,77],['jump',55,94],['duck',85,78],['cash',13,96]),
+  initial(0,['boat',43,56],['sand',73,87],['pail',47,94]),
 ];
-const basic=[...starter.flatMap(r=>r.spots.map(s=>s.id)).filter(i=>objects.includes(i)),'table','apple','soccer_ball'];
+const basic=[...outdoor.map(o=>o.id),...starter.flatMap(r=>r.spots.map(s=>s.id)).filter(i=>objects.includes(i)),'table','apple','soccer_ball'];
 const key='anna.home.v1';
-export const giftCount=objects.length-basic.length;
+export const giftCount=objects.filter(id=>!basic.includes(id)).length;
+export const isWall=(id:string)=>!!pageOf(id)||['clock','rainbow','balloon','hot_air_balloon'].includes(id);
+export function autoPosition(id:string,spots:Spot[]){
+  if(pageOf(id)){
+    // Pictures share the wall on both sides of the window and only avoid one another.
+    const hung=spots.filter(s=>s.id!==id&&isWall(s.id));
+    const gap=(p:Spot)=>Math.min(99,...hung.map(s=>Math.hypot(s.x-p.x,(s.y-p.y)*.6)));
+    const free=[42,62].flatMap(y=>[11,89,23.5,76.5].map(x=>({x,y,id})));
+    return free.find(p=>gap(p)>11)??free.sort((a,b)=>gap(b)-gap(a))[0];
+  }
+  const wall=isWall(id);
+  const candidates=(wall?[32,42]:[91,70,80]).flatMap(y=>
+    [50,24,76,12,88,37,63].map(x=>({x,y,id})));
+  const distance=(p:Spot)=>Math.min(...spots.filter(s=>s.id!==id&&s.id!=='sun').map(s=>Math.hypot(s.x-p.x,(s.y-p.y)*1.25)-byId.get(s.id)!.size*.33));
+  return candidates.sort((a,b)=>distance(b)-distance(a))[0];
+}
+
 let saved=true;
 function read():Home {
   try{
     const raw=localStorage.getItem(key);
     if(raw){
       const h:Home=JSON.parse(raw);
-      if(rooms[h.room] && h.rooms.length===rooms.length && Array.isArray(h.gifts) && Array.isArray(h.owned)){
-        h.owned=Array.from(new Set([...basic,...h.owned.filter(i=>objects.includes(i))]));
+      if(rooms[h.room] && Array.isArray(h.rooms) && h.rooms.length>=3 && h.rooms.length<=rooms.length && Array.isArray(h.gifts) && Array.isArray(h.owned)){
+        // Extend original three-room saves in place, keeping the previous room and all positions.
+        if(h.rooms.length===3){
+          const kitchen=h.rooms[2].spots.filter(s=>byId.has(s.id));
+          h.rooms[2].spots.push(autoPosition('basket',kitchen));
+        }
+        h.rooms.push(...starter.slice(h.rooms.length));
+        const food=(ids:string[])=>Array.isArray(ids)?ids.filter(id=>GROCERY.some(g=>g.id===id)):[];
+        h.delivery=food(h.delivery);
+        h.pantry=food(h.pantry);
+        h.owned=Array.from(new Set([...basic,...h.owned.filter(i=>objects.includes(i)),...h.pantry.map(snackId)]));
         h.gifts=Array.from(new Set(h.gifts.filter(i=>objects.includes(i)&&!h.owned.includes(i))));
         h.rooms.forEach(r=>{r.spots=r.spots.filter(s=>byId.has(s.id)&&Number.isFinite(s.x)&&Number.isFinite(s.y))});
         return h;
       }
     }
   }catch{ /* A new room is still playable without storage. */ }
-  return {room:0,rooms:starter,owned:basic,gifts:['pony']};
+  return {room:0,rooms:starter,owned:basic,gifts:['pony'],delivery:[],pantry:[]};
 }
 let home=read();
 const listeners=new Set<()=>void>();
@@ -99,7 +141,25 @@ function update(patch:Partial<Home>){
   try{localStorage.setItem(key,JSON.stringify(home));saved=true}catch{saved=false}
   listeners.forEach(fn=>fn());
 }
+export function follow(id:string){update({companion:id})}
+export function visitPlace(room:number,held?:string){
+  const id=home.companion;
+  const spots=home.rooms[room].spots;
+  if(!id||id===held||!id.startsWith('friend-')||!byId.has(id)||spots.some(s=>s.id===id)){
+    update({room});return;
+  }
+  const guest=autoPosition(id,spots);
+  update({room,rooms:home.rooms.map((r,i)=>({...r,spots:i===room?[...r.spots,guest]:r.spots.filter(s=>s.id!==id)}))});
+}
 export function saveLayout({room,rooms}:Layout){ update({room,rooms}); }
+// A new parcel never overwrites an uncollected one. Foods are reusable like the other dollhouse props.
+export function deliver(ids:string[]){
+  update({delivery:[...home.delivery,...ids]});
+}
+export function stock(ids:string[],unpack=false){
+  const pantry=[...new Set([...ids,...home.pantry])];
+  update({pantry,owned:[...new Set([...home.owned,...ids.map(snackId)])],...(unpack?{delivery:[]}: {})});
+}
 export function unwrap(){
   const [id,...gifts]=home.gifts;
   if(id)update({owned:[...home.owned,id],gifts});

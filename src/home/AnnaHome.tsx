@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Play,Armchair,ArrowDownToLine,Blocks,Brush,Check,ChevronRight,CloudOff,Heart,Image as Picture,Moon,Palette,Puzzle,Star,Sun,Undo2,Users,Utensils} from 'lucide-react';
+import {Footprints,Play,Armchair,ArrowDownToLine,Blocks,Brush,Check,ChevronRight,CloudOff,Heart,Image as Picture,Moon,Palette,Puzzle,Star,Sun,Undo2,Users,Utensils} from 'lucide-react';
 import { CHARACTERS, type CharacterItem } from '../data/characters';
+import { getCharacterEatAnimationUrl } from '../data/miniGamesData';
 import { puzzleBook } from '../data/puzzles';
 import type { AllGameMode } from '../data/kitchenData';
 import { soundEngine as sound } from '../utils/soundEngine';
@@ -12,11 +13,14 @@ import { HouseMission } from '../components/HouseMission';
 import { sparkleBurst } from '../components/CookKit';
 import { Framed,usePictures } from '../utils/pictures';
 import { art,byId,catalog,guestId,isSaved,pageOf,rooms,saveLayout,useHome,type Group,type Layout,type Spot } from './collection';
+import { autoPosition,follow,isWall,outside,snackId,stock,visitPlace } from './collection';
+import { Atlas, Places, Rider, Scenery, Shipment, rides, roomIcons, walls } from './Neighborhood';
+import { wishes,hasSticker } from '../utils/wishes';
 import { Parcels } from './Parcels';
 import './home.css';
 
 type Tab=Group|'decor';
-type Props={character:CharacterItem;soundEnabled:boolean;play:(mode:AllGameMode)=>void;openPictures?:boolean};
+type Props={character:CharacterItem;soundEnabled:boolean;play:(mode:AllGameMode,guest?:CharacterItem)=>void;openPictures?:boolean};
 type Grip={id:string;pointer:number;sx:number;sy:number;offsetX:number;offsetY:number;shelf:boolean;moved:boolean;scroll:number;sliding:boolean};
 const tabs=[
   ['furniture','Мебель',Armchair],['toys','Игрушки',Blocks],['food','Угощения',Utensils],
@@ -24,6 +28,10 @@ const tabs=[
 ] as const;
 // Keep placing and playing with a toy separate. The preview only appears on selection.
 const activities:Partial<Record<string,AllGameMode>>={
+  basket:'shoplist',cash:'shopheroes',van:'delivery',post:'phone',can:'garden',tree:'fruitart',
+  slide:'dice',jump:'bubbles',duck:'bigsmall',boat:'fishing',sand:'lift',pail:'picnic',duckling:'wash',
+  drum:'simon',guitar:'music',car:'delivery',candy:'coins',mirror:'makeup',drawers:'tshirt',owl_sticker:'bedtime',
+  tent:'picnic',hot_air_balloon:'weather',panda_sticker:'emotions',cookie_heart:'cookies',shake:'straws',
   train:'train',piano:'music',fish:'fishing',bear:'doctor',balloon:'bubbles',
   oven:'pizza',mixer:'milkshake',fridge:'fruitart',tea:'cake',closet:'wardrobe',
   clock:'numbers',rainbow:'coloring',books:'puzzle',bed:'bedtime',plant:'garden',
@@ -31,24 +39,19 @@ const activities:Partial<Record<string,AllGameMode>>={
 const paint=['#ffc5a0','#ccafff','#88ddff','#b3f690','#ffaccf','#ffe676'];
 const hues=[0,-95,182,98,-35,26];
 const people=new Map(CHARACTERS.map(c=>[guestId(c.id),c] as const));
-const roomIcons=['sofa','bed','tea'];
+
 const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v));
-const isSnack=(id:string)=>byId.get(id)?.group==='food' && id!=='mixer';
-const isWall=(id:string)=>!!pageOf(id)||['clock','rainbow','balloon','hot_air_balloon'].includes(id);
-function autoPosition(id:string,spots:Spot[]){
-  if(pageOf(id)){
-    // Pictures share the wall on both sides of the window and only avoid one another.
-    const hung=spots.filter(s=>s.id!==id&&isWall(s.id));
-    const gap=(p:Spot)=>Math.min(99,...hung.map(s=>Math.hypot(s.x-p.x,(s.y-p.y)*.6)));
-    const free=[42,62].flatMap(y=>[11,89,23.5,76.5].map(x=>({x,y,id})));
-    return free.find(p=>gap(p)>11)??free.sort((a,b)=>gap(b)-gap(a))[0];
-  }
-  const wall=isWall(id);
-  const candidates=(wall?[32,42]:[91,70,80]).flatMap(y=>
-    [50,24,76,12,88,37,63].map(x=>({x,y,id})));
-  const distance=(p:Spot)=>Math.min(...spots.filter(s=>s.id!==id&&s.id!=='sun').map(s=>Math.hypot(s.x-p.x,(s.y-p.y)*1.25)-byId.get(s.id)!.size*.33));
-  return candidates.sort((a,b)=>distance(b)-distance(a))[0];
-}
+const recipe:Record<string,AllGameMode>={
+  apple:'fruitart',banana:'fruitart',strawberry:'milkshake',pineapple:'skewers',cherry:'cake',kiwi:'fruitart',
+  tomato:'pizza',lettuce:'sandwich',potato:'soup',pickles:'burger',avocado:'sandwich',
+  cookie_heart:'cookies',cookie_star:'cookies',cake:'birthday',cupcake:'cake',milk:'milkshake',
+  pizza:'pizza',egg:'pancakes',orange:'drinks',icecream:'icecream',grape:'fruitart',watermelon:'drinks',
+};
+const bake:Record<string,string>={
+  apple:'cookie_star',banana:'cupcake',strawberry:'cake',cherry:'cake',pineapple:'pizza',
+  egg:'cupcake',milk:'cupcake',tomato:'pizza',potato:'pizza',orange:'cookie_heart',
+};
+const isSnack=(id:string)=>byId.get(id)?.group==='food' &&!['mixer','basket'].includes(id);
 function Piece({id}:{id:string}){
   const person=people.get(id);
   if(pageOf(id))return <Framed page={pageOf(id)}/>;
@@ -61,8 +64,19 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   const room=home.rooms[home.room];
   const [classic,setClassic]=useState(false);
   const [parcels,setParcels]=useState(false);
-  const [tab,setTab]=useState<Tab>(openPictures?'pictures':'furniture');
-  const wall=art(home.room===2?'kitchen':'lounge');
+  const [tab,setTab]=useState<Tab>(openPictures?'pictures':home.room===2&&home.pantry.length?'food':'furniture');
+  const wall=walls[home.room];
+  const [atlas,map]=useState(false);
+  const [unloading,unload]=useState(false);
+  const [aim,target]=useState(-1);
+  const [motion,animate]=useState<{id:string;friend:CharacterItem;key:number}|null>(null);
+  const root=useRef<HTMLElement>(null);
+  const swipe=useRef<{x:number;y:number;pointer:number}|null>(null);
+  const swiped=useRef(false);
+  const visitor=useRef(0);
+  const rideTimer=useRef(0);
+  const crossing=useRef({index:-1,timer:0});
+  useEffect(()=>()=>{clearTimeout(rideTimer.current);clearTimeout(crossing.current.timer)},[]);
   const [ready,setReady]=useState('');
   const [history,setHistory]=useState<Layout[]>([]);
   const [selected,select]=useState('');
@@ -74,13 +88,73 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   const tray=useRef<HTMLDivElement>(null);
   useEffect(()=>()=>clearTimeout(timer.current),[]);
   const visible=catalog.filter(i=>i.group===tab&&(tab==='friends'||(tab==='pictures'?pictures.has(pageOf(i.id)):home.owned.includes(i.id))));
+  if(tab==='food'){
+    const first=[...home.pantry.map(snackId),'basket'];
+    visible.sort((a,b)=>(first.indexOf(a.id)+1||100)-(first.indexOf(b.id)+1||100));
+  }
   if(tab==='pictures'){
     const puzzles=puzzleBook().album.map(page=>byId.get('art-'+page)!);
     if(openPictures)visible.unshift(...puzzles);
     else visible.push(...puzzles);
   }
   const soundPop=()=>sound.playTapPop(audio,4);
-  const cancel=()=>{grip.current=null;setDrag(null)};
+  function cancel(){
+    grip.current=null;setDrag(null);target(-1);
+    clearTimeout(crossing.current.timer);crossing.current.index=-1;
+  }
+  function go(i:number,carrying=false){
+    if(!carrying)cancel();
+    select('');setEffect(null);animate(null);map(false);
+    visitPlace(i,carrying?grip.current?.id:undefined);
+    sound.playGameFlip(audio);
+  }
+  function visit(){
+    const next=CHARACTERS.filter(c=>!room.spots.some(s=>s.id===guestId(c.id)));
+    if(!next.length){setTab('friends');return}
+    const person=next[visitor.current++%next.length];
+    place(guestId(person.id));playVoice('hero_'+person.id,audio,undefined,'replace');
+  }
+  function ride(id:string,person?:CharacterItem){
+    const who=person??people.get(selected)??people.get(home.companion??'')??people.get(room.spots.find(s=>people.has(s.id))?.id??'')??character;
+    clearTimeout(rideTimer.current);
+    animate({id,friend:who,key:performance.now()});
+    const delay=id==='bed'?3300:2050;
+    rideTimer.current=window.setTimeout(()=>animate(null),delay);
+    if(id==='boat')sound.playWaterRinse(audio);
+    else if(id==='slide')sound.playCakeWhoosh(audio);
+    else if(id!=='bed')sound.playGameOk(audio,id==='jump'?4:2);
+  }
+  function changeLevel(id:string,level:number){
+    decorate({spots:room.spots.map(s=>s.id===id?{...s,level}:s)});
+  }
+  function prepare(id:string){
+    const food=bake[id.replace(/^snack-/,'')];
+    const stove=room.spots.find(s=>s.id==='oven');
+    if(!food||!stove)return false;
+    stock([food]);
+    const result=snackId(food);
+    place(result,{id:result,x:stove.x+(stove.x<50?15:-15),y:Math.min(89,stove.y+4)});
+    react('oven',result);sound.playOvenDing(audio);
+    setTab('food');tray.current?.scrollTo(0,0);
+    return true;
+  }
+  function water(){
+    if(!room.spots.some(s=>s.id==='tree'))return false;
+    changeLevel('tree',3);react('tree','can');sound.playWaterRinse(audio);
+    return true;
+  }
+  function build(){
+    const sand=room.spots.find(s=>s.id==='sand');
+    if(!sand){place('sand');return}
+    const next=((sand.level??3)+1)%4;
+    changeLevel('sand',next);react('sand',next===3?'heart':'pail');
+    if(next===3)sound.playGameReward(audio);
+    else sound.playCakeSquish(audio);
+  }
+  function pickup(){
+    stock(home.delivery,true);unload(false);go(2);setTab('food');tray.current?.scrollTo(0,0);
+    sparkleBurst(innerWidth/2,innerHeight*.54,28);sound.playGameReward(audio);
+  }
   function commit(next:Layout['rooms']){
     setHistory(h=>[...h.slice(-19),{room:home.room,rooms:home.rooms}]);
     saveLayout({room:home.room,rooms:next});
@@ -90,6 +164,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     soundPop();
   }
   function putAway(id:string){
+    if(home.companion===id)follow('');
     decorate({spots:room.spots.filter(s=>s.id!==id)});
     select('');setEffect(null);
   }
@@ -101,10 +176,26 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   function interact(id:string){
     const who=people.get(id);
     select(id);
+    if(who&&isSnack(selected)){
+      sound.playGameChomp(audio);react(id,selected);select('');return;
+    }
     if(who){
       playVoice('hero_'+who.id,audio,undefined,'replace');
       react(id,'heart');soundPop();return;
     }
+    if(id==='oven'&&isSnack(selected)&&prepare(selected))return;
+    if(id==='post'){visit();return}
+    if(id==='van'&&home.delivery.length){unload(true);return}
+    if(id==='can'&&water())return;
+    if(id==='tree'){
+      const count=room.spots.find(s=>s.id===id)?.level??0;
+      if(!count){water();return}
+      changeLevel('tree',count-1);stock(['apple']);setTab('food');tray.current?.scrollTo(0,0);
+      react(id,'apple');sound.playGamePop(audio,count);
+      return;
+    }
+    if(id==='pail'||id==='sand'){build();return}
+    if(rides.includes(id))ride(id);
     const group:Partial<Record<string,Tab>>={fridge:'food',oven:'food',mixer:'food',closet:'toys',drawers:'toys',books:'friends'};
     const panel=group[id];
     if(panel){setTab(panel);tray.current?.scrollTo(0,0)}
@@ -117,16 +208,18 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     const surprises:Record<string,string>={fridge:'apple',oven:'pizza',mixer:'cake',closet:'bear',drawers:'duckling',books:'friend-baby',tv:'friend-baby',bed:'moon',tea:'teapot',candy:'cookie_heart'};
     react(id,surprises[id]??'heart');
   }
-  function place(id:string,point=autoPosition(id,room.spots)){
+  function place(id:string,point=autoPosition(id,room.spots),dest=home.room){
     const size=byId.get(id)!.size;
     const margin=size*.56; // Leave room for the larger portrait scale.
-    const spot={id,x:clamp(point.x,margin,100-margin),y:clamp(point.y,isWall(id)?30:48,pageOf(id)?62:97)};
+    const origin=home.rooms.flatMap(r=>r.spots).find(s=>s.id===id);
+    const spot={level:origin?.level,id,x:clamp(point.x,margin,100-margin),y:clamp(point.y,isWall(id)?30:48,pageOf(id)?62:97)};
     // A toy belongs to only one room. Moving it never consumes a gift.
-    commit(home.rooms.map((r,i)=>{
+    setHistory(h=>[...h.slice(-19),{room:home.room,rooms:home.rooms}]);
+    saveLayout({room:dest,rooms:home.rooms.map((r,i)=>{
       const spots=r.spots.filter(s=>s.id!==id);
-      if(i===home.room)spots.push(spot);
+      if(i===dest)spots.push(spot);
       return {...r,spots};
-    }));
+    })});
     select(id);
     sound.playCakePlace(audio);
     if(people.has(id))react(id,'heart');
@@ -138,7 +231,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   function begin(e:React.PointerEvent<HTMLButtonElement>,id:string,spot?:Spot){
     if(!e.isPrimary||e.button!==0||grip.current)return;
     const b=stage.current!.getBoundingClientRect();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    root.current!.setPointerCapture(e.pointerId);
     grip.current={id,pointer:e.pointerId,sx:e.clientX,sy:e.clientY,shelf:!spot,moved:false,
       scroll:tray.current?.scrollLeft??0,sliding:false,
       offsetX:spot?spot.x-100*(e.clientX-b.left)/b.width:0,
@@ -161,6 +254,17 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
       tray.current.scrollLeft=g.scroll;
     }
     setDrag(point(g,e.clientX,e.clientY));
+    const i=destination(e);
+    if(i===crossing.current.index)return;
+    target(i);clearTimeout(crossing.current.timer);
+    crossing.current.index=i;
+    if(i>=0&&i!==home.room)crossing.current.timer=window.setTimeout(()=>{
+      if(grip.current===g)go(i,true);
+    },470);
+  }
+  function destination(e:React.PointerEvent){
+    const el=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-target]');
+    return el?Number(el.dataset.target):-1;
   }
   function fromTray(id:string){
     if(room.spots.some(s=>s.id===id))putAway(id);
@@ -174,6 +278,12 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
       if(g.shelf)fromTray(g.id);else interact(g.id);
       return;
     }
+    const dest=destination(e);
+    if(dest>=0){
+      if(!home.rooms[dest].spots.some(s=>s.id===g.id))
+        place(g.id,autoPosition(g.id,home.rooms[dest].spots),dest);
+      return;
+    }
     const b=stage.current!.getBoundingClientRect();
     if(g.sliding&&e.clientY>=b.bottom)return;
     if(e.clientY>b.bottom){
@@ -184,15 +294,32 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     const drop=point(g,e.clientX,e.clientY);
     const guest=room.spots.find(s=>people.has(s.id)&&Math.abs(s.x-drop.x)<12&&Math.abs(s.y-10-drop.y)<17);
     if(guest&&isSnack(g.id)){
-      sound.playGameChomp(audio);react(guest.id,'heart');sparkleBurst(e.clientX,e.clientY,12);
+      sound.playGameChomp(audio);react(guest.id,g.id);sparkleBurst(e.clientX,e.clientY,12);
       return;
+    }
+    const receiver=room.spots.filter(s=>{
+      if(s.id===g.id)return false;
+      if(isSnack(g.id))return s.id==='oven';
+      if(g.id==='can')return s.id==='tree';
+      if(g.id==='pail')return s.id==='sand';
+      return people.has(g.id)&&rides.includes(s.id);
+    }).find(s=>{
+      const r=stage.current!.querySelector('[data-object="'+s.id+'"]')!.getBoundingClientRect();
+      return e.clientX>r.left-14&&e.clientX<r.right+14&&e.clientY>r.top-20&&e.clientY<r.bottom+20;
+    });
+    if(receiver&&isSnack(g.id)){
+      if(prepare(g.id))return;
+    }else if(receiver){
+      if(g.id==='can'){water();return}
+      if(g.id==='pail'){build();return}
+      if(g.shelf||!room.spots.some(s=>s.id===g.id))place(g.id);
+      ride(receiver.id,people.get(g.id));return;
     }
     place(g.id,drop);
   }
   const bind=(id:string,spot?:Spot)=>({
     onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>begin(e,id,spot),
-    onPointerMove:move,onPointerUp:end,
-    onLostPointerCapture:(e:React.PointerEvent)=>{if(grip.current?.pointer===e.pointerId)cancel()},
+
     onClick:(e:React.MouseEvent)=>{if(e.detail===0){if(spot)interact(id);else fromTray(id)}}
   });
   const pieceStyle=(spot:Spot):React.CSSProperties=>{
@@ -204,28 +331,67 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
       zIndex:spot.id==='sun'||pageOf(spot.id)?1:Math.round(spot.y)+(item.group==='furniture'?0:item.group==='friends'?16:25)
     } as React.CSSProperties;
   };
-  const activity=activities[selected];
+  const chosen=people.get(selected);
+  const activity=chosen?wishes(chosen.id).find(m=>!hasSticker(chosen.id,m))??wishes(chosen.id)[0]:
+    activities[selected]??recipe[selected.replace(/^snack-/,'')]??(isSnack(selected)?'feed':undefined);
   if(classic)return <HouseMission character={character} soundEnabled={audio}/>;
-  return <main className="anna-home" aria-label="Домик Анны" data-night={room.night}>
+  return <main ref={root} onPointerMove={move} onPointerUp={end}
+    onLostPointerCapture={e=>{if(grip.current?.pointer===e.pointerId)cancel()}}
+    onPointerCancel={e=>{if(grip.current?.pointer===e.pointerId)cancel();swipe.current=null}}
+    className="anna-home" aria-label="Домик Анны" data-night={room.night}>
     <div className="nest-stage" ref={stage} aria-label={rooms[home.room]}
+      onPointerDown={e=>{
+        swiped.current=false;
+        const backdrop=e.target===e.currentTarget||(e.target as Element).closest('.garden-door,.garden-wheel,.garden-light');
+        if(e.isPrimary&&backdrop&&!grip.current){
+          swipe.current={x:e.clientX,y:e.clientY,pointer:e.pointerId};
+          (e.target as Element).setPointerCapture(e.pointerId);
+        }
+      }}
+      onPointerUp={e=>{
+        const start=swipe.current;
+        if(!start||start.pointer!==e.pointerId)return;
+        swipe.current=null;
+        const dx=e.clientX-start.x,dy=e.clientY-start.y;
+        if(Math.hypot(dx,dy)>16)swiped.current=true;
+        if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.25)go((home.room+rooms.length+(dx<0?1:-1))%rooms.length);
+      }}
+      onClickCapture={e=>{if(swiped.current&&e.detail)e.stopPropagation()}}
       onClick={e=>{
         if(e.target!==e.currentTarget||!selected||!stage.current)return;
         const b=stage.current.getBoundingClientRect();
         place(selected,{id:selected,x:100*(e.clientX-b.left)/b.width,y:100*(e.clientY-b.top)/b.height});
         select('');
       }}>
-      <img className="nest-wall" src={wall} alt="" draggable={false} fetchPriority="high"
+      <img key={wall} className="nest-wall" src={wall} alt="" draggable={false} fetchPriority="high"
         onLoad={()=>setReady(wall)} onError={()=>setReady(wall)} style={{filter:'hue-rotate('+hues[room.paint]+'deg)'}}/>
       {ready!==wall&&<div className="nest-loading" role="status" aria-label="Открываем домик"><img src={art('house')} alt=""/></div>}
       {room.night&&<div className="nest-stars">{Array.from({length:14},(_,i)=>
         <Star key={i} style={{left:4+i*7+'%',top:19+(i*17)%27+'%',animationDelay:-i*.4+'s'}} fill="currentColor"/>)}</div>}
+      {home.room===3&&<button className="garden-door" aria-label="Войти в домик" onClick={()=>go(0)}/>}
+      {home.room===4&&<button className="garden-wheel" aria-label="Колесо обозрения" onClick={()=>{
+        ride('wheel');sparkleBurst(innerWidth*.5,stage.current!.clientHeight*.32,18);
+      }}>{motion?.id==='wheel'&&<Rider key={motion.key} person={motion.friend} ride="wheel"/>}</button>}
+      {home.room===5&&<button className="garden-light" aria-label="К поезду у маяка" onClick={()=>play('train')}/>}
+      {home.room===3&&!!home.delivery.length&&!room.spots.some(s=>s.id==='van')&&
+        <button className="garden-arrival" aria-label="Забрать посылку" onClick={()=>unload(true)}><img alt="" src={outside('van')}/></button>}
       {room.spots.map(s=>{
         const item=byId.get(s.id)!;
         const active=effect?.id===s.id;
+        const eater=active&&isSnack(effect.icon??'')?people.get(s.id):null;
         return <button key={s.id} aria-label={item.name} data-object={s.id} className="nest-object"
-          aria-pressed={selected===s.id} style={pieceStyle(s)} data-moving={drag?.id===s.id}
+          aria-pressed={selected===s.id} style={pieceStyle(s)} data-moving={drag?.id===s.id} data-riding={motion&&guestId(motion.friend.id)===s.id}
+          data-level={s.level??3} data-active={motion?.id===s.id}
           data-kind={item.group} {...bind(s.id,s)}>
-          <span key={active?effect.key:0} className="nest-figure" data-play={active}><Piece id={s.id}/></span>
+          {home.companion===s.id&&<Footprints className="garden-buddy"/>}
+          <span key={active?effect.key:0} className="nest-figure" data-play={active}><Piece id={s.id}/>
+            <Scenery id={s.id} level={s.level??0}/>
+            {motion?.id===s.id&&<Rider key={motion.key} person={motion.friend} ride={s.id}/>}
+            {s.id==='van'&&!!home.delivery.length&&<img alt="Посылка" className="garden-bag" src={outside('basket')}/>}
+          </span>
+          {eater&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&<span className="garden-bite" key={'bite'+effect?.key}>
+            <img src={getCharacterEatAnimationUrl(eater.id)} alt=""/>
+          </span>}
           {active&&<span className="nest-reaction" key={'reaction-'+effect.key}>
             {effect.icon==='heart'?<Heart fill="#ff4576" color="white"/>:<img src={byId.get(effect.icon!)?.src} alt=""/>}
           </span>}
@@ -238,12 +404,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
         <button className="nest-btn" disabled={!history.length} aria-label="Отменить" onClick={()=>{
           saveLayout(history[history.length-1]);setHistory(history.slice(0,-1));select('');setEffect(null);soundPop()
         }}><Undo2/></button>
-        <div className="nest-tabs">
-          {rooms.map((name,i)=><button key={i} aria-label={name} aria-pressed={home.room===i}
-            onClick={()=>{cancel();select('');setEffect(null);saveLayout({room:i,rooms:home.rooms});soundPop()}}>
-            <img src={art(roomIcons[i])} alt=""/>
-          </button>)}
-        </div>
+        <Places go={go} open={()=>map(true)} carry={!!drag} aim={aim}/>
         <button className="nest-btn nest-time" aria-label={room.night?'Включить свет':'Выключить свет'} onClick={()=>decorate({night:!room.night})}>
           {room.night?<Sun/>:<Moon/>}
         </button>
@@ -252,8 +413,13 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
         </button>
       </nav>
       {selected&&<button className="nest-btn nest-store" aria-label="Убрать на полку" onClick={()=>putAway(selected)}><ArrowDownToLine/></button>}
+      {chosen&&!drag&&<button className="nest-btn garden-follow" aria-label="Гулять вместе" aria-pressed={selected===home.companion}
+        onClick={()=>{
+          follow(home.companion===selected?'':selected);
+          sound.playGameOk(audio);react(selected,'heart');
+        }}><Footprints/></button>}
       {activity&&!drag&&<button key={activity} className="nest-play" aria-label={'Играть — '+MAP_MARKERS.find(m=>m.mode===activity)?.aria}
-        onClick={()=>play(activity)}>
+        onClick={()=>play(activity,chosen??people.get(home.companion??''))}>
         <span style={previewStyle(activity)}/>
         {activity==='train'?<img src="/assets/rail/ticket.webp" alt=""/>:<Play fill="currentColor"/>}
       </button>}
@@ -278,7 +444,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
           return <button key={item.id} aria-label={(here?'Убрать — ':'Поставить — ')+item.name}
             aria-pressed={here} data-tray={item.id} data-person={tab==='friends'} {...bind(item.id)}>
             {pageOf(item.id)?<Framed page={pageOf(item.id)}/>:<img alt="" src={item.src} draggable={false}/>}
-            {here?<Check/>:elsewhere>=0?<img alt={rooms[elsewhere]} src={art(roomIcons[elsewhere])}/>:null}
+            {here?<Check/>:elsewhere>=0?<img alt={rooms[elsewhere]} src={roomIcons[elsewhere]}/>:null}
           </button>
         })}</>}
       </div>
@@ -287,6 +453,8 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
         el.scrollTo({left:el.scrollLeft+el.clientWidth>=el.scrollWidth-3?0:el.scrollLeft+el.clientWidth*.77,behavior:'smooth'});
       }}><ChevronRight/></button>
     </aside>
+    {atlas&&<Atlas close={()=>map(false)} go={go}/>}
+    {unloading&&<Shipment close={()=>unload(false)} unpack={pickup}/>}
     {parcels&&<Parcels audio={audio} close={()=>setParcels(false)} play={play} place={id=>{
       setParcels(false);place(id);setTab(byId.get(id)!.group);react(id,'heart');
     }}/>}

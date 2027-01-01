@@ -36,7 +36,7 @@ import { FishingGame } from './FishingGame';
 import { LiftGame } from './LiftGame';
 import { TrainGame } from './TrainGame';
 import { ShopListGame } from './ShopListGame';
-import { ShopHeroesGame } from './ShopHeroesGame';
+import type { Good } from '../data/shopGoods';
 import { DeliveryGame } from './DeliveryGame';
 import { DiceGame } from './DiceGame';
 import { RainMission } from './RainMission';
@@ -47,8 +47,11 @@ export const REMADE_MODES: string[] = ['face', 'tshirt', 'wash', 'shadow'];
 
 /** Маршрутизатор новых мини-игр. */
 export const PlayRouter: React.FC<{ mode: PlayMode | string; character: CharacterItem; soundEnabled: boolean; openPictures?:boolean;
-  travel:(mode:'train'|'house')=>void; visit:(room:number)=>void; fromHouse:(mode:AllGameMode)=>void; invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite,visit,travel,fromHouse,openPictures }) => {
+  travel:(mode:'train'|'house'|'shoplist'|'shopheroes'|'delivery')=>void; visit:(room:number)=>void; fromHouse:(mode:AllGameMode,guest?:CharacterItem)=>void; invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite,visit,travel,fromHouse,openPictures }) => {
   const p = { character, soundEnabled };
+  const [shipment,send]=React.useState<Good[]>([]);
+  // Keep the paid order only for the direct trip from the checkout.
+  React.useEffect(()=>{if(mode!=='delivery')send(prev=>prev.length?[]:prev)},[mode]);
   switch (mode) {
     case 'wardrobe': return <WardrobeGame soundEnabled={soundEnabled} initialModel={ride?.model} onSelect={onSelect} onRide={onRide}
       start={ride?.floor === 6 ? 'salon' : ride?.floor === 9 ? 'parade' : undefined}/>;
@@ -81,9 +84,9 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'lift': return <LiftGame {...p} onRide={()=>onRide(0)} />;
     case 'train': return <TrainGame home={()=>travel('house')} {...p} />;
     case 'dice': return <DiceGame {...p} />;
-    case 'shoplist': return <ShopListGame {...p} />;
-    case 'shopheroes': return <ShopHeroesGame {...p} />;
-    case 'delivery': return <DeliveryGame {...p} />;
+    case 'shoplist': case 'shopheroes': return <ShopListGame {...p} key={mode} seller={mode==='shopheroes'}
+      travel={travel} ship={goods=>{send(goods);travel('delivery')}}/>;
+    case 'delivery': return <DeliveryGame {...p} shipment={shipment} travel={travel}/>;
     case 'rain': return <RainMission {...p} />;
     case 'shadow': return <ShopMission {...p} />;
     case 'face': return <FaceMission {...p} />;

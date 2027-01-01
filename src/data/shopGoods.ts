@@ -16,7 +16,7 @@ export interface Good {
 
 export const GOODS: Good[] = [
   // фрукты
-  { id: 'apple', name: 'Яблоко', src: PL('apple'), color: 'red', kind: 'fruit' },
+  { id: 'apple', name: 'Яблоко', src: PL('fa_apple'), color: 'red', kind: 'fruit' },
   { id: 'strawberry', name: 'Клубника', src: A('strawberry'), color: 'red', kind: 'fruit' },
   { id: 'cherry', name: 'Вишня', src: A('cherry'), color: 'red', kind: 'fruit' },
   { id: 'banana', name: 'Банан', src: PL('banana'), color: 'yellow', kind: 'fruit' },

@@ -56,7 +56,7 @@ export function Parcels({place,close,play,audio}:Props){
     sound.playCelebrationFanfare(audio);
   }
   const item=byId.get(prize);
-  const unlocked=giftCount-(objects.length-owned.length);
+  const unlocked=giftCount-(objects.filter(id=>!owned.includes(id)).length);
   const choices=challenges.map((_,i)=>challenges[(unlocked+i)%challenges.length])
     .map(mode=>({mode,id:nextPrize(mode)})).filter(({id},i,a)=>id && a.findIndex(o=>o.id===id)===i).slice(0,3);
   return <dialog ref={dialog} className="nest-parcel" aria-label="Подарки для домика" onCancel={close}>
