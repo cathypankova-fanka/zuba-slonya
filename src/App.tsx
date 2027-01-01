@@ -1645,7 +1645,7 @@ export default function App() {
             <img src={ride ? '/assets/design/ui/btn_back.webp' : '/assets/design/ui/btn_home.webp'} alt="" draggable={false} className="w-full h-full object-contain pointer-events-none" />
           </button>
           <div className="flex items-center gap-2 shrink-0">
-            {gameMode!=='house'&&gameMode!=='feed'&&gameMode!=='puzzle'&&<PWAInstallButton />}
+            {gameMode!=='house'&&gameMode!=='feed'&&gameMode!=='puzzle'&&gameMode!=='weather'&&<PWAInstallButton />}
           </div>
         </header>
       ) : (

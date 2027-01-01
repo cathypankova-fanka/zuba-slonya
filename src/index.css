@@ -339,7 +339,7 @@ body[data-cook='1'] .helper-corner {
   .legacy-play {
     padding-bottom: var(--tap-clearance);
   }
-  .legacy-play:is([data-game=weather], [data-game=memory]) {
+  .legacy-play[data-game=memory] {
     padding-bottom: calc(var(--drag-clearance) - 16px);
   }
   .cook-tray:not(:empty) {
