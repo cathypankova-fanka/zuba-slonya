@@ -3,10 +3,28 @@ body:has(.juice-game) .helper-corner{display:none}
 .juice-score,.juice-tray{display:flex;align-items:center;background:linear-gradient(white,#ffe5a0);border:.6vmin solid white;box-shadow:0 .7vmin #e98536,0 1vmin 2vmin #732e2155;border-radius:20vmin;gap:1vmin;padding:1vmin 2vmin}
 .juice-score span{width:min(5vmin,46px);aspect-ratio:1;border-radius:50%;background:#ffbc66;box-shadow:inset 0 .4vmin .45vmin #af5b37}
 .juice-score img{width:100%;height:100%;object-fit:contain;pointer-events:none}
-.juice-counter{width:95%;flex:1;display:flex;align-items:center;justify-content:space-evenly;padding-top:5vh}
-.juice-lane{width:var(--cup);aspect-ratio:1/1.3;position:relative;animation:juice-cruise linear infinite alternate}
-.juice-lane:nth-child(2){animation-direction:alternate-reverse}
-.juice-lane:has(:disabled),.juice-lane:has([data-aim=true]){animation-play-state:paused}
+.juice-counter{width:95%;flex:1;min-height:0;position:relative;container-type:size}
+/* In a tall space each glass runs across a row. On a wide table each gets
+   a column to zigzag in. Empty slots never move the remaining targets. */
+.juice-lane{
+  --middle:50%;--cup:min(30cqw,20.5cqh,195px);
+  --run:calc(46cqw - var(--cup)*.5);--hop:calc(15.7cqh - var(--cup)*.72);
+  --time:3.25s;--phase:-.65s;
+  position:absolute;left:50%;top:calc(var(--middle) + 1cqh);width:var(--cup);aspect-ratio:1/1.3;
+  margin-left:calc(var(--cup)*-.5);margin-top:calc(var(--cup)*-.65);
+  animation:juice-run var(--time) linear var(--phase) infinite alternate,juice-hop 1.47s ease-in-out var(--phase) infinite alternate;
+}
+.juice-lane[data-slot="0"]{--middle:16.667%;--phase:-1.1s}
+.juice-lane[data-slot="1"]{--phase:-3.9s;animation-direction:alternate,alternate-reverse}
+.juice-lane[data-slot="2"]{--middle:83.333%;--phase:-.44s;animation-direction:alternate-reverse,alternate}
+@container (aspect-ratio > 1.4){
+  .juice-lane{
+    --cup:min(16cqw,49cqh,220px);--run:calc(15.25cqw - var(--cup)*.5);
+    --hop:calc(44cqh - var(--cup)*.72);--time:2.05s;left:var(--middle);top:54%;
+  }
+}
+.juice-lane[data-still=true]{animation-play-state:paused;z-index:1}
+.juice-counter[data-fast=true] .juice-lane[data-still=false] .juice-face:after{inset:47% 25% 7%;border-radius:8% 8% 50% 50%}
 .juice-glass{position:absolute;inset:0;cursor:pointer;filter:drop-shadow(0 1.4vmin 1vmin #9344216b);animation:pop-in .42s}
 .juice-glass[data-aim=true]{filter:drop-shadow(0 0 1vmin #fff) drop-shadow(0 0 2vmin #75ff71)}
 .juice-glass>*{position:absolute;pointer-events:none;user-select:none}
@@ -32,11 +50,10 @@ body:has(.juice-game) .helper-corner{display:none}
 .juice-carry{position:fixed;translate:-22% -70%;width:calc(var(--cup)*.85);pointer-events:none}
 @keyframes sip{to{top:105%}}
 @keyframes fizz{to{bottom:100%;opacity:0}}
-@keyframes juice-cruise{from{transform:translate(-9%,-12%) rotate(-5deg)}to{transform:translate(9%,12%) rotate(5deg)}}
+@keyframes juice-run{from{translate:calc(-1 * var(--run)) 0}to{translate:var(--run) 0}}
+@keyframes juice-hop{from{transform:translateY(calc(-1 * var(--hop))) rotate(-5deg)}to{transform:translateY(var(--hop)) rotate(5deg)}}
 @media(orientation:portrait){
  .juice-game{--cup:min(36vw,20vh);padding-top:8vh;padding-bottom:max(5vh,var(--drag-clearance))}
- .juice-counter{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);place-items:center;padding-top:4vh}
- .juice-lane:last-child:nth-child(odd){grid-column:span 2}
  .juice-tray button{width:18vw}
 }
 @media(prefers-reduced-motion:reduce){.juice-lane,.juice-liquid i{animation:none}}
