@@ -268,7 +268,7 @@ export const SoupMission: React.FC<{ character: CharacterItem; soundEnabled: boo
 
       {step === 'chop' && (
         <div className="relative" style={{ width: 'min(92vmin, 820px)', touchAction: 'none' }}>
-          <img src={S2('board')} alt="" draggable={false} className="w-full pointer-events-none drop-shadow-xl" />
+          <div className="cafe-board w-full aspect-[1.65] relative"/>
           <div className="absolute inset-0 flex items-center justify-center gap-[2vmin] px-[8%]">
             {recipe.items.map((p) => {
               const c = cuts[p] ?? 0;

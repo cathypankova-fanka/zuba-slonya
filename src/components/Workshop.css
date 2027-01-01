@@ -1,0 +1,100 @@
+.town .work-cover{position:absolute;inset:0;overflow:hidden;background:radial-gradient(at 20% 5%,#fff395,#ffa246 44%,#ff4a94)}
+.town .work-cover[data-set=tools]{background:radial-gradient(at 20% 5%,#feff6b,#40eac5 50%,#3672ff)}
+.town .work-cover img{position:absolute;object-fit:contain;filter:drop-shadow(0 3px 1px #81374b55)}
+.town .work-cover img:first-child{width:63%;height:118%;right:-6%;top:6%;object-fit:cover;border-radius:50%}
+.town .work-cover img:nth-child(2){height:87%;width:48%;top:6%;left:0;rotate:-9deg}
+.town .work-cover img:last-child{height:60%;width:29%;left:30%;top:39%;rotate:13deg}
+body:has(.bench) .helper-corner{display:none}
+.bench{
+  --safe:max(var(--drag-clearance),4dvh);--chip:clamp(54px,min(15vmin,14.4vw),120px);
+  position:fixed;inset:0;z-index:25;touch-action:none;user-select:none;overflow:hidden;
+  display:flex;align-items:center;flex-direction:column;gap:2vmin;
+  background:linear-gradient(#fff5e322,#feaa4b22),url('/assets/cook/counter_land.webp') center/100% 100%;
+  padding:max(env(safe-area-inset-top),1.6vmin) 0 var(--safe);
+}
+.bench[data-bench=tools]{--chip:clamp(64px,18vmin,135px)}
+.bench img,.bench svg{pointer-events:none;user-select:none;-webkit-user-drag:none}
+.bench button{cursor:pointer;touch-action:none}
+.bench button:not(.bench-part):active{scale:.95}
+.bench-friend{width:clamp(48px,12vmin,95px);aspect-ratio:1;position:absolute;right:2vmin;top:max(env(safe-area-inset-top),2vmin)}
+.bench nav,.bench-dock,.bench-palette,.bench-actions{display:flex;align-items:center;gap:1.6vmin;max-width:98%;flex-shrink:0;position:relative;z-index:3}
+.bench nav,.bench-dock,.bench-palette{
+  padding:1.5vmin;background:linear-gradient(#fff8cd,#ffcb88);
+  box-shadow:inset 0 .45vmin white,0 .8vmin #be6640,0 1.4vmin 2vmin #833d2855;
+  border:.48vmin solid white;border-radius:5vmin;
+}
+.bench nav{max-width:calc(100% - max(150px,33vmin));overflow:auto;scrollbar-width:none;touch-action:pan-x;gap:2vmin}
+.bench nav button,.bench-chip,.bench-actions button,.bench-palette button{
+  position:relative;display:grid;place-items:center;flex-shrink:0;
+  width:clamp(44px,11vmin,87px);aspect-ratio:1;border-radius:32%;
+  border:.48vmin solid white;background:linear-gradient(white,#fff3d4);box-shadow:0 .6vmin #d98149;
+}
+.bench nav button{touch-action:pan-x}
+.bench nav img,.bench-actions img,.bench-dock img{width:92%;height:92%;object-fit:contain}
+.bench button[aria-pressed=true]{background:linear-gradient(#fffbb1,#ffd856);outline:.88vmin solid #ff8517}
+.bench :is(nav,.bench-dock) svg{
+  position:absolute;bottom:-6%;right:-5%;width:41%;height:41%;border-radius:50%;background:#15be82;color:white;stroke-width:4;border:2px solid white;
+}
+.bench-stage{position:relative;flex:1;width:95%;min-height:0;container-type:size;display:grid;place-items:center}
+.bench-stage:before{content:'';position:absolute;inset:5% 0 0;background:radial-gradient(ellipse,#fff5c3c4,transparent 71%);pointer-events:none}
+.bench-model{position:relative;aspect-ratio:var(--ratio);width:min(87cqw,90cqh * var(--ratio),670px);filter:drop-shadow(0 1.4vmin 1vmin #82351940)}
+.bench-model>img,.bench-part,.bench-part img{position:absolute;inset:0;width:100%;height:100%}
+.bench-part:not(:disabled) img{filter:brightness(.7) saturate(.35)!important;opacity:.38}
+.bench-part[data-focus=true] img{filter:saturate(1.7) brightness(1.15)!important;opacity:.8}
+.bench-part:disabled img{animation:bench-fit .34s both}
+.bench-spot{width:clamp(18px,4vmin,36px);aspect-ratio:1;border-radius:50%;position:absolute;translate:-50% -50%;border:3px dashed white;background:#ffd82c99;animation:pulse 1s infinite;pointer-events:none}
+.bench-chip{width:min(var(--chip),calc((93vw - 9vmin)/6));padding:.7vmin}
+.bench-dock:not(:has(:nth-child(5))) .bench-chip{width:var(--chip)}
+.bench-chip>span{display:block;position:relative;filter:drop-shadow(0 .6vmin .32vmin #71270561)}
+.bench-chip>span img{position:absolute;max-width:none;object-fit:fill}
+.bench-chip:disabled{background:#ffde9e;border-color:#fff1bc;box-shadow:inset 0 .6vmin .4vmin #ea9f57}
+.bench .bench-dock button:disabled svg{inset:25%;width:50%;height:50%}
+.bench-chip[data-carry=true]{opacity:.47}
+.bench-carry,.bench .bench-carry{position:fixed;pointer-events:none;z-index:8;translate:-50% -75%;width:min(28vw,23vh);border:0;background:none;box-shadow:none;filter:drop-shadow(0 2vmin 1vmin #57361560)}
+.bench-palette button{border-radius:100%;width:clamp(34px,8vmin,68px);background:radial-gradient(at 28% 22%,white,#ff6585 32%,#cb1857)!important}
+.bench-actions button{border-radius:50%;background:linear-gradient(#88f8ff,#1681ee);box-shadow:0 .7vmin #4756ac}
+.bench-actions button:last-child{background:linear-gradient(#c6f639,#20bb52);box-shadow:0 .65vmin #15874b}
+.bench-actions svg{color:white;stroke-width:3;width:65%;height:65%}
+.bench-chip[data-oops=true]{animation:wiggle .4s}
+.bench[data-bench=tools] .bench-model{width:min(83cqw,86cqh * var(--ratio),655px)}
+.bench-model[data-toy=car]{translate:0 -13%}
+.bench-target,.bench-fixed{
+  position:absolute;width:clamp(44px,16%,74px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+  display:grid;place-items:center;isolation:isolate;--cap:radial-gradient(at 40% 32%,#fff6b8,#ffbf2c 46%,#d3671e 76%,#7d381c);
+}
+.bench-target:not(:disabled):before{content:'';position:absolute;inset:0;border:.75vmin dashed white;border-radius:100%;background:#ffb81d61;box-shadow:0 0 1.5vmin #ffbc03;animation:bench-mark 1.1s infinite alternate}
+.bench-target span,.bench-fixed:after{width:58%;aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center}
+.bench-target[data-stage="0"] span{width:30%;background:linear-gradient(#fff,#ffd248);border:.6vmin solid #b85030}
+.bench-target[data-stage="0"]:disabled span,.bench-target[data-stage="0"][data-active=true] span{width:52%;background:#532833;border:3px solid #ffcc83;box-shadow:inset 1px 5px 5px black}
+.bench-target[data-stage="0"][data-active=true] span{animation:bench-fit .6s}
+.bench-target[data-stage="1"] span,.bench-fixed:after{content:'';background:var(--cap);box-shadow:0 .6vmin #984a27;border:.3vmin solid white}
+.bench-target[data-stage="1"] i{width:68%;height:68%;background:#7d432f;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+.bench-target[data-stage="1"]:not(:disabled) span{translate:0 -26%;box-shadow:0 .9vmin #ba6a2c,0 1.5vmin #72312d}
+.bench-target[data-stage="1"][data-active=true] span{animation:bench-spin .6s both}
+.bench-target[data-stage="2"] span,.bench-fixed.rivet:after{
+ width:48%;background:radial-gradient(at 32% 21%,white,#cdedf4 36%,#647794 77%);box-shadow:0 3px #344262;
+ font-size:clamp(19px,5vmin,42px);translate:0 calc(-1 * var(--depth,0em));transition:translate .18s;
+}
+.bench-target[data-stage="2"] i{position:absolute;top:93%;height:var(--depth);width:35%;background:linear-gradient(90deg,#667384,#ecfdff,#465881)}
+.bench-target[data-active=true]{z-index:5}
+.bench-target b{position:absolute;width:clamp(94px,30vmin,230px);left:50%;top:50%;pointer-events:none}
+.bench-target b[data-flip=true]{scale:-1 1;transform-origin:left}
+.bench-target b img{width:100%;translate:-3% -25%;transform-origin:3% 25%;animation:bench-motor .082s infinite alternate}
+.bench-target[data-stage="1"] b img{translate:-3% -31%;transform-origin:3% 31%}
+.bench-target[data-stage="2"] b img{width:76%;translate:-3% -18%;transform-origin:left 18%;animation:bench-hammer .3s ease-in-out}
+.bench-model[data-complete=true]{animation:bench-win .63s ease-in-out}
+.toy-job[data-complete=true]{animation:bench-ride 1.8s ease-in-out infinite alternate}
+@keyframes bench-mark{to{scale:.86;rotate:18deg}}
+@keyframes bench-fit{from{scale:.6;opacity:.2}70%{scale:1.04}}
+@keyframes bench-spin{to{rotate:720deg;translate:0;scale:.9}}
+@keyframes bench-motor{from{rotate:-28deg}to{rotate:-29deg;transform:translateX(-1.5%)}}
+@keyframes bench-hammer{0%,100%{transform:translate(24%,-45%) rotate(-18deg)}65%{transform:translate(0,-5%) rotate(-78deg)}}
+@keyframes bench-win{50%{scale:1.08;rotate:4deg}}
+@keyframes bench-ride{from{transform:translateX(-8%) rotate(-4deg)}to{transform:translateX(8%) rotate(5deg)}}
+@media(orientation:portrait){
+  .bench{background-image:url('/assets/cook/counter_port.webp');padding-top:max(env(safe-area-inset-top),9dvh)}
+  .bench nav{max-width:94%;min-height:56px}
+  .bench .bench-chip{width:min(var(--chip),18vw)}
+  .bench-dock:has(:nth-child(6)) .bench-chip{width:14vw}
+}
+@media(prefers-reduced-motion:reduce){.bench *{animation:none!important}}

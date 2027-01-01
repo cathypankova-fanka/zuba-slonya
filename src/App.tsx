@@ -33,7 +33,7 @@ import { DrinksMission } from './components/DrinksMission';
 import { PlayRouter, REMADE_MODES } from './components/PlayRouter';
 import { PLAY_MODES, PlayMode } from './data/kitchenData';
 import { CakeMission } from './components/CakeMission';
-import { playVoice, setVoiceEnabled } from './utils/voice';
+import { playVoice, hasVoice, setVoiceEnabled } from './utils/voice';
 import { useBackgroundMusic } from './utils/backgroundMusic';
 import { SimonGame } from './components/SimonGame';
 import { BigSmallGame } from './components/BigSmallGame';
@@ -174,6 +174,7 @@ const MODE_TITLES: Record<AllGameMode, string> = {
   birthday: 'День рождения',
   pasta: 'Паста',
   burger: 'Бургер',
+  assembly: 'Собери мебель', tools: 'Инструменты',
   straws: 'Трубочки',
   domino: 'Домино',
   marble: 'Шарики',
@@ -202,6 +203,7 @@ const stageBackground = (mode: string) =>
 export default function App() {
   const [ride, setRide] = useState<Ride | null>(null);
   const returnToCastle = useRef(false);
+  const [castleRoom,setCastleRoom] = useState(0);
   const [inCastle, setInCastle] = useState(false);
   const [screen, setScreen] = useState<'menu' | 'play'>(import.meta.env.DEV && new URLSearchParams(location.search).get('mode') ? 'play' : 'menu');
   const [splashDone, setSplashDone] = useState(()=>hasChosenHelper() || import.meta.env.DEV && (!!new URLSearchParams(location.search).get('mode')||new URLSearchParams(location.search).has('town')));
@@ -1576,7 +1578,7 @@ export default function App() {
     (mode: AllGameMode) => {
       setOpenPictures(false);
       setGameMode(mode);
-      if (mode !== 'wardrobe' && mode !== 'makeup') playVoice(`name_${mode}`, soundEnabled);
+      if (mode !== 'wardrobe' && mode !== 'makeup' && hasVoice(`name_${mode}`)) playVoice(`name_${mode}`, soundEnabled);
       if (mode !== 'tshirt') {
         setSelectedTShirtStickerUid(null);
       }
@@ -1621,7 +1623,7 @@ export default function App() {
     }}/>;
 
   if (inCastle) return (
-    <CastleRoom soundEnabled={soundEnabled}
+    <CastleRoom soundEnabled={soundEnabled} page={castleRoom} go={setCastleRoom}
       onExit={() => { returnToCastle.current = false; setInCastle(false); handleReturnToMenu(); }}
       onPlay={mode => { returnToCastle.current = true; setInCastle(false); handleStartMode(mode); }} />
   );
@@ -1661,7 +1663,7 @@ export default function App() {
       {!splashDone && <SplashScreen voiceEnabled={soundEnabled} onDone={() => setSplashDone(true)} />}
       {screen === 'menu' ? (
         <TownHub changeHelper={()=>setSplashDone(false)} choosingHelper={!splashDone} view={town} go={setTown}
-          onCastle={() => setInCastle(true)}
+          onCastle={() => {setCastleRoom(0);setInCastle(true)}}
           characters={CHARACTERS}
           selectedCharacterId={activeCharacter.id}
           onSelectCharacter={handleSelectCharacter}
@@ -1671,7 +1673,7 @@ export default function App() {
         />
       ) : (PLAY_MODES as string[]).includes(gameMode) || REMADE_MODES.includes(gameMode) ? (
         <main className="flex-1 min-h-0">
-          <PlayRouter openPictures={openPictures} fromHouse={mode=>{fromHome.current=true;handleStartMode(mode)}} invite={(hero,mode)=>{
+          <PlayRouter visit={room=>{ setCastleRoom(room); setScreen('menu'); setInCastle(true); }} openPictures={openPictures} fromHouse={mode=>{fromHome.current=true;handleStartMode(mode)}} invite={(hero,mode)=>{
             handleSelectCharacter(hero);
             setTown({area:'album',page:0});
             handleStartMode(mode);
@@ -1830,7 +1832,7 @@ export default function App() {
             ) : gameMode === 'sandwich' ? (
               <SandwichMission character={activeCharacter} soundEnabled={soundEnabled} />
             ) : gameMode === 'cake' ? (
-              <CakeMission onCastle={() => {setRide(null);setInCastle(true);}} character={activeCharacter} soundEnabled={soundEnabled} />
+              <CakeMission onCastle={() => {setRide(null);setCastleRoom(0);setInCastle(true);}} character={activeCharacter} soundEnabled={soundEnabled} />
             ) : gameMode === 'drinks' ? (
               <DrinksMission character={activeCharacter} soundEnabled={soundEnabled} />
             ) : (

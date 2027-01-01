@@ -1,3 +1,4 @@
+import {ArrowUp,RotateCcw} from 'lucide-react';
 import { useGift } from '../home/collection';
 import { earnSticker, DishMode } from '../utils/wishes';
 import { passengerContext, PrincessDoll, readOutfits } from './PrincessDoll';
@@ -106,7 +107,7 @@ export const FeedServe: React.FC<{
   };
 
   return (
-    <div className="flex flex-col items-center gap-3 select-none">
+    <div className="cafe-serve flex flex-col items-center gap-3 select-none">
       <div ref={avatarRef} className={`relative rounded-full overflow-hidden shadow-2xl border-4 ${fed ? 'border-white' : 'border-[#FFB800]'}`}
         style={{ width: 'min(50vw, 30vh)', height: 'min(50vw, 30vh)', background: character.accentBg }}>
         {princess !== null && outfit ? (
@@ -118,7 +119,7 @@ export const FeedServe: React.FC<{
         )}
 
       </div>
-      {!fed && <div className="text-4xl animate-bounce">⬆️</div>}
+      {!fed && <ArrowUp className="cafe-feed-arrow animate-bounce"/>}
       <div
         aria-label="Угостить гостя" role="button" tabIndex={fed?-1:0}
         onKeyDown={e=>{if(e.key===' '||e.key==='Enter')feed()}}
@@ -141,8 +142,8 @@ export const FeedServe: React.FC<{
       </div>
       {fed && (
         <>
-          <div className="text-4xl animate-bounce">⭐⭐⭐</div>
-          <button type="button" aria-label="Ещё раз" onClick={onRestart} className="toy-pill px-6 py-3 text-4xl active:scale-90 transition-transform">🔄</button>
+          <div className="flex gap-1">{[0,1,2].map(n=><img key={n} className="w-[8vmin] animate-pop-in" style={{animationDelay:n*.14+'s'}} alt="" src="/assets/items/accessories/star_sticker.webp"/>)}</div>
+          <button type="button" aria-label="Ещё раз" onClick={onRestart} className="toy-pill px-6 py-3 text-4xl active:scale-90 transition-transform"><RotateCcw size={36}/></button>
         </>
       )}
     </div>

@@ -5,6 +5,7 @@ import type { AllGameMode } from '../data/kitchenData';
 import { MAP_MARKERS } from '../data/mapLayout';
 import { partyCake } from '../utils/partyCake';
 import './CastleRoom.css';
+import { PalaceWing, RoomTabs } from './PalaceWing';
 
 const favorites = ['wardrobe', 'lift', 'pizza', 'fruitart', 'coloring', 'tshirt', 'face'].map(mode =>
   MAP_MARKERS.find(m => m.mode === mode)!);
@@ -32,9 +33,9 @@ function restore(): typeof initial {
 const item = (name: string) => `/assets/items/accessories/${name}.webp`;
 const hero = (name: string) => `/assets/princess/helpers/${name}.webp`;
 type Drag = { toy: Toy; id: number; start: Point; dx: number; dy: number; moved: boolean };
-type Props = { soundEnabled: boolean; onExit: () => void; onPlay: (mode: AllGameMode) => void };
+type Props = { page:number; go:(n:number)=>void; soundEnabled: boolean; onExit: () => void; onPlay: (mode: AllGameMode) => void };
 
-export function CastleRoom({ soundEnabled, onExit, onPlay }: Props) {
+export function CastleRoom({ soundEnabled, onExit, onPlay, page, go }: Props) {
   const [open, setOpen] = useState(false);
   const [outfits] = useState(readOutfits);
   const [room, setRoom] = useState(restore);
@@ -122,7 +123,15 @@ export function CastleRoom({ soundEnabled, onExit, onPlay }: Props) {
   const labels = { cake: 'Торт', guest: guest.name, slonya: 'Слоня', zuba: 'Зуба' };
   const sprites = { cake: partyCake(), guest: hero(guest.id), slonya: hero('slonya'), zuba: hero('zuba') };
 
+  const tabs=<RoomTabs page={page} change={n=>{setDrag(null);setEvent(null);setOpen(false);go(n);soundEngine.playGameFlip(soundEnabled)}}/>;
+  if(page) return <main className="royal-room" aria-label="Замок принцесс">
+    <PalaceWing key={page} page={page} sound={soundEnabled} guest={room.guest}
+      change={guest=>setRoom({...room,guest})} build={()=>onPlay('assembly')}/>
+    {tabs}
+    <button className="royal-home" aria-label="В дом" onClick={onExit}><img src="/assets/design/ui/btn_home.webp" alt=""/></button>
+  </main>;
   return <main className="royal-room" aria-label="Замок принцесс">
+    {tabs}
     <div ref={stage} className="royal-stage" onPointerMove={move} onPointerUp={finish}
       onPointerCancel={() => setDrag(null)} onLostPointerCapture={() => setDrag(null)}>
       {spots.map(id => {

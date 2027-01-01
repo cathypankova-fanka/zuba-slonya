@@ -143,7 +143,7 @@ export const PastaMission: React.FC<{ character: CharacterItem; soundEnabled: bo
       if (c < 1 && n >= 1) window.setTimeout(() => next(), 300);
       return n;
     });
-  });
+  }, 1);
   const drain = () => {
     if (drained || doneFx || step !== 'drain') return;
     soundEngine.playGamePop(soundEnabled, 1);

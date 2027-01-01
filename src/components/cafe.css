@@ -41,3 +41,66 @@ body:has(.cafe-kitchen) .helper-corner {display:none}
 .cafe-menu .cafe-card{touch-action:none;translate:calc(-50% + var(--swipe,0px)) -50%;user-select:none}
 .cafe-menu .cafe-card img{-webkit-user-drag:none}
 .cafe-book ~ .fruit-shortcut{display:none}
+
+/* Kitchen stations. Leave the hit areas and the safe space below the tray intact. */
+.cafe-kitchen{--rim:#ff9781;--cloth:#ffb895}
+.cafe-kitchen[data-kitchen=beach]{--rim:#38ccca;--cloth:#95efe1}
+.cafe-kitchen[data-kitchen=bakery]{--rim:#fc85ab;--cloth:#ffc4cf}
+.cafe-kitchen[data-kitchen=picnic]{--rim:#8ace4c;--cloth:#d2ef8b}
+.cafe-kitchen .cook-progress{gap:min(1.35vmin,9px);max-width:61vw}
+.cafe-kitchen .cook-progress span{box-shadow:0 .45vmin .5vmin #6f401d66,inset 0 .45vmin .36vmin #97522236;aspect-ratio:1;height:auto}
+.cafe-kitchen .cook-progress [data-state=current]{background:radial-gradient(circle at 30% 27%,#fff8cb,#ffce13 39%,#ff8919 76%);animation:none;box-shadow:0 0 0 .55vmin #ff9a18,0 .6vmin .6vmin #99510969}
+.cafe-kitchen .cook-progress [data-state=ready]{display:grid;place-items:center}
+.cafe-kitchen .cook-progress [data-state=ready]:after{content:'';width:48%;height:78%;border:solid white;border-width:0 2px 2px 0;rotate:43deg;translate:0 -10%}
+.cafe-kitchen .cook-tray:has(button){border-radius:4vmin 4vmin 0 0;border-top:.9vmin solid white;background:
+  linear-gradient(white 0%,#fffafa73 80%),
+  repeating-linear-gradient(0deg,#fff8 0 2.8vmin,transparent 2.8vmin 5.6vmin),
+  repeating-linear-gradient(90deg,white 0 2.8vmin,var(--cloth) 2.8vmin 5.6vmin);
+  box-shadow:0 -.65vmin var(--rim),0 -1.6vmin 2vmin #82290741; padding-top:2vmin}
+.cafe-kitchen .cook-tray button[data-copy-btn]{background:radial-gradient(#fff 38%,#fff6df 52%,#efd7b4 56%,white 60%,var(--rim) 63% 66%,white 68%)!important}
+.cafe-kitchen .cook-tray button[data-copy-btn] img{width:77%;height:77%;filter:drop-shadow(0 .8vmin .5vmin #82261358)}
+.cafe-kitchen .cook-tray button[data-selected]{outline:.65vmin solid #fffed5}
+.cafe-kitchen .cook-recipe{box-shadow:0 .5vmin var(--rim),0 1.3vmin 1.6vmin #68240653}
+.cafe-board:before{content:'';position:absolute;inset:-12% -8% -33%;background:url('/assets/cook/board.webp') center/100% 100%;pointer-events:none;filter:drop-shadow(0 1.3vmin 1vmin #77321752)}
+.cafe-cooler{width:min(85vw,60dvh,520px);height:min(75vw,45dvh,420px);background:url('/assets/cook/cooler.webp') center/100% 100%;filter:drop-shadow(0 1.3vmin 1vmin #10687650)}
+.cafe-cooler img{filter:drop-shadow(0 1vmin .6vmin #13639c74)}
+.cafe-burner{position:absolute;inset:auto 0 0;background:url('/assets/cook/stove.webp') center/100% 100%;filter:drop-shadow(0 1.3vmin 1.2vmin #74211a5c);pointer-events:none}
+.cafe-burner i{position:absolute;translate:-50% 0;top:10%;width:61%;height:48%;border-radius:50%;transition:box-shadow .45s}
+.cafe-burner[data-hot=true] i{box-shadow:0 0 2vmin .9vmin #ff7b08,inset 0 0 2.5vmin 1vmin #ff4602,0 0 0 .6vmin #fff7aa;background:#ff52098c}
+.cafe-steam{position:absolute;top:5%;width:50%;height:47%;translate:-50% 0;pointer-events:none;z-index:11}
+.cafe-steam i{position:absolute;width:37%;height:100%;left:0;bottom:0;background:radial-gradient(ellipse,#fff9,transparent 68%);opacity:0;animation:cafe-cloud 2s infinite}
+.cafe-steam i+i{left:28%;animation-delay:-.64s}
+.cafe-steam i:last-child{left:60%;animation-delay:-1.3s}
+@keyframes cafe-cloud{0%{transform:translateY(60%) scale(.56)}35%{opacity:.9}100%{transform:translate(20%,-65%) scale(1.2);opacity:0}}
+.cafe-stand{isolation:isolate;translate:0 -3vmin}
+.cafe-stand:before{content:'';position:absolute;left:-15%;width:130%;height:59%;bottom:-27%;background:url('/assets/cook/stand.webp') center/100% 100%;z-index:-1;pointer-events:none;filter:drop-shadow(0 1vmin 1vmin #8b472c66)}
+.cake-stand:before{left:-6%;width:112%;height:51%;bottom:-19%}
+.cafe-froth{overflow:hidden;border-radius:48% 48% 0 0/7% 7% 0 0}
+.cafe-froth:before,.cafe-froth:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#6008272b,#fff9 15%,transparent 34% 74%,#af2c4a26 93%,#fff7)}
+.cafe-froth:after{background:radial-gradient(ellipse at 42% 25%,#fffd 4%,transparent 9%) 0 0/17% 23%,radial-gradient(ellipse at 75% 86%,#fffb 4%,transparent 12%) 0 0/28% 20%;box-shadow:inset 0 1.1vmin .8vmin white}
+.cafe-froth[data-mixing=true]:after{animation:cafe-whisk .6s linear infinite}
+@keyframes cafe-whisk{to{background-position:0 -16vmin,4vmin -11vmin}}
+.cafe-spark-bakery{background:radial-gradient(white,#fffa 34%,#ffffff12 68%)!important;border-radius:50%!important}
+.cafe-spark-italy{background:linear-gradient(45deg,#78bf16 47%,#fcffab 50%,#48a539 53%)!important;border-radius:95% 0!important}
+.cafe-spark-beach{background:radial-gradient(circle at 33% 29%,white 8%,#fff2 30%)!important;border:2px solid #fff9;border-radius:50%!important}
+.cafe-kitchen[data-kitchen=picnic] .cafe-scene{object-fit:fill}
+.cafe-blanket{position:absolute;left:10%;bottom:-9vmin;width:80%;height:32vmin;transform:perspective(85vmin) rotateX(56deg);border-radius:5vmin;background:repeating-linear-gradient(#fff9 0 5vmin,transparent 5vmin 10vmin),repeating-linear-gradient(90deg,#fff8 0 5vmin,transparent 5vmin 10vmin),#fa4251;outline:.6vmin dashed white;outline-offset:-1.4vmin;box-shadow:inset 0 1vmin 1vmin #fff8,0 1vmin #d83351,0 2.3vmin 2.5vmin #43751988}
+.cafe-feed-arrow{color:white;background:#2ecc96;border:.65vmin solid white;border-radius:50%;width:clamp(34px,7vmin,64px);height:auto;stroke-width:3;box-shadow:0 .7vmin #139971,0 1vmin 1vmin #68412245}
+.cafe-kitchen .cafe-serve{position:relative;isolation:isolate}
+.cafe-kitchen .cafe-serve:before{content:'';position:absolute;z-index:-1;bottom:-2%;left:-24%;width:148%;height:19%;border-radius:50%;background:radial-gradient(ellipse,#ffeec7 40%,white 61%,var(--rim) 62% 65%,white 66%);box-shadow:0 .95vmin #e8ba81,0 2vmin 1vmin #70401552;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.cafe-steam i,.cafe-froth[data-mixing=true]:after{animation:none}}
+@media (orientation:landscape) {
+  .cafe-kitchen .cake-stand{max-width:54dvh}
+  .cafe-kitchen .cafe-cooler{height:39dvh}
+  .cafe-kitchen .cafe-stand:not(.cake-stand){translate:0 -4.5dvh}
+}
+@media (max-width:600px) and (orientation:portrait){
+  .cafe-kitchen .cook-tray:not(:has(> button:nth-child(5))) button[data-copy-btn]{min-width:18vw;min-height:18vw}
+}
+@keyframes cafe-toss{
+  0%{transform:translateY(0) rotateX(0deg);animation-timing-function:ease-out}
+  44%{transform:translateY(-103%) rotateX(90deg);animation-timing-function:ease-in}
+  90%{transform:translateY(0) rotateX(180deg) scaleY(.91)}
+  100%{transform:translateY(0) rotateX(180deg)}
+}
+@media (prefers-reduced-motion:reduce){.cafe-kitchen [data-phase=fly] img{animation:none!important}}

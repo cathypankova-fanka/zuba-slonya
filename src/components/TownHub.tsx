@@ -20,12 +20,17 @@ type Place = AllGameMode|'castle';
 const places:{title:string;items:Place[]}[]=[
   {title:'Кафе Анны',items:['pizza','cake','icecream','pancakes','cookies','fruitart','milkshake','drinks','skewers','burger','pasta','soup','sandwich','popcorn','picnic']},
   {title:'Замок принцесс',items:['castle','wardrobe','lift','makeup','birthday','weather']},
-  {title:'Мастерская',items:['face','coloring','tshirt','fruitart','music','letters','numbers','emotions','simon']},
+  {title:'Мастерская',items:['face','coloring','tshirt','assembly','music','tools','fruitart','letters','numbers','emotions','simon']},
   {title:'Дом и сад',items:['house','wash','doctor','feed','bedtime','garden','laundry','phone','tv','rain']},
   {title:'Путешествия и магазины',items:['train','delivery','shoplist','shopheroes','shadow','coins','fishing','picnic']},
   {title:'Парк игр',items:['puzzle','memory','bubbles','popit','marble','dice','bigsmall','domino','straws','simon']},
 ];
 function Preview({mode}:{mode:Place}){
+  if(mode==='tools'||mode==='assembly')return <span className="work-cover" data-set={mode}>
+    <img alt="" src={CHARACTERS.find(c=>c.id==='baby')?.imageSrc}/>
+    <img alt="" src={mode==='assembly'?'/assets/nest/bed.webp':'/assets/workshop/drill.webp'}/>
+    <img alt="" src={mode==='assembly'?'/assets/nest/seat.webp':'/assets/workshop/hammer.webp'}/>
+  </span>;
   if(mode==='house')return <span className="nest-cover"><img alt="" src="/assets/nest/house.webp"/><img alt="" src="/assets/nest/gift.webp"/></span>;
   if(mode==='face')return <span className="town-preview mask-cover"/>;
   if(mode==='makeup')return <span className="town-preview makeup-cover">
@@ -49,6 +54,7 @@ function Building({id}:{id:number}){
   return <span className="town-building" style={{backgroundPosition:(id%3)*50+'% '+(id<3?'0%':'100%')}}/>;
 }
 export function GameIcon({mode}:{mode:Place}){
+  if(mode==='assembly'||mode==='tools')return <Preview mode={mode}/>;
   if(mode==='castle') return <Building id={1}/>;
   if(mode==='wardrobe')return <span className="block h-full p-[8%] bg-rose-100"><Dress id={0}/></span>;
   return <img alt="" draggable={false} src={`/assets/princess/markers/${marker(mode)?.img}.webp`}/>;

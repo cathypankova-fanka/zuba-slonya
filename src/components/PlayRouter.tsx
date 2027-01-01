@@ -26,6 +26,7 @@ import { AnnaHome } from '../home/AnnaHome';
 import { BirthdayMission } from './BirthdayMission';
 import { PastaMission } from './PastaMission';
 import { BurgerMission } from './BurgerMission';
+import { Workshop } from './Workshop';
 import { StrawGame } from './StrawGame';
 import { DominoGame } from './DominoGame';
 import { MarbleRun } from './MarbleRun';
@@ -46,7 +47,7 @@ export const REMADE_MODES: string[] = ['face', 'tshirt', 'wash', 'shadow'];
 
 /** Маршрутизатор новых мини-игр. */
 export const PlayRouter: React.FC<{ mode: PlayMode | string; character: CharacterItem; soundEnabled: boolean; openPictures?:boolean;
-  fromHouse:(mode:AllGameMode)=>void; invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite,fromHouse,openPictures }) => {
+  visit:(room:number)=>void; fromHouse:(mode:AllGameMode)=>void; invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite,visit,fromHouse,openPictures }) => {
   const p = { character, soundEnabled };
   switch (mode) {
     case 'wardrobe': return <WardrobeGame soundEnabled={soundEnabled} initialModel={ride?.model} onSelect={onSelect} onRide={onRide}
@@ -70,6 +71,7 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'birthday': return <BirthdayMission {...p} />;
     case 'pasta': return <PastaMission {...p} />;
     case 'burger': return <BurgerMission {...p} />;
+    case 'assembly': case 'tools': return <Workshop visit={visit} key={mode} mode={mode} {...p}/>;
     case 'straws': return <StrawGame {...p} />;
     case 'domino': return <DominoGame {...p} />;
     case 'marble': return <MarbleRun {...p} />;

@@ -549,12 +549,12 @@ export const FruitArtMission: React.FC<{ character: CharacterItem; soundEnabled:
         <div className="flex flex-col items-center gap-[3vmin]">
           <NeedRow items={toCut.map((it, i) => ({ key: it, src: PIECES[FRUITS[it.split('#')[0] as FruitId].piece].src, done: i < cutIdx || (i === cutIdx && chops >= CHOPS), now: i === cutIdx }))} />
           {/* разделочная доска */}
-          <div className="relative rounded-[2rem] flex items-center justify-center" style={{ width: portrait ? 'min(88vw, 480px)' : 'min(70vmin, 560px)', aspectRatio: '1.4', background: 'linear-gradient(#E7B984, #C98B4F)', boxShadow: 'inset 0 -8px 0 rgba(0,0,0,.12), 0 14px 22px rgba(0,0,0,.25)' }}>
+          <div className="cafe-board relative flex items-center justify-center" style={{ width: portrait ? 'min(86vw, 480px)' : 'min(70vmin, 560px)', aspectRatio: '1.4' }}>
             <div ref={fruitRef} key={cur} onPointerDown={(e) => { e.preventDefault(); chop(); }} className="relative w-[55%] aspect-square cursor-pointer touch-none animate-pop-in">
               {chops < CHOPS && (
                 <>
                   {fruitImg(curF, true, { clipPath: `inset(0 ${chops * 20}% 0 0)` })}
-                  <span key={chops} className="absolute -top-[26%] text-[min(16vmin,110px)] pointer-events-none" style={{ right: `${chops * 20 - 8}%`, animation: chops ? 'chop-hit .3s ease-out' : undefined }}>🔪</span>
+                  <img key={chops} src="/assets/items/soup2/knife.webp" className="absolute -top-[28%] w-[55%] pointer-events-none" draggable={false} alt="" style={{ right: `${chops * 20 - 8}%`, animation: chops ? 'chop-hit .3s ease-out' : undefined }}/>
                 </>
               )}
               {/* кусочки разлетаются веером */}

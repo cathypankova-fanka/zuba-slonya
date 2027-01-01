@@ -259,7 +259,7 @@ export const SandwichMission: React.FC<{ character: CharacterItem; soundEnabled:
         {step === 'spread' && getSandwichSpreadAssetUrl(recipe.spread) && <NeedRow items={[{ key: 's', src: getSandwichSpreadAssetUrl(recipe.spread)!, done: doneFx }]} />}
         {step === 'layers' && <NeedRow ordered items={recipe.layers.map((l, i) => ({ key: l, src: getSandwichFillingAssetUrl(l), done: i < placed.length, now: i === placed.length }))} />}
         {step === 'top' && <NeedRow items={[{ key: 't', src: getSandwichBreadAssetUrl(recipe.bread), done: doneFx }]} />}
-        <div className="rounded-[3rem] bg-[#C7A27C] shadow-[0_14px_0_#A07C58,0_24px_40px_rgba(0,0,0,0.25)] p-[3%] relative"
+        <div className="cafe-board p-[3%] relative"
           style={{ width: `calc(${BOARD} * 1.12)`, height: `calc(${BOARD} * 1.12)` }}>
           <div
             ref={boardRef}

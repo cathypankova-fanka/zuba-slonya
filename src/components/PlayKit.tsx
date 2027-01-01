@@ -75,7 +75,9 @@ export function useHold(active: boolean, onTick: (dt: number) => void) {
 }
 
 /** «Потереть»: копит пройденный пальцем путь (в долях ширины элемента). onRub(доля, точка 0..1). */
-export function useRub(active: boolean, onRub: (amount: number, p: { x: number; y: number }) => void) {
+export function useRub(active: boolean, onRub: (amount: number, p: { x: number; y: number }) => void, tapDistance = 0) {
+  // A short tap can count as one stroke. Cancelled or moving pointers never get the bonus.
+  const distance = useRef(0);
   const last = useRef<{ x: number; y: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const pt = (e: React.PointerEvent) => {
@@ -85,18 +87,24 @@ export function useRub(active: boolean, onRub: (amount: number, p: { x: number; 
   const bind = {
     ref,
     onPointerDown: (e: React.PointerEvent) => {
-      if (!active) return;
+      if (!active || !e.isPrimary || e.button !== 0) return;
+      distance.current = 0;
       try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
       last.current = pt(e);
       onRub(0, last.current);
     },
     onPointerMove: (e: React.PointerEvent) => {
-      if (!active || !last.current) return;
+      if (!active || !e.isPrimary || !last.current) return;
       const p = pt(e);
       const d = Math.hypot(p.x - last.current.x, p.y - last.current.y);
-      if (d > 0.01) { onRub(d, p); last.current = p; }
+      if (d > 0.01) { distance.current += d; onRub(d, p); last.current = p; }
     },
-    onPointerUp: () => { last.current = null; },
+    onPointerUp: (e?: React.PointerEvent) => {
+      if (e && !e.isPrimary) return;
+      const end = last.current;
+      last.current = null;
+      if (end && active && distance.current < .06 && tapDistance) onRub(tapDistance, end);
+    },
     onPointerCancel: () => { last.current = null; },
     style: { touchAction: 'none' as const },
   };
@@ -204,13 +212,10 @@ export const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
 /** Плита-варочная панель (вид чуть сверху): посуда стоит на конфорке. burnerX — где центр конфорки (%), под дном посуды. */
 export const Stove: React.FC<{ width: string; on?: boolean; burnerX?: number; children?: React.ReactNode; knob?: React.ReactNode }> = ({ width, on = true, burnerX = 50, children, knob }) => (
   <div className="relative flex flex-col items-center" style={{ width }}>
-    {/* столешница плиты */}
-    <div className="absolute left-0 right-0 bottom-0 rounded-[2.2rem]" style={{ height: `calc(${width} * 0.36)`, background: 'linear-gradient(#52525B, #27272A 70%, #18181B)', boxShadow: '0 16px 26px rgba(0,0,0,.35), inset 0 4px 0 #A1A1AA' }}>
-      <div className="absolute -translate-x-1/2 rounded-[50%] border-[6px]" style={{
-        left: `${burnerX}%`, top: '14%', width: '58%', height: '52%',
-        borderColor: on ? '#F97316' : '#71717A',
-        boxShadow: on ? '0 0 26px 8px rgba(249,115,22,.6), inset 0 0 18px rgba(249,115,22,.6)' : 'inset 0 0 0 10px #3F3F46', transition: 'all .5s' }} />
+    <div className="cafe-burner" data-hot={on} style={{height: `calc(${width} * .42)`}}>
+      <i style={{left:burnerX+'%'}}/>
     </div>
+    {on&&<div className="cafe-steam" style={{left:burnerX+'%'}}><i/><i/><i/></div>}
     <div className="relative z-10 w-full flex justify-center" style={{ paddingBottom: `calc(${width} * 0.12)` }}>{children}</div>
     {/* ручка поверх посуды, чтобы её можно было нажать */}
     {knob && <div className="absolute left-0 right-0 bottom-0 z-20 pointer-events-none [&>*]:pointer-events-auto" style={{ height: `calc(${width} * 0.36)` }}>{knob}</div>}

@@ -85,7 +85,7 @@ export const PicnicMission: React.FC<{ character: CharacterItem; soundEnabled: b
 
   return (
     <CookScreen stepKey={done ? 'done' : 'play'} stepIdx={happyCount} total={3}
-      bg="linear-gradient(#BDE7FF 0%, #E6F7FF 30%, #9BD66B 31%, #6FBF4A 100%)"
+      kitchen="picnic"
       tray={done ? undefined : <LoopScroller>{shelf.map((f) => (
         <Plate key={f.id} src={f.src} label={f.name} plateRef={(el) => { plateEls.current[f.id] = el; }}
           onPick={() => { const i = guests.findIndex((g) => g.mood !== 'happy' && g.wants.includes(f.id) && !g.got.includes(f.id)); give(f.id, i >= 0 ? i : Math.max(0, gi)); }}
@@ -95,8 +95,7 @@ export const PicnicMission: React.FC<{ character: CharacterItem; soundEnabled: b
       {!done ? (
         <div className="relative w-full flex items-end justify-center gap-[4vmin]">
           {/* плед */}
-          <div className="absolute left-[6%] right-[6%] bottom-[-6vmin] h-[22vmin] rounded-[3rem] -z-0"
-            style={{ background: 'repeating-conic-gradient(#EF4444 0 25%, #FFFFFF 0 50%) 0 0 / 7vmin 7vmin', transform: 'perspective(600px) rotateX(55deg)', boxShadow: '0 10px 20px rgba(0,0,0,.2)' }} />
+          <div className="cafe-blanket"/>
           {guests.map((g, i) => (
             <div key={g.hero.id} ref={(el) => { guestEls.current[i] = el; }} className="relative z-10 flex flex-col items-center gap-[1.5vmin]">
               {/* облачко-заказ */}

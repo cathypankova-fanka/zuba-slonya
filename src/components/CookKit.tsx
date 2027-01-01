@@ -3,6 +3,7 @@ import './HomeScenes.css';
 import { cycleGuest } from './Cafe';
 import { passengerContext } from './PrincessDoll';
 const kitchens = {
+  picnic:'/assets/town/park.webp',
   beach:'/assets/cook/beach.webp',italy:'/assets/cook/italy.webp',bakery:'/assets/cook/bakery.webp'
 };
 import React, { useEffect, useRef, useState } from 'react';
@@ -45,7 +46,7 @@ export const CookScreen: React.FC<{
   return (
   <passengerContext.Provider value={guest}>
   <cycleGuest.Provider value={()=>setGuest(g=>g===null?0:g===3?null:g+1)}>
-  <div data-step={stepKey} data-home={homeScene||undefined} className={`fixed inset-0 z-[25] overflow-hidden select-none bg-[#F6D9B8] ${kitchen?'cafe-kitchen':''}`} style={bg ? { background: bg } : undefined}>
+  <div data-kitchen={kitchen} data-step={stepKey} data-home={homeScene||undefined} className={`fixed inset-0 z-[25] overflow-hidden select-none bg-[#F6D9B8] ${kitchen?'cafe-kitchen':''}`} style={bg ? { background: bg } : undefined}>
     {/* столешница */}
     {kitchen && <img className={'cafe-scene '+(hall?'cafe-hall':'')} alt="" draggable={false}
       src={hall?'/assets/cook/cafe.webp':kitchens[kitchen]}/>}
@@ -60,9 +61,9 @@ export const CookScreen: React.FC<{
 
     <div className="relative z-10 w-full h-full flex flex-col items-center">
       {/* прогресс: крупные кружки-шаги без текста */}
-      <div className="pt-[max(10px,env(safe-area-inset-top))] flex items-center gap-2 shrink-0">
+      <div className="cook-progress pt-[max(10px,env(safe-area-inset-top))] flex items-center gap-2 shrink-0">
         {Array.from({ length: total }).map((_, i) => (
-          <span key={i}
+          <span key={i} data-state={i<stepIdx?'ready':i===stepIdx?'current':undefined}
             className={`rounded-full border-[3px] border-white shadow transition-all duration-300 ${
               i < stepIdx ? 'w-4 h-4 sm:w-5 sm:h-5 bg-[#10C97A]' : i === stepIdx ? 'w-6 h-6 sm:w-7 sm:h-7 bg-[#FFB800] animate-pulse' : 'w-4 h-4 sm:w-5 sm:h-5 bg-white/70'}`} />
         ))}
@@ -91,7 +92,7 @@ export const CookScreen: React.FC<{
 
     {done && (
       <div className="absolute inset-0 z-20 pointer-events-none flex items-center justify-center">
-        <div className="text-[22vmin] animate-done-pop drop-shadow-xl">⭐</div>
+        {kitchen?<img src="/assets/items/accessories/star_sticker.webp" className="w-[22vmin] animate-done-pop drop-shadow-xl" alt=""/>:<div className="text-[22vmin] animate-done-pop drop-shadow-xl">⭐</div>}
       </div>
     )}
   </div>
@@ -162,12 +163,13 @@ export const LoopScroller: React.FC<{ children: React.ReactNode[] }> = ({ childr
 
 /** Эффект «положили»: картинка летит дугой с тарелки на место, а там — брызги звёздочек. Без React-состояния. */
 const BURST_COLORS = ['#FFD54A', '#FF8FB1', '#7FDBFF', '#9BE15D', '#FFFFFF', '#FFB347'];
-export function sparkleBurst(x: number, y: number, n = 12): void {
-  if (typeof document === 'undefined') return;
+export function sparkleBurst(x: number, y: number, n = 12, kitchen?:string): void {
+  if (typeof document === 'undefined'||window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   for (let i = 0; i < n; i++) {
     const el = document.createElement('span');
     const a = (i / n) * Math.PI * 2 + Math.random() * 0.4, d = 40 + Math.random() * 50, sz = 7 + Math.random() * 9;
     el.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;z-index:70;pointer-events:none;border-radius:${i % 3 ? '50%' : '2px'};background:${BURST_COLORS[i % BURST_COLORS.length]};box-shadow:0 0 6px rgba(255,255,255,.9)`;
+    if (kitchen) el.className='cafe-spark cafe-spark-'+kitchen;
     document.body.appendChild(el);
     el.animate([
       { transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
@@ -235,13 +237,14 @@ export const Plate: React.FC<{
   const celebrate = (at?: { x: number; y: number }) => {
     const r = target?.current?.getBoundingClientRect();
     if (!r) return;
+    const kitchen = btnEl.current?.closest<HTMLElement>('[data-kitchen]')?.dataset.kitchen;
     window.setTimeout(() => {
       if (wrongRef.current) return;
       const to = at ?? { x: r.left + r.width / 2, y: r.top + r.height * 0.45 };
-      if (at) { sparkleBurst(to.x, to.y); return; }
+      const landing = () => sparkleBurst(to.x, to.y, 12, kitchen);
       const b = btnEl.current?.getBoundingClientRect();
-      if (!b) { sparkleBurst(to.x, to.y); return; }
-      flyTo(src, b, to, b.width * 0.7, () => sparkleBurst(to.x, to.y));
+      if (at || !b || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { landing(); return; }
+      flyTo(src, b, to, b.width * 0.7, landing);
     }, 40);
   };
 
@@ -309,7 +312,7 @@ export const Plate: React.FC<{
           if (typeof plateRef === 'function') plateRef(el); else if (plateRef) (plateRef as React.MutableRefObject<HTMLButtonElement | null>).current = el;
         }} type="button" aria-label={label}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { clearAim(); start.current = null; setDrag(null); }} onLostPointerCapture={()=>{clearAim();start.current=null;setDrag(null)}}
-        data-copy-btn={loop?.copy ?? 1}
+        data-copy-btn={loop?.copy ?? 1} data-selected={selected||undefined}
         className={`relative shrink-0 rounded-full flex items-center justify-center transition-all duration-200 ${
           dim ? 'opacity-35 scale-90' : selected ? 'scale-110 -translate-y-2' : 'active:scale-95'} ${wrong ? 'animate-[wiggle_0.4s]' : ''}`}
         style={{

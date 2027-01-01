@@ -119,7 +119,7 @@ export const SkewersMission: React.FC<{ character: CharacterItem; soundEnabled: 
 
       {step === 'cut' && (
         <div className="relative" style={{ width: 'min(84vmin, 740px)' }}>
-          <img src="/assets/items/soup2/board.webp" alt="" draggable={false} className="w-full pointer-events-none drop-shadow-xl" />
+          <div className="cafe-board w-full aspect-[1.65] relative"/>
           <div className="absolute inset-0 flex items-center justify-center gap-[6vmin]">
             {(['banana', 'kiwi'] as const).map((id) => {
               const c = cuts[id] ?? 0;

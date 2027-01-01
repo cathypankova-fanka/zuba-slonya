@@ -553,7 +553,7 @@ export const CakeMission: React.FC<{ character: CharacterItem; soundEnabled: boo
 
       {(step === 'cream' || step === 'top' || step === 'candles' || step === 'light' || step === 'blow') && (
         <div className="flex items-center gap-[4vmin]">
-          <div ref={cakeRef} className="relative" style={{ width: step === 'blow' ? 'min(54vmin, 480px)' : CAKE_W }}>
+          <div ref={cakeRef} className="relative cafe-stand cake-stand" style={{ width: step === 'blow' ? 'min(54vmin, 480px)' : CAKE_W }}>
             <div onPointerDown={cakeDown} onPointerMove={cakeMove} onPointerUp={cakeUp} onPointerCancel={cakeUp} className="cursor-pointer" style={{ touchAction: 'none' }}>
               <CakeSvg innerRef={svgRef} sponge={recipe.sponge} blobs={blobs} tops={tops} candles={candles} candleId={recipe.candle} />
             </div>

@@ -16,7 +16,7 @@ import { useCachedTv, useOnline } from '../utils/tvCache';
 let lastHelperPos = { ...START_POS };
 import { HelperId, getActiveHelper } from '../utils/activeHelper';
 import { HeroPicker } from './HeroPicker';
-import { playVoice, sayRandom, whenVoiceIdle } from '../utils/voice';
+import { playVoice, sayRandom, whenVoiceIdle, hasVoice } from '../utils/voice';
 
 let greeted = false;
 
@@ -189,7 +189,8 @@ export const MapHub: React.FC<MapHubProps> = ({
   const goTo = (m: MapMarker) => {
     if (suppressClick.current || walking || picking) return;
     onTap?.(3);
-    if (m.mode !== 'wardrobe') playVoice(`go_${m.mode}_${(PLAY_MODES as string[]).includes(m.mode) ? 1 : pickGoVariant()}`, voiceEnabled);
+    const cue = `go_${m.mode}_${(PLAY_MODES as string[]).includes(m.mode) ? 1 : pickGoVariant()}`;
+    if (m.mode !== 'wardrobe' && hasVoice(cue)) playVoice(cue, voiceEnabled);
     // встаём рядом со значком (с той стороны, откуда пришли), чтобы значок оставался свободным и в игру можно было вернуться
     const side = helper.x > m.x ? 1 : -1;
     let tx = m.x + side * 330;
@@ -312,7 +313,7 @@ export const MapHub: React.FC<MapHubProps> = ({
               {m.mode === 'wardrobe' ? <span className="block h-full p-[10%] bg-rose-100 rounded-full ring-[10px] ring-white shadow-xl pointer-events-none">
                 <Dress id={0} />
               </span> : <img
-                src={`/assets/princess/markers/${m.img}.webp`}
+                src={m.mode==='assembly'?'/assets/nest/bed.webp':m.mode==='tools'?'/assets/workshop/drill.webp':`/assets/princess/markers/${m.img}.webp`}
                 alt=""
                 draggable={false}
                 className="w-full h-full object-contain rounded-full ring-[10px] ring-white shadow-[0_18px_26px_rgba(60,40,0,0.35)] pointer-events-none"

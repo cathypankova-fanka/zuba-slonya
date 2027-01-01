@@ -1,0 +1,110 @@
+.palace-tabs,.wing-next,.wing-sun,.wing-build{
+  position:absolute;display:flex;align-items:center;justify-content:center;z-index:10;gap:1.6vmin;
+  background:linear-gradient(#fffbe1,#ffca84);border:.6vmin solid white;
+  border-radius:12vmin;box-shadow:0 .7vmin #df8050,0 1.4vmin 2vmin #722c3644;
+}
+.palace-tabs{left:50%;translate:-50% 0;top:max(1vmin,env(safe-area-inset-top));padding:.85vmin 1.6vmin}
+.palace-tabs button,.wing-next,.wing-sun,.wing-build{width:clamp(39px,10vmin,85px);aspect-ratio:1;border-radius:50%;position:relative}
+.palace-tabs button[aria-pressed=true]{background:white;outline:.7vmin solid #ff8c17}
+.palace-tabs button img,.wing-build img{width:93%;height:93%;object-fit:contain;margin:auto}
+.wing{
+  position:absolute;inset:0;isolation:isolate;touch-action:none;container-type:size;
+  background:radial-gradient(circle,#fff6e8aa 1.2px,transparent 1.8px) 0 0/3.5vmin 3.5vmin,linear-gradient(90deg,#77253c32,transparent 25%,#fff5 50%,transparent 75%,#9f363a35),var(--wall);
+}
+.wing:before{content:'';position:absolute;inset:46% 0 41%;background:repeating-linear-gradient(90deg,#fff1db 0 9vmin,#f6c99c 9.2vmin,#fff 9.7vmin);border-block:1.3vmin solid #ffdfb3;box-shadow:0 -1vmin #fff7e2,0 -1.5vmin #ca864d,0 1vmin 2vmin #843d32;z-index:-1}
+.wing-floor{position:absolute;inset:58% 0 0;background:linear-gradient(#b3613d77,transparent 14%),url('/assets/cook/counter_port.webp') center bottom/100% 160%;z-index:-2}
+.wing:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:8;background:#4f206416;opacity:0;transition:opacity .55s}
+.wing[data-lamp=false]:after{background:#281258;opacity:.29}
+.wing[data-night=true]:after{background:radial-gradient(circle at 85% 30%,#ffb73c4d,transparent 35%),#491378;opacity:.22}
+.wing[data-night=true][data-lamp=false]:after{background:#170d54;opacity:.58}
+.wing button{position:absolute;touch-action:none;-webkit-tap-highlight-color:transparent}
+.wing button:active:not(.wing-girl){scale:.96}
+.wing button>img{width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.wing :is(.wing-toy,.wing-main,.wing-other,.wing-visitor,.wing-girl,.wing-lamp,.wing-door,.wing-sky,.wing-rug){filter:drop-shadow(0 1.2vmin .94vmin #76322b57)}
+.wing-rug{position:absolute;left:50%;translate:-50% 0;bottom:2%;width:min(77%,106dvh);height:34%;border-radius:50%}
+.wing .wing-rug img{object-fit:fill}
+.wing-sun,.wing-next,.wing-build{right:max(2vmin,env(safe-area-inset-right));top:max(2vmin,env(safe-area-inset-top));width:clamp(43px,10vmin,80px);color:#7745be}
+.wing-sun svg{width:68%;height:68%;fill:#ffcc48;stroke-width:2.6}
+.wing-next{top:calc(max(2vmin,env(safe-area-inset-top)) + clamp(43px,10vmin,80px) + 2.5vmin);overflow:hidden}
+.wing-build{top:auto;bottom:max(4vmin,env(safe-area-inset-bottom));right:2vmin}
+.wing-lamp{width:min(13%,16dvh);aspect-ratio:.86;top:20%;right:19%;z-index:3}
+.wing-lamp:before{content:'';position:absolute;inset:-83%;z-index:-1;background:radial-gradient(ellipse,#fffef2,#fff49ec2 22%,transparent 65%);opacity:0;transition:opacity .4s;pointer-events:none}
+.wing-lamp[aria-pressed=true]:before{opacity:1}
+.wing-lamp[aria-pressed=true] img{filter:brightness(1.13) saturate(1.23)}
+.wing-sky{position:absolute;left:50%;translate:-50% 0;top:15%;width:min(36%,52dvh);height:34%}
+.wing-window,.wing-door i{background:#93e5ff url('/assets/town/park.webp') center/cover}
+.wing-window{inset:9% 9% 6%;border-radius:46% 46% 4% 4%;border:1vmin solid ivory;perspective:70vmin;box-shadow:0 .7vmin #cb8852}
+.wing[data-night=true] :is(.wing-window,.wing-door i){background:radial-gradient(circle at 65% 32%,#fff7c0 6%,transparent 7%),radial-gradient(circle,#fff 1px,transparent 1.7px) 0 0/5vmin 6vmin,linear-gradient(#180969,#7982ee)}
+.wing-window i{position:absolute;top:0;bottom:0;left:0;width:50%;transform-origin:left center;border-radius:98% 0 0;border:.67vmin solid #fff9db;background:linear-gradient(125deg,#d9ffff61 31%,#fff9 32% 36%,#ffffff38 37%),linear-gradient(transparent 47%,white 48% 51%,transparent 52%);transition:transform .65s}
+.wing-window i+i{left:50%;border-radius:0 98% 0 0;transform-origin:right center}
+.wing-sky[data-open=true] .wing-window i{transform:rotateY(-75deg)}
+.wing-sky[data-open=true] .wing-window i+i{transform:rotateY(75deg)}
+.wing-curtains{inset:-3% -9% -5%;pointer-events:none}
+.wing-curtains img{position:absolute;inset:0;object-fit:fill!important}
+.wing-curtains:before,.wing-curtains:after{content:'';position:absolute;top:0;left:1%;width:26%;height:100%;z-index:2;pointer-events:auto}
+.wing-curtains:after{left:73%}
+.wing-curtains i{position:absolute;inset:13% 50% 5% 10%;background:repeating-linear-gradient(90deg,#d75355,#ffb79b 11%,#f4776b 22%);border-radius:0 0 15% 13%;border-bottom:.8vmin solid #ffda7c;transform:scaleX(0);transform-origin:left;transition:transform .44s}
+.wing-curtains i+i{left:50%;right:10%;transform-origin:right}
+.wing[data-curtain=true] .wing-curtains{pointer-events:auto}
+.wing[data-curtain=true] .wing-curtains i{transform:scaleX(1.02)}
+.wing-door{width:min(24%,29vh);aspect-ratio:.71;bottom:42%;left:17%;translate:-50% 0;perspective:76vmin}
+.wing-door i{position:absolute;inset:13% 9% 3%;border-radius:50% 50% 0 0;border:.7vmin solid #fff5b4}
+.wing-door img{transform-origin:5% center;transition:transform .57s;position:relative}
+.wing-door[aria-pressed=true] img{transform:rotateY(72deg)}
+.wing-visitor{left:17%;translate:-50% 0;bottom:43%;width:min(14%,18vh);aspect-ratio:1;z-index:3;transition:bottom .4s,left .4s}
+.wing-visitor[data-in=true]{left:33%;bottom:32%;width:min(17%,26vh);z-index:4}
+.wing-main,.wing-other,.wing-toy,.wing-position{translate:-50% 0}
+.wing-main{left:21%;bottom:11%;width:min(35%,48dvh);height:35%}
+.wing-other{left:82%;bottom:28%;width:min(27%,34vh);height:35%}
+.wing-main:has(.wing-pillow){z-index:4}
+.wing-pillow{position:absolute;left:31%;width:38%;bottom:min(42%,61cqw);aspect-ratio:1}
+.wing-sleep{position:absolute;bottom:85%;color:#fff;font-size:6vmin;font-weight:1000;text-shadow:0 3px 4px #462591;animation:bob 1.9s infinite}
+.wing-seat{position:absolute;bottom:21%;height:100%;width:90%;left:5%}
+.wing-inside{position:absolute;inset:25% 12% 18%;border-radius:15%;background:linear-gradient(#612f70,#d57788);box-shadow:inset 0 1vmin 2vmin #591432bd;border:1vmin solid #ffdf81;transform-origin:left;animation:bench-fit .45s}
+.wing-surprise{width:min(13vw,18dvh);aspect-ratio:1;left:82%;translate:-50% 0;bottom:38%;z-index:3}
+.wing-position{position:absolute;z-index:5;width:min(28%,29vh);aspect-ratio:2/3;translate:-50% -100%;pointer-events:none}
+.wing-position:has(.wing-girl[style]){z-index:13}
+.wing-girl{inset:0;pointer-events:auto}
+.wing-girl span{display:block;width:100%;height:100%;filter:drop-shadow(0 1vmin 1vmin #501c4e52)}
+.wing-girl span img{position:absolute;left:25%;bottom:19%;width:50%}
+.wing-girl [data-pose=ride] img{width:126%;max-width:none;bottom:-16%;left:-13%;animation:royal-breathe 1s infinite}
+.wing-toy{left:74%;bottom:max(8%,var(--drag-clearance));width:min(19%,23vh);aspect-ratio:1;z-index:4}
+.wing-tea{position:absolute;inset:0;pointer-events:none}
+.wing-tea i{position:absolute;left:18%;bottom:47%;width:24%;aspect-ratio:1.22;border-radius:12% 12% 48% 48%;background:linear-gradient(90deg,#ef5565,#ffc2a8,#f35275);box-shadow:0 .4vmin #a53065;pointer-events:auto}
+.wing-tea i+i{left:55%}
+.wing-tea i:before{content:'';position:absolute;inset:-6% 0 70%;background:#ffefd6;border-radius:50%;border:.5vmin solid white}
+.wing-tea i[data-full=true]:before{background:#a6562d}
+.wing-tea i:after{content:'';position:absolute;inset:12% -30% 20% 75%;border:.6vmin solid #f7587b;border-radius:50%}
+.wing-notes{position:absolute;bottom:70%;color:#fff76c;width:22%;height:22%;animation:wing-rise .65s both}
+.wing-fly{top:13%;left:21%;width:clamp(43px,10vmin,86px);aspect-ratio:1;z-index:4;animation:wing-fly 5s ease-in-out infinite alternate}
+.wing-book{position:absolute;inset:0;z-index:15;display:grid;place-items:center;background:#291451a8;backdrop-filter:blur(4px)}
+.wing-book button:first-child{width:min(81vw,72dvh);aspect-ratio:1;border:1.4vmin solid #fff4d8;border-radius:6vmin;box-shadow:0 .6vmin #dfaa57,0 1.6vmin #e06080;background:ivory}
+.wing-book button img{object-fit:cover;border-radius:5vmin;animation:bench-fit .45s}
+.wing-book button:last-child,.wing-book button:first-child svg{background:white;color:#ca4870;border-radius:50%;width:clamp(44px,9vmin,72px);aspect-ratio:1}
+.wing-book button:last-child{right:4%;top:15%}
+.wing-book button:last-child svg{margin:auto}
+.wing-book button:first-child svg{position:absolute;right:-5%;top:46%;height:auto}
+.wing [data-dance=true]{animation:royal-bow .76s infinite}
+.wing-toy[data-effect=train]{animation:wing-rail 1.7s ease-in-out}
+.wing-toy[data-effect=pour]{animation:wing-pour 1.7s ease-in-out}
+@keyframes wing-rail{50%{transform:translateX(-48vw)}}
+@keyframes wing-pour{40%,65%{transform:translate(-39vw,-15dvh) rotate(-35deg)}}
+@keyframes wing-rise{to{translate:0 -130%;opacity:0}}
+@keyframes wing-fly{40%{translate:-9vw 3vh;rotate:18deg}100%{translate:-2vw 9vh;rotate:-20deg}}
+@media(orientation:portrait){
+  .wing-sky{width:34%;height:26%;top:17%}
+  .wing-door{width:26%;aspect-ratio:.59;bottom:44%;left:15%}
+  .wing-door img{object-fit:fill!important}
+  .wing-visitor{left:15%;bottom:46%;width:18vw}
+  .wing-lamp{top:25%;right:13%;width:16%}
+  .wing-position{width:33vw}
+  .wing-main{height:min(38vh,45vw);width:38%;left:21%}
+  .wing-other{height:min(33vh,36vw);width:28%;bottom:35%}
+  .wing-toy{bottom:15%;width:23%}
+  .wing-surprise{bottom:40%}
+  .wing-seat{height:135%}
+  .wing[data-room="2"] .wing-main{height:23vw}
+  .wing[data-room="2"] .wing-tea i{bottom:55%}
+  .wing[data-room="3"] .wing-seat{bottom:0}
+}
+@media(prefers-reduced-motion:reduce){.wing *{animation:none!important;transition:none!important}}

@@ -171,7 +171,7 @@ export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: 
       if (r < 1 && n >= 1) { setPin(null); goNext('roll', 300); }
       return n;
     });
-  });
+  }, .7);
   const flour = useMemo(() => Array.from({ length: 34 }, () => ({ x: 8 + Math.random() * 84, y: 8 + Math.random() * 84, s: 0.4 + Math.random() * 1.1 })), []);
 
   // ---------- 2) вырезать ----------
@@ -359,7 +359,7 @@ export const CookiesMission: React.FC<{ character: CharacterItem; soundEnabled: 
           <div ref={centerRef} {...(step === 'roll' ? rollRub : {})} onClick={step === 'cut' ? doughClick : undefined}
             className="relative cursor-pointer" style={{ width: DOUGH_W, height: `calc(${DOUGH_W} * 0.62)`, touchAction: 'none' }}>
             {/* деревянная доска */}
-            <div className="absolute inset-0 rounded-[8%/12%]" style={{ background: 'repeating-linear-gradient(90deg, #D9A066 0 22px, #CF955A 22px 26px, #DCA56C 26px 60px)', boxShadow: '0 14px 24px rgba(90,50,10,.35), inset 0 2px 0 rgba(255,255,255,.35)' }} />
+            <div className="cafe-board absolute inset-0"/>
             {flour.map((f, i) => <span key={i} className="absolute rounded-full bg-white/80 pointer-events-none" style={{ left: `${f.x}%`, top: `${f.y}%`, width: `${f.s}vmin`, height: `${f.s}vmin`, opacity: 0.35 + (1 - roll) * 0.4 }} />)}
             {/* пласт теста; после вырезания всех печенек «лишнее тесто» поднимается и уходит */}
             <div className="absolute rounded-[46%] pointer-events-none" style={{

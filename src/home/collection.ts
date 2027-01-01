@@ -55,7 +55,7 @@ const themed:Partial<Record<AllGameMode,string>>={
   fishing:'fish',bubbles:'fish',music:'piano',simon:'piano',coloring:'rainbow',numbers:'clock',
   letters:'books',doctor:'puppy',weather:'hot_air_balloon',domino:'car',popit:'balloon',memory:'kitty',
   dice:'castle',bedtime:'owl_sticker',emotions:'panda_sticker',bigsmall:'dino',tshirt:'drawers',
-  pancakes:'banana',burger:'fridge',straws:'shake',feed:'cookie_heart',birthday:'cake',puzzle:'castle',
+  assembly:'books',tools:'train',pancakes:'banana',burger:'fridge',straws:'shake',feed:'cookie_heart',birthday:'cake',puzzle:'castle',
 };
 export type Spot={id:string;x:number;y:number};
 export type Room={spots:Spot[]; paint:number; night:boolean};

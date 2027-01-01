@@ -292,13 +292,11 @@ export const IceCreamMission: React.FC<{ character: CharacterItem; soundEnabled:
 
       {step === 'freezer' && (
         <div className="flex flex-col items-center gap-[3vmin]">{needRow}
-        <div ref={centerRef} className="relative rounded-[3rem] bg-gradient-to-b from-[#E0F2FE] to-[#93C5FD] border-[6px] border-white shadow-2xl flex flex-col items-center justify-center"
-          style={{ width: 'min(62vmin, 520px)', height: 'min(50vmin, 420px)' }}>
-          <div className="absolute top-[6%] text-[9vmin] opacity-80">❄️</div>
-          <div className="flex flex-wrap justify-center gap-[2vmin] px-[6%]">
+        <div ref={centerRef} className="cafe-cooler relative">
+          <div className="absolute inset-x-[10%] top-[43%] bottom-[29%] flex items-center justify-center gap-[1vmin]">
             {uniq.map((f) => (
-              <div key={f} className="rounded-full bg-white/70 border-4 border-dashed border-[#60A5FA] flex items-center justify-center"
-                style={{ width: 'min(15vmin, 128px)', height: 'min(15vmin, 128px)' }}>
+              <div key={f} className="rounded-full bg-white/70 border-2 border-dashed border-[#60A5FA] flex items-center justify-center"
+                style={{ width: 'min(24%, 16vmin, 128px)', aspectRatio: 1 }}>
                 {basket.includes(f)
                   ? <img src={getIceCreamFlavorAssetUrl(f)!} alt="" className="w-[88%] h-[88%] object-contain animate-pop-in" />
                   : <img src={getIceCreamFlavorAssetUrl(f)!} alt="" className="w-[70%] h-[70%] object-contain opacity-40" />}

@@ -143,7 +143,7 @@ export const BurgerMission: React.FC<{ character: CharacterItem; soundEnabled: b
     }, 260);
     return () => window.clearInterval(iv);
   }, [onPan, flipped, soundEnabled]);
-  const flipDown = (e: React.PointerEvent) => { if (step === 'flip' && !flipped) flipStart.current = e.clientY; };
+  const flipDown = (e: React.PointerEvent) => { if (e.isPrimary && step === 'flip' && !flipped) flipStart.current = e.clientY; };
   const flipMove = (e: React.PointerEvent) => {
     if (step !== 'flip' || flipped || flipStart.current == null) return;
     if (flipStart.current - e.clientY > 40) { flipStart.current = null; doFlip(); }
@@ -223,7 +223,7 @@ export const BurgerMission: React.FC<{ character: CharacterItem; soundEnabled: b
       if (s < 1 && n >= 1) window.setTimeout(() => next(), 400);
       return n;
     });
-  });
+  }, .75);
 
   // ---------- подсказки ----------
   const shelf = useMemo(() => shuffle(LAYERS.filter((l) => l.id !== 'bun_top')), [recipe]);
@@ -273,7 +273,8 @@ export const BurgerMission: React.FC<{ character: CharacterItem; soundEnabled: b
 
   // сковородка с котлеткой
   const pan = (
-    <div ref={panRef} onPointerDown={flipDown} onPointerMove={flipMove} onPointerUp={() => { flipStart.current = null; }}
+    <div ref={panRef} onPointerDown={flipDown} onPointerMove={flipMove} onPointerCancel={()=>{flipStart.current=null}}
+      onPointerUp={e=>{if(e.isPrimary&&step==='flip'&&flipStart.current!==null){flipStart.current=null;doFlip()}}}
       className="relative w-[92%]" style={{ touchAction: 'none', perspective: '700px' }}>
       <img src={P('pan')} alt="" draggable={false} className="w-full pointer-events-none" />
       {onPan && (

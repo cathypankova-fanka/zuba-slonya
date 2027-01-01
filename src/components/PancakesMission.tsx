@@ -112,7 +112,7 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
       if (w < 1 && n >= 1) window.setTimeout(() => next(), 300);
       return n;
     });
-  });
+  }, 1);
 
   pourStop.current = pourIn.stop;
 
@@ -130,22 +130,23 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
     });
   };
   const pourHold = useHold(step === 'cook' && phase === 'pour' && !doneFx,pourBatter);
-  const flipDown = (e: React.PointerEvent) => { if (phase === 'flip') flipStart.current = e.clientY; };
-  const flipMove = (e: React.PointerEvent) => {
+  const flipDown = (e: React.PointerEvent) => { if (e.isPrimary && phase === 'flip') flipStart.current = e.clientY; };
+  const flip = () => {
     if (phase !== 'flip' || flipStart.current == null) return;
-    if (flipStart.current - e.clientY > 50) {
-      flipStart.current = null;
-      setPhase('fly');
-      soundEngine.playGamePop(soundEnabled, 7);
-      window.setTimeout(() => setGolden(true), 350);
-      window.setTimeout(() => {
-        const m = made + 1;
-        setMade(m);
-        if (m >= NEED) { next(); return; }
-        setSize(0); setGolden(false); setPhase('pour');
-        say('pc_more', soundEnabled);
-      }, 1300);
-    }
+    flipStart.current = null;
+    setPhase('fly');
+    soundEngine.playGamePop(soundEnabled, 7);
+    window.setTimeout(() => setGolden(true), 350);
+    window.setTimeout(() => {
+      const m = made + 1;
+      setMade(m);
+      if (m >= NEED) { next(); return; }
+      setSize(0); setGolden(false); setPhase('pour');
+      say('pc_more', soundEnabled);
+    }, 1300);
+  };
+  const flipMove = (e: React.PointerEvent) => {
+    if (e.isPrimary && flipStart.current != null && flipStart.current - e.clientY > 50) flip();
   };
 
   const spreadSyrup = (d:number) => {
@@ -156,7 +157,7 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
       return n;
     });
   };
-  const syrupRub = useRub(step === 'syrup' && !doneFx,spreadSyrup);
+  const syrupRub = useRub(step === 'syrup' && !doneFx,spreadSyrup,.65);
   const movePieces=useMovePieces(setTops,.08,.33);
   const addTop = (id: string, cx?: number, cy?: number) => {
     if (doneFx || tops.length >= 12) return;
@@ -200,7 +201,8 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
       <img src={golden ? P('pancake') : P('pancake_raw')} alt="" draggable={false}
         className="absolute inset-0 w-full h-full object-contain"
         style={{
-          transform: phase === 'fly' ? 'translateY(-90%) rotateX(180deg) scale(1.05)' : `scale(${size})`,
+          transform: `scale(${size})`,
+          animation: phase === 'fly' ? 'cafe-toss .79s both' : undefined,
           transition: phase === 'fly' ? 'transform 0.6s cubic-bezier(.3,1.4,.6,1)' : 'transform 0.1s',
           filter: phase === 'flip' && !golden ? 'sepia(0.35) saturate(1.3)' : undefined,
         }} />
@@ -257,7 +259,8 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
       {step === 'cook' && (
         <div className="flex items-end gap-[4vmin]">
           <Stove width={`calc(${PAN} * 1.05)`} burnerX={39}>
-          <div ref={panRef} {...pourHold.bind} onPointerDownCapture={flipDown} onPointerMove={flipMove}
+          <div ref={panRef} {...pourHold.bind} data-phase={phase} onPointerDownCapture={flipDown} onPointerMove={flipMove}
+            onPointerUp={e=>{if(e.isPrimary)flip()}} onPointerCancel={()=>{flipStart.current=null}}
             className="relative cursor-pointer" style={{ width: PAN, height: `calc(${PAN} * 0.654)`, perspective: '800px', ...pourHold.bind.style }}>
             <img src={P('pan')} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
             {(size > 0 || phase !== 'pour') && pancake}
@@ -272,7 +275,7 @@ export const PancakesMission: React.FC<{ character: CharacterItem; soundEnabled:
       )}
 
       {(step === 'syrup' || step === 'top') && (
-        <div ref={centerRef} {...(step === 'syrup' ? syrupRub : movePieces)} className="relative cursor-pointer editable-dish touch-none" style={step === 'syrup' ? syrupRub.style : undefined}>
+        <div ref={centerRef} {...(step === 'syrup' ? syrupRub : movePieces)} className="cafe-stand relative cursor-pointer editable-dish touch-none" style={step === 'syrup' ? syrupRub.style : undefined}>
           <Stack n={NEED} syrup={syrup} tops={tops} w="min(46vmin, 400px)" />
           {step === 'top' && <DoneButton className="absolute left-full top-1/2" show={tops.length>=3} onClick={()=>next()}/>}
         </div>

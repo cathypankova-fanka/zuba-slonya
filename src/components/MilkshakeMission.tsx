@@ -200,7 +200,7 @@ export const MilkshakeMission: React.FC<{ character: CharacterItem; soundEnabled
       <img src={P('blender')} alt="" draggable={false} className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
       {/* содержимое кувшина (поверх стекла) */}
       <div className="absolute overflow-hidden" style={{ left: '9%', width: '60%', top: '6%', height: '53%', borderRadius: '0 0 18% 18%' }}>
-        <div className="absolute inset-x-0 bottom-0 transition-[height,background] duration-500"
+        <div className="cafe-froth absolute inset-x-0 bottom-0 transition-[height,background] duration-500" data-mixing={blending}
           style={{ height: `${(pouring ? liquid * (1 - glass) : liquid) * 100}%`, background: mix > 0.05 ? `linear-gradient(${mixColor}, ${mixColor}dd)` : '#FFFFFF', opacity: 0.92, boxShadow: 'inset 0 6px 10px rgba(255,255,255,.6)' }} />
         {mix < 0.95 && inJar.map((id, i) => (
           <img key={id} src={item(id).src} alt="" className="absolute w-[42%] animate-pop-in"

@@ -598,6 +598,26 @@ export const DrinksPourCanvas: React.FC<DrinksPourCanvasProps> = ({
             lctx.fillRect(0, sy - 1 * k, targetW, 3 * k);
             lctx.globalAlpha = 1;
 
+            // Rising bubbles stay inside the liquid and use the existing vessel mask.
+            if (!props.isHotDrink && sim.level > .12) {
+              lctx.save();
+              const depth = curV.innerBotPx * k - sy - 12*k;
+              lctx.strokeStyle = '#ffffffa8';
+              lctx.lineWidth = k;
+              for (let i=0;i<14;i++) {
+                const f=(t*(.26 + .05*(i%4)) + i*.618)%1;
+                const x=(curV.cx + ((i*31)%87 - 43) + Math.sin(i+t*4)*4)*k;
+                const y=sy+9*k+depth*(1-f);
+                const r=(1.6+i%4)*k;
+                lctx.globalAlpha=Math.min(1,5*f,5*(1-f));
+                lctx.beginPath();
+                lctx.arc(x,y,r,0,Math.PI*2);
+                lctx.stroke();
+                lctx.fillRect(x-r*.5,y-r*.5,k,k);
+              }
+              lctx.restore();
+            }
+
             // Swirl highlights when stirring
             if (sim.stirEnergy > 0.05) {
               lctx.save();

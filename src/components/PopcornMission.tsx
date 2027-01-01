@@ -81,7 +81,7 @@ export const PopcornMission: React.FC<{ character: CharacterItem; soundEnabled: 
       if (s < 1 && n >= 1) window.setTimeout(() => next(), 300);
       return n;
     });
-  });
+  }, .85);
 
   // ---------- подсказки ----------
   const showGesture = useStepHint(step, 2400, 7000, step !== 'serve' && !doneFx);
