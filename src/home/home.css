@@ -112,3 +112,13 @@ body:has(.anna-home) .helper-corner {display:none}
 .nest-tray .nest-paint{background:linear-gradient(#ffa3d0,#8d5cf0)}
 .nest-tray .nest-puzzle{background:linear-gradient(#76e7ff,#3084ee)}
 .nest-dock nav button:nth-child(6){background:linear-gradient(#a6e66c,#3fb04f);box-shadow:0 .6vmin #2f8a45}
+
+.nest-play{
+  position:absolute;z-index:201;top:calc(var(--tool)*1.65 + env(safe-area-inset-top));
+  right:calc(4vmin + var(--tool));width:calc(1.7 * var(--tool));aspect-ratio:1.55;
+  background:#fff3cb;border:var(--rim) solid white;border-radius:26%;box-shadow:0 .6vmin #f9a344,0 1vmin 1.5vmin #66334166;
+}
+.nest-play span{position:absolute;inset:0;border-radius:20%}
+.nest-play svg,.nest-play img{position:absolute;right:-5%;bottom:-15%;width:44%;filter:drop-shadow(0 .3vmin .3vmin #733a23aa)}
+.nest-play svg{height:auto;background:#26c074;color:white;border:2px solid white;padding:6%;border-radius:50%}
+@media (prefers-reduced-motion:no-preference){.nest-play{animation:nest-hop .48s both}}

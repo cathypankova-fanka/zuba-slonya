@@ -7,10 +7,10 @@ import {sayRandom} from '../utils/voice';
 import {finishes,paint,plans,saveFinish,toolArt} from './projects';
 import {GestureHint,sparkleBurst,useStepHint} from './CookKit';
 import {HeroFace} from './PlayKit';
+import {useCarry,type XY} from './useCarry';
 import './Workshop.css';
 
-type XY={x:number;y:number};
-type Props={mode:'tools'|'assembly';character:CharacterItem;soundEnabled:boolean;visit:(room:number)=>void};
+type Props={mode:'tools'|'assembly';character:CharacterItem;soundEnabled:boolean;visit:(room:number)=>void;rideTrain:()=>void};
 const toys:{id:string;name:string;src:string;ratio:number;bolts:number[][];nails:number[][]}[]=[
   {id:'train',name:'Паровозик',src:art('train'),ratio:1.21,bolts:[[43,84],[79,80]],nails:[[27,19],[68,9]]},
   {id:'boat',name:'Парусник',src:'/assets/items/accessories/sailboat.webp',ratio:.96,bolts:[[23,77],[73,77]],nails:[[44,40],[47,62]]},
@@ -20,32 +20,6 @@ const toys:{id:string;name:string;src:string;ratio:number;bolts:number[][];nails
 const tools=['drill','driver','hammer'];
 const verbs=['Просверлить','Закрутить болт','Забить гвоздь'];
 const names=['Дрель','Шуруповёрт','Молоток'];
-
-function useCarry(drop:(index:number,at?:XY)=>void) {
-  const pointer=useRef<(XY & {id:number;index:number})|null>(null);
-  const [carry,move]=useState<(XY & {index:number})|null>(null);
-  const clear=()=>{pointer.current=null;move(null)};
-  const bind=(index:number)=>({
-    onPointerDown(e:React.PointerEvent){
-      if(!e.isPrimary||e.button!==0||pointer.current)return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY,index};
-    },
-    onPointerMove(e:React.PointerEvent){
-      const p=pointer.current;
-      if(p?.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>7)move({x:e.clientX,y:e.clientY,index});
-    },
-    onPointerCancel:clear,onLostPointerCapture:clear,
-    onPointerUp(e:React.PointerEvent){
-      const p=pointer.current;
-      if(p?.id!==e.pointerId)return;
-      clear();
-      drop(p.index,Math.hypot(e.clientX-p.x,e.clientY-p.y)>7?{x:e.clientX,y:e.clientY}:undefined);
-    },
-    onClick(e:React.MouseEvent){if(e.detail===0)drop(index)},
-  });
-  return {carry,bind};
-}
 
 // Reuse the same image and polygon on the shelf, under the finger and in the finished room.
 function fragment(path:string){
@@ -206,7 +180,7 @@ function Tools({index,sound,finish}:{index:number;sound:boolean;finish:()=>void}
   </>;
 }
 
-export function Workshop({mode,character,soundEnabled,visit}:Props){
+export function Workshop({mode,character,soundEnabled,visit,rideTrain}:Props){
   const furniture=mode==='assembly';
   const list=furniture?plans:toys;
   const [index,select]=useState(0),[round,reset]=useState(0),[done,win]=useState(false);
@@ -239,6 +213,9 @@ export function Workshop({mode,character,soundEnabled,visit}:Props){
     {done&&<div className="bench-actions" inert={!ready}>
       <button aria-label="Собрать заново" onClick={()=>pick(index)}><RotateCcw/></button>
       {furniture&&<button aria-label="Поставить в замке" onClick={()=>visit(plans[index].room)}><img alt="" src={art('house')}/></button>}
+      {!furniture&&list[index].id==='train'&&<button aria-label="Прокатиться на паровозике" onClick={rideTrain}>
+        <img src="/assets/rail/ticket.webp" alt=""/>
+      </button>}
       <button aria-label="Следующая игрушка" onClick={()=>pick((index+1)%list.length)}><ChevronRight/></button>
     </div>}
   </section>;

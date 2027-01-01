@@ -1,11 +1,13 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Armchair,ArrowDownToLine,Blocks,Brush,Check,ChevronRight,CloudOff,Heart,Image as Picture,Moon,Palette,Puzzle,Star,Sun,Undo2,Users,Utensils} from 'lucide-react';
+import {Play,Armchair,ArrowDownToLine,Blocks,Brush,Check,ChevronRight,CloudOff,Heart,Image as Picture,Moon,Palette,Puzzle,Star,Sun,Undo2,Users,Utensils} from 'lucide-react';
 import { CHARACTERS, type CharacterItem } from '../data/characters';
 import { puzzleBook } from '../data/puzzles';
 import type { AllGameMode } from '../data/kitchenData';
 import { soundEngine as sound } from '../utils/soundEngine';
 import { playVoice } from '../utils/voice';
 import { Doll } from '../components/TownWalk';
+import { previewStyle } from '../components/preview';
+import { MAP_MARKERS } from '../data/mapLayout';
 import { HouseMission } from '../components/HouseMission';
 import { sparkleBurst } from '../components/CookKit';
 import { Framed,usePictures } from '../utils/pictures';
@@ -20,6 +22,12 @@ const tabs=[
   ['furniture','Мебель',Armchair],['toys','Игрушки',Blocks],['food','Угощения',Utensils],
   ['friends','Пригласить друзей',Users],['pictures','Картины Анны',Picture],['decor','Обои и свет',Palette],
 ] as const;
+// Keep placing and playing with a toy separate. The preview only appears on selection.
+const activities:Partial<Record<string,AllGameMode>>={
+  train:'train',piano:'music',fish:'fishing',bear:'doctor',balloon:'bubbles',
+  oven:'pizza',mixer:'milkshake',fridge:'fruitart',tea:'cake',closet:'wardrobe',
+  clock:'numbers',rainbow:'coloring',books:'puzzle',bed:'bedtime',plant:'garden',
+};
 const paint=['#ffc5a0','#ccafff','#88ddff','#b3f690','#ffaccf','#ffe676'];
 const hues=[0,-95,182,98,-35,26];
 const people=new Map(CHARACTERS.map(c=>[guestId(c.id),c] as const));
@@ -196,6 +204,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
       zIndex:spot.id==='sun'||pageOf(spot.id)?1:Math.round(spot.y)+(item.group==='furniture'?0:item.group==='friends'?16:25)
     } as React.CSSProperties;
   };
+  const activity=activities[selected];
   if(classic)return <HouseMission character={character} soundEnabled={audio}/>;
   return <main className="anna-home" aria-label="Домик Анны" data-night={room.night}>
     <div className="nest-stage" ref={stage} aria-label={rooms[home.room]}
@@ -243,6 +252,11 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
         </button>
       </nav>
       {selected&&<button className="nest-btn nest-store" aria-label="Убрать на полку" onClick={()=>putAway(selected)}><ArrowDownToLine/></button>}
+      {activity&&!drag&&<button key={activity} className="nest-play" aria-label={'Играть — '+MAP_MARKERS.find(m=>m.mode===activity)?.aria}
+        onClick={()=>play(activity)}>
+        <span style={previewStyle(activity)}/>
+        {activity==='train'?<img src="/assets/rail/ticket.webp" alt=""/>:<Play fill="currentColor"/>}
+      </button>}
       {!isSaved()&&<CloudOff className="nest-off" aria-label="Изменения только до закрытия страницы"/>}
     </div>
     <aside className="nest-dock">

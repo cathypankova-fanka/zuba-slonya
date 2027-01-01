@@ -47,7 +47,7 @@ export const REMADE_MODES: string[] = ['face', 'tshirt', 'wash', 'shadow'];
 
 /** Маршрутизатор новых мини-игр. */
 export const PlayRouter: React.FC<{ mode: PlayMode | string; character: CharacterItem; soundEnabled: boolean; openPictures?:boolean;
-  visit:(room:number)=>void; fromHouse:(mode:AllGameMode)=>void; invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite,visit,fromHouse,openPictures }) => {
+  travel:(mode:'train'|'house')=>void; visit:(room:number)=>void; fromHouse:(mode:AllGameMode)=>void; invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite,visit,travel,fromHouse,openPictures }) => {
   const p = { character, soundEnabled };
   switch (mode) {
     case 'wardrobe': return <WardrobeGame soundEnabled={soundEnabled} initialModel={ride?.model} onSelect={onSelect} onRide={onRide}
@@ -71,7 +71,7 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'birthday': return <BirthdayMission {...p} />;
     case 'pasta': return <PastaMission {...p} />;
     case 'burger': return <BurgerMission {...p} />;
-    case 'assembly': case 'tools': return <Workshop visit={visit} key={mode} mode={mode} {...p}/>;
+    case 'assembly': case 'tools': return <Workshop rideTrain={()=>travel('train')} visit={visit} key={mode} mode={mode} {...p}/>;
     case 'straws': return <StrawGame {...p} />;
     case 'domino': return <DominoGame {...p} />;
     case 'marble': return <MarbleRun {...p} />;
@@ -79,7 +79,7 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'coins': return <CoinShopGame {...p} />;
     case 'fishing': return <FishingGame {...p} />;
     case 'lift': return <LiftGame {...p} onRide={()=>onRide(0)} />;
-    case 'train': return <TrainGame {...p} />;
+    case 'train': return <TrainGame home={()=>travel('house')} {...p} />;
     case 'dice': return <DiceGame {...p} />;
     case 'shoplist': return <ShopListGame {...p} />;
     case 'shopheroes': return <ShopHeroesGame {...p} />;

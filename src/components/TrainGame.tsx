@@ -1,198 +1,315 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CharacterItem } from '../data/characters';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, ChevronRight, RotateCcw, Shuffle } from 'lucide-react';
+import { CHARACTERS, type CharacterItem } from '../data/characters';
+import { hasReactionAnim, reactionAnimUrl } from '../data/reactionAssets';
+import { art, useGift } from '../home/collection';
 import { soundEngine } from '../utils/soundEngine';
-import { playVoice } from '../utils/voice';
-import { CookScreen, GestureHint, Plate, sparkleBurst, useStepHint } from './CookKit';
-import { Celebrate, P, say, shuffle } from './PlayKit';
+import { hasVoice, playVoice } from '../utils/voice';
+import { GestureHint, sparkleBurst, useStepHint } from './CookKit';
+import { HeroFace, shuffle } from './PlayKit';
+import { useCarry, type XY } from './useCarry';
+import './TrainGame.css';
 
-/**
- * Паровозик: вагончики с цифрами стоят вперемешку в депо — перетащи их к паровозику по порядку (1, 2, 3…),
- * каждый сцепленный называется вслух; собрали — «Ту-ту!», поезд уезжает.
- * Раунды: 1–3, 1–5, а в третьем вагончики уже стоят — положи в каждый столько игрушек, какая на нём цифра.
- */
-
-const COLORS = ['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7'];
-const ROUNDS: { kind: 'order' | 'load'; n: number }[] = [{ kind: 'order', n: 3 }, { kind: 'order', n: 5 }, { kind: 'load', n: 4 }];
-const CARGO = [P('apple'), P('strawberry'), P('banana'), P('teddy_happy'), P('cookie_zuba'), P('grape')];
-
-const Wheel: React.FC<{ x: string; spin: boolean }> = ({ x, spin }) => (
-  <span className={`absolute bottom-[-14%] w-[26%] aspect-square rounded-full ${spin ? 'animate-spin' : ''}`} style={{ left: x, background: 'radial-gradient(circle, #CBD5E1 0 22%, #334155 24% 62%, #0F172A 64%)', animationDuration: '.5s' }} />
-);
-
-const Wagon: React.FC<{ n: number; spin?: boolean; cargo?: number; need?: number }> = ({ n, spin = false, cargo = 0, need }) => (
-  <div className="relative w-full h-full">
-    {/* груз над вагоном */}
-    {cargo > 0 && (
-      <div className="absolute left-[6%] right-[6%] bottom-[78%] flex flex-wrap-reverse justify-center">
-        {Array.from({ length: cargo }).map((_, i) => <img key={i} src={CARGO[(n + i) % CARGO.length]} alt="" className="w-[42%] -mb-[8%] animate-pop-in object-contain" />)}
-      </div>
-    )}
-    <div className="absolute inset-x-0 bottom-[8%] top-[20%] rounded-lg flex items-center justify-center" style={{ background: `linear-gradient(${COLORS[(n - 1) % 5]}, color-mix(in srgb, ${COLORS[(n - 1) % 5]} 70%, #000))`, border: '3px solid rgba(0,0,0,.25)', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.35)' }}>
-      <span className="rounded-full bg-white flex items-center justify-center font-black text-[#1E293B] leading-none" style={{ width: '62%', aspectRatio: '1', fontSize: 'min(7vmin, 52px)' }}>{n}</span>
-    </div>
-    {need != null && (
-      <div className="absolute left-0 right-0 bottom-[-34%] flex justify-center gap-[6%]">
-        {Array.from({ length: need }).map((_, i) => <span key={i} className="rounded-full border-2 border-[#78350F]" style={{ width: '14%', aspectRatio: '1', background: i < cargo ? '#FACC15' : '#fff' }} />)}
-      </div>
-    )}
-    <Wheel x="8%" spin={spin} /><Wheel x="66%" spin={spin} />
-  </div>
-);
-
-const Loco: React.FC<{ spin: boolean; smoke: boolean }> = ({ spin, smoke }) => (
-  <div className="relative w-full h-full">
-    {smoke && ['0s', '.4s', '.8s'].map((d, i) => <span key={i} className="absolute left-[22%] bottom-[96%] text-[min(6vmin,40px)] r-fx" style={{ animationDelay: d }}>☁️</span>)}
-    <div className="absolute left-[16%] w-[16%] bottom-[60%] h-[28%] rounded-t-md" style={{ background: '#1E293B' }} />
-    <div className="absolute left-[4%] right-[34%] bottom-[8%] top-[36%] rounded-l-full" style={{ background: 'linear-gradient(#475569, #1E293B)' }} />
-    <div className="absolute right-[2%] w-[38%] bottom-[8%] top-[6%] rounded-md" style={{ background: 'linear-gradient(#EF4444, #B91C1C)', border: '3px solid #7F1D1D' }}>
-      <div className="absolute left-[18%] right-[18%] top-[14%] h-[34%] rounded bg-[#BAE6FD]" />
-    </div>
-    <div className="absolute left-[0%] bottom-[30%] w-[10%] aspect-square rounded-full bg-[#FDE047] shadow-[0_0_12px_#FDE047]" />
-    <Wheel x="6%" spin={spin} /><Wheel x="40%" spin={spin} /><Wheel x="70%" spin={spin} />
-  </div>
-);
-
-export const TrainGame: React.FC<{ character: CharacterItem; soundEnabled: boolean }> = ({ character, soundEnabled }) => {
-  const [runKey, setRunKey] = useState(0);
-  const [ri, setRi] = useState(0);
-  const round = ROUNDS[ri];
-  const done = ri >= ROUNDS.length;
-  const depotOrder = useMemo(() => (round ? shuffle(Array.from({ length: round.n }, (_, i) => i + 1)) : []), [ri, runKey]);
-  const [linked, setLinked] = useState<number[]>([]);
-  const [cargo, setCargo] = useState<number[]>([]);
-  const [leaving, setLeaving] = useState(false);
-  const [drag, setDrag] = useState<{ n: number; x: number; y: number } | null>(null);
-  const [bounce, setBounce] = useState<number | null>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const depotRef = useRef<HTMLDivElement>(null);
-  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const busy = useRef(false);
-  const portrait = window.innerHeight > window.innerWidth * 1.15;
-
-  useEffect(() => {
-    if (done) return;
-    setLeaving(false); busy.current = false;
-    if (round.kind === 'order') { setLinked([]); setCargo([]); say(ri === 0 ? 'tr_start' : 'tr_more', soundEnabled); }
-    else { setLinked(Array.from({ length: round.n }, (_, i) => i + 1)); setCargo(Array(round.n).fill(0)); say('tr_load', soundEnabled); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ri, runKey]);
-
-  const depart = () => {
-    busy.current = true;
-    window.setTimeout(() => { say('tr_go', soundEnabled); soundEngine.playGameReward(soundEnabled); setLeaving(true); }, 700);
-    window.setTimeout(() => setRi((i) => i + 1), 4200);
+const rail = (name:string) => '/assets/rail/'+name+'.webp';
+const star = '/assets/items/accessories/star_sticker.webp';
+const locations = [
+  {id:'station', title:'Вокзал', count:3, intro:'tr_start'},
+  {id:'sea', title:'Маяк', count:5, intro:'tr_more'},
+  {id:'castle', title:'Замок', count:4, intro:'tr_load'},
+];
+const toys = [
+  ['bear','Мишка'], ['car','Машинка'], ['duckling','Утёнок'], ['dino','Динозаврик'], ['soccer_ball','Мяч'],
+].map(([id,name])=>({name,src:'/assets/items/accessories/'+id+'.webp'}));
+const tints = [0,38,146,224,288];
+const numbers = (n:number) => Array.from({length:n},(_,i)=>i);
+type Stop = {
+  order:number[];
+  linked:number;
+  friends:CharacterItem[];
+  seats:(CharacterItem|null)[];
+  loads:number[][];
+};
+function newStop(index:number, hero:CharacterItem):Stop {
+  const count=locations[index].count;
+  const order=shuffle(numbers(count));
+  if(order.every((x,i)=>i===x)) order.reverse();
+  return {
+    order, linked:index===2?count:0,
+    friends:[hero,...shuffle(CHARACTERS.filter(f=>f.id!==hero.id)).slice(0,count-1)],
+    seats:Array(count).fill(null), loads:numbers(count).map(()=>[]),
   };
+}
+function whistle(enabled:boolean){
+  if(!enabled)return;
+  // Two overlapping pipes with a little pitch bend as the valve closes.
+  const ctx=soundEngine.ensureContext();
+  if(!ctx)return;
+  const t=ctx.currentTime;
+  for(const pitch of [530,682]){
+    const pipe=ctx.createOscillator(),gain=ctx.createGain();
+    pipe.type='sine';
+    pipe.frequency.setValueAtTime(pitch*.9,t);
+    pipe.frequency.linearRampToValueAtTime(pitch,t+.07);
+    pipe.frequency.setValueAtTime(pitch,t+.31);
+    pipe.frequency.linearRampToValueAtTime(pitch*.84,t+.5);
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.linearRampToValueAtTime(.052,t+.05);
+    gain.gain.setValueAtTime(.045,t+.29);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.52);
+    pipe.connect(gain).connect(ctx.destination);pipe.start(t);pipe.stop(t+.54);
+  }
+}
+function Wagon({index}:{index:number}){
+  return <span className="rail-wagon">
+    <img alt="" src={rail('wagon')} style={{filter:'hue-rotate('+tints[index]+'deg) brightness('+(index===1?1.52:1)+')'}}/>
+    <b>{index+1}</b>
+  </span>;
+}
+type Props = {character:CharacterItem; soundEnabled:boolean};
 
-  // ---------- сцепка вагончиков ----------
-  const tryLink = (n: number) => {
-    const next = linked.length + 1;
-    if (n !== next) {
-      setBounce(n); window.setTimeout(() => setBounce(null), 500);
-      soundEngine.playGamePop(soundEnabled, 1);
-      say('tr_wrong', soundEnabled); playVoice(`d_${next}`, soundEnabled);
+export function TrainGame({character,soundEnabled,home}:Props & {home:()=>void}){
+  const fresh=()=>locations.map((_,i)=>newStop(i,character));
+  const [stops,setStops]=useState(fresh);
+  const [tickets,stamp]=useState<number[]>([]);
+  const [index,select]=useState(0);
+  const [running,run]=useState(false);
+  const won=tickets.length===locations.length;
+  useGift(won);
+  function open(i:number){
+    if(running||i===index)return;
+    soundEngine.playGameFlip(soundEnabled);
+    select(i);
+  }
+  function update(stop:Stop){
+    setStops(prev=>prev.map((s,i)=>index===i?stop:s));
+  }
+  useEffect(()=>{
+    if(!running)return;
+    playVoice('tr_go',soundEnabled);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chugs=(reduced?[]:[260,550,810,1040,1240,1420,1580,1730,1870,2000]).map((ms,i)=>
+      window.setTimeout(()=>soundEngine.playClack(soundEnabled,i%2),ms));
+    const arrive=window.setTimeout(()=>{
+      const earned=tickets.includes(index)?tickets:[...tickets,index];
+      const next=locations.findIndex((_,i)=>!earned.includes(i));
+      soundEngine.playGameReward(soundEnabled);
+      stamp(earned);
+      update(newStop(index,character));
+      if(next!==-1)select(next);
+      else playVoice('tr_ok',soundEnabled);
+      run(false);
+    },reduced?1400:3100);
+    return ()=>{clearTimeout(arrive);chugs.forEach(clearTimeout)};
+  },[running]);
+  return <section className="rail" aria-label="Паровозик" data-place={locations[index].id} data-running={running}>
+    <div key={index} className="rail-landscape">
+      <img alt="" src={rail(locations[index].id)}/>
+    </div>
+    {!won?<React.Fragment>
+      <nav className="rail-map" aria-label="Остановки">
+        {locations.map((place,i)=><button type="button" key={place.id} aria-label={place.title} aria-pressed={i===index}
+          disabled={running} data-visited={tickets.includes(i)} onClick={()=>open(i)}>
+          <img alt="" src={rail(place.id)}/>
+          {tickets.includes(i)&&<img className="rail-stamp" alt="" src={rail('ticket')}/>}
+        </button>)}
+      </nav>
+      <Platform key={index} {...{character,soundEnabled,index,running,update}} stop={stops[index]} depart={()=>run(true)}/>
+    </React.Fragment>:<div className="rail-finale">
+      <div className="rail-road"/>
+      <div className="rail-portrait">
+        <img alt={character.name} src={hasReactionAnim(character.id,'partypop')&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+          ?reactionAnimUrl(character.id,'partypop'):character.imageSrc}/>
+      </div>
+      <div className="rail-prizes">{locations.map((p,i)=><img src={rail('ticket')} key={p.id} alt={p.title} style={{animationDelay:i*.13+'s'}}/>)}</div>
+      <div className="rail-actions">
+        <button aria-label="Домик Анны" onClick={home}><img src={art('house')} alt=""/></button>
+        <button aria-label="Ещё раз" onClick={()=>{stamp([]);setStops(fresh());select(0)}}><RotateCcw/></button>
+      </div>
+    </div>}
+  </section>;
+}
+
+type PlatformProps=Props & {index:number;stop:Stop;update:(s:Stop)=>void;running:boolean;depart:()=>void};
+function Platform({index,character,soundEnabled,stop,update,running,depart}:PlatformProps){
+  const {count,intro}=locations[index];
+  const {order,linked,friends,seats,loads}=stop;
+  const freight=index===2;
+  const coupling=linked<count;
+  const destination=coupling?linked:freight?loads.findIndex((l,i)=>l.length<i+1):seats.indexOf(null);
+  const ready=destination<0;
+  const stage=ready?'bell':coupling?'order':freight?'load':'board';
+  const [mistake,shake]=useState<number|null>(null);
+  const [puff,blow]=useState(0);
+  const [happy,smile]=useState(false);
+  const [aim,hover]=useState(-1);
+  const [surprise,show]=useState(0);
+  const track=useRef<HTMLDivElement>(null);
+  const slots=useRef<(HTMLDivElement|null)[]>([]);
+  const source=useRef<HTMLButtonElement>(null);
+  const target=useRef<HTMLDivElement>(null);
+  const bell=useRef<HTMLButtonElement>(null);
+  const shakeTimer=useRef(0),joyTimer=useRef(0),signalTime=useRef(-1000);
+  const freeSeat=(friend:CharacterItem)=>!seats.includes(friend);
+  const nextFriend=friends.findIndex(freeSeat);
+  const driver=freight?character:friends[0];
+
+  useEffect(()=>{
+    if(coupling||stage==='load')playVoice(intro,soundEnabled,undefined,'replace');
+    return ()=>{clearTimeout(shakeTimer.current);clearTimeout(joyTimer.current)};
+  },[]);
+  function cheer(){
+    clearTimeout(joyTimer.current);
+    smile(true);joyTimer.current=window.setTimeout(()=>smile(false),1050);
+  }
+  function signal(){
+    if(performance.now()-signalTime.current<550)return;
+    signalTime.current=performance.now();
+    whistle(soundEnabled);blow(n=>n+1);cheer();
+  }
+  function launch(){
+    if(!ready||running)return;
+    soundEngine.playOvenDing(soundEnabled);
+    signal();depart();
+  }
+  function oops(i:number){
+    shake(i);clearTimeout(shakeTimer.current);
+    shakeTimer.current=window.setTimeout(()=>shake(null),440);
+    soundEngine.playTapPop(soundEnabled,2);
+    if(coupling){
+      playVoice('tr_wrong',soundEnabled,undefined,'replace');
+      playVoice('d_'+(linked+1),soundEnabled);
+    }else if(freight)playVoice('tr_full',soundEnabled);
+  }
+  function place(item:number,into:number){
+    if(ready||running||into<0||into>=count)return;
+    if(coupling){
+      if(item!==linked||into!==linked)return oops(item);
+      update({...stop,linked:linked+1});
+      soundEngine.playClack(soundEnabled,linked);
+      playVoice('d_'+(linked+1),soundEnabled,undefined,'replace');
+    }else if(freight){
+      if(loads[into].length>=into+1)return oops(into);
+      const n=loads[into].length+1;
+      update({...stop,loads:loads.map((items,i)=>i===into?[...items,item]:items)});
+      soundEngine.playGamePop(soundEnabled,3+n);
+      playVoice('d_'+n,soundEnabled,undefined,'replace');
+    }else{
+      const friend=friends[item];
+      if(!friend||!freeSeat(friend))return;
+      if(seats[into])return oops(into);
+      update({...stop,seats:seats.map((f,i)=>i===into?friend:f)});
+      soundEngine.playGameOk(soundEnabled,into);
+      if(hasVoice('hero_'+friend.id))playVoice('hero_'+friend.id,soundEnabled,undefined,'replace');
+    }
+    cheer();
+    const box=slots.current[into]?.getBoundingClientRect();
+    if(box)sparkleBurst(box.left+box.width/2,box.top+box.height*.32,9);
+  }
+  function remove(i:number,j?:number){
+    if(running)return;
+    soundEngine.playGameFlip(soundEnabled);
+    if(freight)update({...stop,loads:loads.map((list,k)=>i===k?list.filter((_,idx)=>idx!==j):list)});
+    else update({...stop,seats:seats.map((f,k)=>k===i?null:f)});
+  }
+  function hit({x,y}:XY){
+    const row=track.current?.getBoundingClientRect();
+    if(!row||x<row.left-20||x>row.right+20||y<row.top-54||y>row.bottom+36)return -1;
+    // The engine also accepts the next wagon. Pick the closest slot when a finger straddles two cars.
+    if(coupling)return destination;
+    if(ready)return count;
+    let nearest=-1, distance=Infinity;
+    slots.current.forEach((slot,i)=>{
+      const r=slot?.getBoundingClientRect();
+      if(!r)return;
+      const d=Math.abs(x-r.left-r.width/2);
+      if(d<distance&&d<r.width/2+21){nearest=i;distance=d}
+    });
+    return nearest;
+  }
+  const {carry,bind}=useCarry((item,point)=>{
+    if(running)return;
+    if(ready){
+      if(!point||hit(point)!==-1)launch();
       return;
     }
-    const nl = [...linked, n]; setLinked(nl);
-    soundEngine.playClack(soundEnabled, n);
-    playVoice(`d_${n}`, soundEnabled, undefined, 'replace');
-    const el = slotRefs.current[n - 1]?.getBoundingClientRect();
-    if (el) sparkleBurst(el.left + el.width / 2, el.top + el.height / 2, 10);
-    if (nl.length >= round.n) depart();
-  };
-  const down = (n: number) => (e: React.PointerEvent) => {
-    if (busy.current || round.kind !== 'order') return;
-    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    setDrag({ n, x: e.clientX, y: e.clientY });
-  };
-  const move = (e: React.PointerEvent) => { if (drag) setDrag({ ...drag, x: e.clientX, y: e.clientY }); };
-  const up = (e: React.PointerEvent) => {
-    if (!drag) return;
-    const n = drag.n; setDrag(null);
-    const r = trackRef.current?.getBoundingClientRect();
-    const onTrack = r && e.clientY > r.top - 40 && e.clientY < r.bottom + 40;
-    // просто нажатие тоже работает: вагончик сам едет к паровозику
-    if (onTrack || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) tryLink(n);
-  };
-
-  // ---------- погрузка ----------
-  const load = (x: number, y: number) => {
-    if (busy.current || round.kind !== 'load') return;
-    const i = slotRefs.current.findIndex((el) => { const r = el?.getBoundingClientRect(); return r && x > r.left - 10 && x < r.right + 10 && y > r.top - 60 && y < r.bottom + 20; });
-    if (i < 0 || i >= round.n) return;
-    const need = i + 1;
-    if (cargo[i] >= need) { setBounce(need); window.setTimeout(() => setBounce(null), 500); say('tr_full', soundEnabled); return; }
-    const nc = cargo.map((c, k) => (k === i ? c + 1 : c)); setCargo(nc);
-    soundEngine.playGamePop(soundEnabled, 3 + nc[i]);
-    playVoice(`d_${nc[i]}`, soundEnabled, undefined, 'replace');
-    if (nc.every((c, k) => c >= k + 1)) depart();
-  };
-
-  const restart = () => { setRi(0); setRunKey((k) => k + 1); };
-  const hintOn = useStepHint(`${ri}-${linked.length}-${cargo.join()}`, 3000, 9000, !done && !busy.current);
-
-  if (done) {
-    return (
-      <CookScreen stepKey="done" stepIdx={ROUNDS.length} total={ROUNDS.length} done={false} bg="linear-gradient(#BAE6FD, #86EFAC)">
-        <Celebrate hero={character} runKey={runKey} soundEnabled={soundEnabled} onRestart={restart} />
-      </CookScreen>
-    );
+    place(item,point?hit(point):destination);
+  },p=>hover(hit(p)));
+  const hint=useStepHint([stage,linked,seats.filter(Boolean).length,loads.flat().length].join('-'),3200,7800,!running&&!carry);
+  function piece(i:number){
+    if(ready)return <img alt="" src={rail('bell')}/>;
+    if(coupling)return <Wagon index={i}/>;
+    if(freight)return <img alt="" src={toys[i].src}/>;
+    return <HeroFace hero={friends[i]} emotion="joy" size="100%"/>;
   }
-
-  const total = round.n;
-  const W = portrait ? 'min(96vw, 700px)' : 'min(120vmin, 1100px)';
-  const unit = `calc(${W} / ${total + 2})`; // ширина вагончика
-  const tray = round.kind === 'load'
-    ? CARGO.slice(0, 4).map((src, i) => <Plate key={i} src={src} label="" target={trackRef} onDrop={load} onPick={() => {
-        // нажатие: кладём в первый неполный вагончик
-        const k = cargo.findIndex((c, j) => c < j + 1);
-        const el = slotRefs.current[k]?.getBoundingClientRect();
-        if (el) load(el.left + el.width / 2, el.top + el.height / 2);
-      }} />)
-    : undefined;
-
-  return (
-    <CookScreen stepKey={`r${ri}`} stepIdx={ri} total={ROUNDS.length} done={false} tray={tray}
-      bg="linear-gradient(#BAE6FD 0%, #E0F2FE 46%, #86EFAC 46%, #4ADE80 100%)">
-      <div className="flex flex-col items-center justify-center gap-[5vmin] w-full h-full" onPointerMove={move} onPointerUp={up}>
-        {/* рельсы с поездом */}
-        <div ref={trackRef} className="relative" style={{ width: W, height: `calc(${unit} * 0.95)` }}>
-          <div className="absolute left-[-5%] right-[-5%] bottom-[-10%] h-[8%] rounded" style={{ background: 'repeating-linear-gradient(90deg, #78350F 0 10px, transparent 10px 26px), #64748B' }} />
-          <div className="absolute inset-0 flex items-end" style={{ transform: leaving ? 'translateX(130vw)' : 'none', transition: leaving ? 'transform 3s ease-in' : 'none' }}>
-            {/* вагончики: слоты справа налево от паровоза (паровоз впереди, справа) */}
-            {Array.from({ length: total }).map((_, i) => {
-              const n = total - i; // самый левый — последний
-              const has = linked.includes(n);
-              return (
-                <div key={n} ref={(el) => { slotRefs.current[n - 1] = el; }} className="relative h-full" style={{ width: unit, marginRight: '1%' }}>
-                  {has
-                    ? <div className={`w-full h-full ${bounce === n ? 'animate-[shakeX_.4s]' : ''}`}><Wagon n={n} spin={leaving} cargo={round.kind === 'load' ? cargo[n - 1] : 0} need={round.kind === 'load' ? n : undefined} /></div>
-                    : <div className="w-full h-[70%] mt-auto rounded-lg border-4 border-dashed border-white/80 flex items-center justify-center font-black text-white/90" style={{ fontSize: 'min(6vmin, 44px)', background: n === linked.length + 1 ? 'rgba(253,224,71,.45)' : 'transparent' }}>{n}</div>}
-                </div>
-              );
-            })}
-            <div className="relative h-full" style={{ width: `calc(${unit} * 1.5)`, transform: 'scaleX(-1)' /* фонарём вперёд, по ходу поезда */ }}><Loco spin={leaving} smoke={leaving || linked.length > 0} /></div>
-          </div>
-        </div>
-
-        {/* депо с вагончиками вперемешку */}
-        {round.kind === 'order' && (
-          <div ref={depotRef} className="flex flex-wrap justify-center gap-[3vmin] rounded-[2rem] bg-white/40 px-[3vmin] py-[3vmin]" style={{ maxWidth: W }}>
-            {depotOrder.filter((n) => !linked.includes(n)).map((n) => (
-              <div key={n} onPointerDown={down(n)} className={`relative cursor-grab touch-none ${bounce === n ? 'animate-[shakeX_.4s]' : ''}`}
-                style={{ width: unit, height: `calc(${unit} * 0.95)`, opacity: drag?.n === n ? 0.3 : 1 }}>
-                <Wagon n={n} />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {drag && (
-        <div className="fixed pointer-events-none z-50" style={{ left: drag.x, top: drag.y, width: unit, height: `calc(${unit} * 0.95)`, transform: 'translate(-50%,-60%) scale(1.1)' }}>
-          <Wagon n={drag.n} />
-        </div>
-      )}
-      <GestureHint show={hintOn} kind={round.kind === 'order' ? 'drag' : 'tap'} target={round.kind === 'order' ? trackRef : trackRef} from={round.kind === 'order' ? depotRef : undefined} />
-    </CookScreen>
-  );
-};
+  const choices=coupling?order:numbers(freight?toys.length:friends.length);
+  const nextChoice=coupling?linked:freight?0:nextFriend;
+  return <div className="rail-platform" data-phase={stage} data-wagons={count}>
+    <button className="rail-driver" aria-label={freight||ready?'Гудок':'Другие пассажиры'} disabled={running}
+      onClick={()=>{
+        if(freight){signal();return}
+        const available=shuffle(CHARACTERS.filter(f=>!friends.includes(f)));
+        if(ready){signal();return}
+        update({...stop,friends:friends.map(f=>freeSeat(f)?available.pop()??f:f)});
+        soundEngine.playGameFlip(soundEnabled);
+      }}>
+      <HeroFace hero={driver} emotion={happy?'joy':'curious'} size="100%"/>
+      {!freight&&!ready&&<Shuffle/>}
+    </button>
+    <button className="rail-landmark" aria-label={['Часы','Зажечь маяк','Салют'][index]} onClick={e=>{
+      show(k=>k+1);cheer();sparkleBurst(e.clientX,e.clientY);
+      if(index===0)soundEngine.playOvenDing(soundEnabled);
+      else soundEngine.playStickerChime(soundEnabled);
+    }}/>
+    {!!surprise&&<div className="rail-magic" key={surprise}>
+      {index===1?<i/>:numbers(9).map(i=><img key={i} alt="" src={index===0?star:'/assets/items/accessories/heart_sticker.webp'}
+        style={{left:(i*11+3)+'%',animationDelay:i*.07+'s'}}/>)}
+    </div>}
+    <div className="rail-road"/>
+    <div className="rail-train" ref={track}>
+      {numbers(count).reverse().map(i=>{
+        const linkedHere=i<linked;
+        const full=freight?loads[i].length>i:!!seats[i];
+        return <div className="rail-slot" key={i} ref={el=>{slots.current[i]=el;if(i===destination)target.current=el}}
+          data-index={i} data-linked={linkedHere} data-full={full} data-next={destination===i}
+          data-hover={!!carry&&aim===i} data-shake={!coupling&&mistake===i}>
+          {!linkedHere?<span className="rail-space">{i+1}</span>:<>
+            <Wagon index={i}/>
+            {freight?<React.Fragment>
+              <div className="rail-load">{loads[i].map((toy,j)=>
+                <button key={j} aria-label={'Снять — '+toys[toy].name} onClick={()=>remove(i,j)}><img alt="" src={toys[toy].src}/></button>
+              )}</div>
+              <div className="rail-dots">{numbers(i+1).map(j=><i key={j} data-on={j<loads[i].length}/>)}</div>
+            </React.Fragment>:seats[i]?
+              <button className="rail-passenger" aria-label={'Высадить — '+seats[i]!.name} onClick={()=>remove(i)}>
+                <HeroFace hero={seats[i]!} emotion={running?'joy':'curious'} size="100%"/>
+              </button>:!coupling&&<i className="rail-seat"/>}
+          </>}
+          {!running&&!full&&(!coupling||i===destination)&&
+            <button type="button" className="rail-place" aria-label={(coupling?'Прицепить вагон ':freight?'Погрузить в вагон ':'Посадить в вагон ')+(i+1)}
+              onClick={()=>place(nextChoice,i)}/>}
+        </div>;
+      })}
+      <button className="rail-engine" data-aim={!!carry&&ready&&aim===count} aria-label={ready&&!running?'Отправить поезд':'Дать гудок'} onClick={ready&&!running?launch:signal}>
+        <img src={art('train')} alt=""/>
+        {puff>0&&<img className="rail-toot" src="/assets/items/accessories/heart_sticker.webp" key={'heart'+puff} alt=""/>}
+        <span className="rail-chimney" key={puff}>{numbers(4).map(n=><i key={n}/>)}</span>
+      </button>
+    </div>
+    {running?<div className="rail-tunnel"><img alt="" src={rail('tunnel')}/></div>:
+      <div key={stage} className="rail-depot">
+        {ready?<button ref={bell} aria-label="Позвонить в колокольчик" className="rail-bell" {...bind(0)}>
+          {piece(0)}<ChevronRight/><ChevronRight/>
+        </button>:choices.map(i=>{
+          const used=coupling?i<linked:!freight&&!freeSeat(friends[i]);
+          const label=coupling?'Вагон '+(i+1):freight?toys[i].name:friends[i].name;
+          return <button key={i} aria-label={label} disabled={used} ref={i===nextChoice?source:undefined}
+            data-help={hint&&i===nextChoice} data-shake={coupling&&mistake===i} data-held={carry?.index===i} {...bind(i)}>
+            {used?<Check/>:piece(i)}
+          </button>;
+        })}
+      </div>}
+    {carry&&<div className="rail-carry" style={{left:carry.x,top:carry.y}}>{piece(carry.index)}</div>}
+    <GestureHint show={hint} kind={ready?'tap':'drag'} target={ready?bell:target} from={source}
+      itemSrc={freight&&!ready?toys[0].src:undefined}/>
+  </div>;
+}

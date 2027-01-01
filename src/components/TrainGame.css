@@ -1,0 +1,140 @@
+body:has(.rail) .helper-corner{display:none}
+.rail{
+  --line:55%;--sky:#28b6fa;--soil:#aaca25;--wood:#eda35f;
+  --ceiling:max(9px,env(safe-area-inset-top));--edge:max(3dvh,var(--drag-clearance));
+  position:fixed;inset:0;z-index:25;overflow:hidden;isolation:isolate;
+  background:linear-gradient(var(--sky),var(--sky) 32%,var(--soil) 45%);touch-action:none;user-select:none;
+}
+.rail[data-place=castle]{--sky:#b496ef;--wood:#f39a71}
+.rail button{touch-action:none;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.rail button:active:not(:disabled){scale:.95}
+.rail :is(img,svg){user-select:none;pointer-events:none;-webkit-user-drag:none;object-fit:contain}
+.rail-landscape{position:absolute;inset:0 0 calc(100% - var(--line)) 0;animation:rail-in .46s}
+.rail-landscape img{position:absolute;bottom:0;left:0;width:100%;height:min(100%,64vw);object-fit:cover;object-position:center 21%;mask-image:linear-gradient(transparent,#000 8%)}
+.rail-landscape:after{content:'';position:absolute;inset:auto 0 0;height:6%;background:linear-gradient(transparent,#76972877)}
+.rail-platform{position:absolute;inset:0}
+.rail-map{position:absolute;z-index:5;left:50%;translate:-50% 0;display:flex;align-items:center;gap:2.4vmin;top:var(--ceiling)}
+.rail-map:before{content:'';position:absolute;inset:45% 6%;background:repeating-linear-gradient(90deg,white 0 1vmin,#e98e1e 1vmin 2vmin);box-shadow:0 .4vmin .5vmin #79412555}
+.rail-map button{width:clamp(47px,min(16vw,14vh),100px);aspect-ratio:1.26;border:clamp(3px,.65vmin,6px) solid #fff;background:#fff;border-radius:33%;box-shadow:0 .72vmin #2789cc,0 1.65vmin 1.5vmin #59422759}
+.rail-map button[aria-pressed=true]{border-color:#ffdc45;box-shadow:0 0 0 .45vmin white,0 1vmin #ef972a,0 2vmin 1.6vmin #73332066;scale:1.08}
+.rail .rail-map button img:first-child{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;border-radius:27%}
+.rail-map button .rail-stamp{position:absolute;width:60%;right:-17%;bottom:-27%;rotate:-18deg;filter:drop-shadow(0 1px 1px #864116);animation:rail-pop .38s}
+.rail .rail-driver{position:absolute;right:max(3vmin,env(safe-area-inset-right));top:var(--ceiling);width:clamp(46px,12vmin,94px);aspect-ratio:1;z-index:5}
+.rail-driver>div,.rail-passenger>div,.rail-depot button>div,.rail-carry>div{border-width:clamp(2px,.66vmin,6px);box-shadow:0 .63vmin #ee8c40,0 1.3vmin 1.3vmin #56351862}
+.rail-driver svg{position:absolute;bottom:-6%;right:-10%;width:48%;height:48%;padding:5%;border-radius:50%;color:white;background:#9c4aef;stroke-width:3;border:2px solid white}
+.rail .rail-landmark{position:absolute;top:9%;height:32%;left:30%;width:40%}
+.rail-magic{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.rail-magic img{position:absolute;top:-10%;width:8vmin;animation:rail-rain 1.7s ease-in both}
+.rail-magic i{display:block;position:absolute;top:calc(var(--line) - min(48dvh,55vw));left:50%;width:80vw;height:26vh;translate:0 -50%;transform-origin:0 50%;background:linear-gradient(90deg,#fffe92,#fcff98a8,transparent);clip-path:polygon(0 48%,100% 0,100% 100%,0 52%);animation:rail-beam 1.9s both}
+.rail-road{position:absolute;inset:var(--line) 0 0;box-shadow:inset 0 4vmin 2vmin #7425005e;background:linear-gradient(#fff4cc40,#fffbef36),url('/assets/cook/counter_port.webp') center bottom/100% 175%,var(--wood)}
+.rail-road:before{content:'';position:absolute;left:0;top:-.3vmin;height:6vmin;width:100%;background:repeating-linear-gradient(90deg,#783923 0 .5vmin,#ae622e .5vmin 3.6vmin,#602912 3.6vmin 4vmin,transparent 4vmin 8vmin)}
+.rail-road:after{content:'';position:absolute;left:0;top:-.45vmin;height:2.1vmin;width:100%;background:linear-gradient(#e9f3ff 5%,#9fb5c8 36%,#456684 52%,#273853);box-shadow:0 .35vmin .45vmin #5c261495,0 3.8vmin #53697c,0 4.5vmin .66vmin #5027127d}
+.rail-train{position:absolute;bottom:calc(100% - var(--line));left:50%;translate:-50% 0;display:flex;align-items:end;justify-content:center;width:96%;height:25%;filter:drop-shadow(0 1vmin .6vmin #50342d55)}
+.rail-platform{--unit:min(20.6vw,23.5dvh,205px);--chip:min(26vw,19dvh,165px)}
+.rail-platform[data-wagons="5"]{--unit:min(14.55vw,21dvh,168px);--chip:min(17vw,17.4dvh,150px)}
+.rail-platform[data-wagons="4"]{--unit:min(17vw,19dvh,186px);--chip:min(17vw,16dvh,150px)}
+.rail-slot{position:relative;flex:0 0 var(--unit);aspect-ratio:1.39}
+.rail-wagon{width:100%;z-index:1;aspect-ratio:1.39;display:grid;place-items:center;position:relative;container-type:inline-size;pointer-events:none;animation:rail-pop .36s}
+.rail-wagon img,.rail-engine>img,.rail-tunnel>img{width:100%;height:100%;position:absolute;inset:0}
+.rail-wagon:after{content:'';position:absolute;inset:0;background:url('/assets/rail/wagon.webp') center/100% 100%;clip-path:polygon(0 61%,100% 61%,100% 100%,0 100%)}
+.rail-wagon b{z-index:1;font-size:clamp(17px,27cqw,54px);line-height:1;translate:0 -10%;font-weight:1000;color:#282546;letter-spacing:0}
+.rail-space{position:absolute;inset:1% 4% 5%;display:grid;place-items:center;border-radius:24%;background:#3a776491;border:clamp(2px,.6vmin,5px) dashed #fff9d6;color:white;font-size:calc(var(--unit)*.38);font-weight:1000;text-shadow:0 .45vmin .5vmin #7a3439}
+.rail-slot[data-next=true] .rail-space{background:#ffad18;box-shadow:inset 0 .4vmin 1.1vmin #ffff5899,0 0 1.8vmin .7vmin #fff7b2;animation:rail-glow 1s ease-in-out infinite alternate}
+.rail-engine[data-aim=true],.rail-slot[data-hover=true]{filter:drop-shadow(0 0 2px white) drop-shadow(0 0 1vmin #47fc54);scale:1.09;z-index:2}
+.rail .rail-engine{flex:0 0 calc(var(--unit)*1.44);aspect-ratio:294/243;transform-origin:bottom}
+.rail-engine>img{scale:-1 1}
+.rail .rail-engine .rail-toot{width:29%;height:auto;left:63%;top:-21%;scale:1;animation:rail-heart .87s both}
+@keyframes rail-heart{to{transform:translate(-80%,-150%) scale(1.35);opacity:0}}
+.rail-chimney{position:absolute;left:68%;width:17%;aspect-ratio:1;bottom:94%;pointer-events:none}
+.rail-chimney i{position:absolute;inset:0;background:radial-gradient(circle,#fff 48%,#fffb 56%,transparent 73%);animation:rail-puff 1.6s ease-out infinite both}
+.rail-chimney i:nth-child(2){animation-delay:.4s}
+.rail-chimney i:nth-child(3){animation-delay:.8s}
+.rail-chimney i:last-child{animation-delay:1.2s}
+.rail .rail-place{position:absolute;inset:-20% 0 0;min-height:44px;width:100%;z-index:2}
+.rail .rail-passenger,.rail-seat{position:absolute;width:84%;aspect-ratio:1;left:8%;bottom:82%;z-index:0;animation:rail-pop .38s}
+.rail-seat{background:#fff7c981;border:.55vmin dashed white;border-radius:50%}
+.rail-seat:after{content:'';position:absolute;inset:25%;clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%);background:white}
+.rail-platform[data-phase=board] .rail-place{top:-105%}
+.rail-load{position:absolute;bottom:94%;left:0;width:100%;display:grid;grid-template-columns:50% 50%;z-index:0}
+.rail-load button{aspect-ratio:1;border-radius:50%;background:#fff7d5;box-shadow:0 .45vmin .44vmin #68380751;border:clamp(1px,.36vmin,3px) solid white;animation:rail-pop .35s}
+.rail-load button:nth-child(-n+2){grid-row:2}
+.rail-load button:only-child{width:72%;grid-column:span 2;justify-self:center}
+.rail-load button:last-child:nth-child(3){translate:50% 0}
+.rail-load img{position:absolute;inset:2%;width:96%;height:96%}
+.rail-platform[data-phase=load] .rail-place{top:0}
+.rail-dots{position:absolute;left:0;right:0;top:calc(100% + 6.7vmin);display:flex;justify-content:center;gap:.45vmin}
+.rail-dots i{border-radius:50%;width:16%;max-width:2.7vmin;aspect-ratio:1;background:#825237;border:.4vmin solid white;box-shadow:0 .38vmin #80381b}
+.rail-dots i[data-on=true]{background:#ffde00;box-shadow:0 0 .75vmin #fff597}
+.rail-depot{position:absolute;display:flex;justify-content:center;align-items:center;gap:1.55vmin;left:50%;top:calc((var(--line) + 100% - var(--edge) + 10vmin)*.5);translate:-50% -50%;padding:1.6vmin 2vmin;border-radius:5vmin;
+ background:linear-gradient(#fffcdb,#ffc977);border:.6vmin solid white;box-shadow:inset 0 .6vmin #fff,0 1vmin #d98141,0 2vmin 2vmin #73341657;animation:rail-in .3s}
+.rail-depot button{display:grid;grid-template:100% / 100%;place-items:center;width:var(--chip);height:var(--chip);min-height:0;aspect-ratio:1;border-radius:29%;background:linear-gradient(white,#fff4db);box-shadow:inset 0 .8vmin #fff,0 .6vmin #e7a974;flex-shrink:0;cursor:grab}
+.rail-depot button[disabled]{background:#ffdb91;box-shadow:inset 0 .8vmin 1vmin #cc8a41}
+.rail-depot button>svg{width:53%;height:53%;padding:6%;background:#48c38d;border:2px solid white;color:white;stroke-width:4;border-radius:50%}
+.rail-depot button[data-held=true]{opacity:.47}
+.rail-depot button[data-help=true]{outline:.7vmin solid #ff9842}
+.rail-depot button>img,.rail-depot button>div{width:88%!important;height:88%!important;filter:drop-shadow(0 .6vmin .42vmin #883a1752)}
+.rail-depot .rail-wagon{width:100%}
+.rail-carry{position:fixed;translate:-50% -78%;width:min(26vmin,186px);aspect-ratio:1;pointer-events:none;z-index:12;display:grid;place-items:center;filter:drop-shadow(0 2vmin 1vmin #562e2055)}
+.rail-carry img{height:100%;width:100%}
+.rail [data-shake=true]{animation:shakeX .4s}
+.rail-depot:has(.rail-bell){background:none;border:none;box-shadow:none;padding:0}
+.rail-depot button.rail-bell{display:flex;height:auto;aspect-ratio:1.67;width:min(52vw,31dvh,255px);background:linear-gradient(#b1fc4a,#1fba78);border:1vmin solid white;box-shadow:0 1vmin #0c805c,0 2vmin 1.8vmin #54210754;padding:1% 9%}
+.rail .rail-bell img{width:59%!important;height:112%!important;transform-origin:50% 15%;animation:rail-ring 1.2s ease-in-out infinite}
+.rail .rail-bell svg{flex-shrink:0;background:none;border:0;width:35%;height:60%;padding:0;margin-left:-11%}
+.rail-tunnel{position:absolute;bottom:calc(100% - var(--line) - 6vmin);right:-41vmin;width:40vmin;aspect-ratio:1.27;transform-origin:50% 70%;animation:rail-tunnel 3s both}
+.rail[data-running=true] .rail-train{animation:rail-out 2.8s ease-in both}
+.rail[data-running=true] .rail-slot,.rail[data-running=true] .rail-engine{animation:rail-ride .27s infinite alternate}
+.rail[data-running=true] .rail-road:before{animation:rail-ties .22s linear infinite}
+.rail[data-running=true] .rail-landscape img{animation:rail-pass 3s both}
+.rail[data-running=true] .rail-passenger{animation:rail-wave .4s infinite alternate}
+.rail-finale{position:absolute;inset:0;background:#42144735}
+.rail-portrait,.rail-prizes,.rail-actions{position:absolute;left:50%;translate:-50% -50%;display:flex;align-items:center;gap:3vmin}
+.rail-portrait{top:29%;width:min(53vw,38dvh,350px);aspect-ratio:1;border:1vmin solid white;background:#ffdfaa;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1vmin gold,0 1.8vmin 2vmin #57202375}
+.rail .rail-portrait img{width:100%;height:100%;object-fit:cover;object-position:top}
+.rail-prizes{top:55%}
+.rail-prizes img{width:21vmin;rotate:-12deg;animation:rail-pop .45s backwards;filter:drop-shadow(0 1vmin .7vmin #6f381780)}
+.rail-prizes img:nth-child(2){rotate:3deg}
+.rail-prizes img:last-child{rotate:14deg}
+.rail-actions{top:78%;gap:6vmin}
+.rail-finale .rail-actions button:first-child{background:linear-gradient(white,#ffdb8d);box-shadow:0 1vmin #c57834}
+.rail-actions img{width:90%}
+.rail-finale button{border-radius:50%;border:1vmin solid white;width:clamp(62px,15vmin,130px);aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(#86f73b,#0cb381);box-shadow:0 1vmin #13834b}
+.rail-finale svg{width:67%;height:67%;color:white;stroke-width:3}
+@keyframes rail-in{from{opacity:0;scale:.96}}
+@keyframes rail-pop{from{opacity:0;scale:.25}65%{scale:1.12}}
+@keyframes rail-glow{to{box-shadow:inset 0 1vmin 1vmin #fff78b,0 0 1vmin 1vmin #fff9c8;scale:1.06}}
+@keyframes rail-rain{0%{translate:0 -10vh}100%{translate:0 120vh;rotate:220deg}}
+@keyframes rail-beam{0%{opacity:0;rotate:-60deg}30%{opacity:1}100%{rotate:230deg;opacity:0}}
+@keyframes rail-puff{from{scale:.45;opacity:.97}to{scale:2;translate:-340% -300%;opacity:0}}
+@keyframes rail-out{0%,15%{transform:translateX(0)}100%{transform:translateX(110vw)}}
+@keyframes rail-ride{to{transform:translateY(-2%)}}
+@keyframes rail-pass{to{transform:scale(1.13) translateX(-5%)}}
+@keyframes rail-ties{to{background-position:-8vmin 0}}
+@keyframes rail-wave{to{transform:translateY(-9%) rotate(9deg)}}
+@keyframes rail-ring{0%,100%{rotate:-9deg}50%{rotate:9deg}}
+@keyframes rail-tunnel{0%,48%{transform:translateX(0)}85%,100%{transform:translateX(-43vmin)}}
+@media (orientation:landscape){
+  .rail-map{left:max(97px,12vw);translate:0}
+  .rail-landscape img{mask-image:none;object-position:center 0}
+}
+@media (orientation:portrait){
+  .rail{--line:56%}
+  .rail-landscape img{height:min(44dvh,85vw);width:100%;object-position:center bottom}
+  .rail-magic i{top:calc(var(--line) - min(39dvh,75vw))}
+  .rail-depot{top:calc(79% - var(--edge)*.28)}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .rail{--line:54%}
+  .rail-map button{width:13dvh}
+  .rail-depot{top:calc(100% - var(--edge) - 11.6dvh)}
+  .rail-platform{--chip:17dvh}
+  .rail-platform[data-wagons="5"],.rail-platform[data-wagons="4"]{--chip:16dvh}
+  .rail-platform[data-phase=load] .rail-depot{padding-block:1vmin}
+  .rail-depot button.rail-bell{width:28dvh}
+  .rail-road:before{height:4.7vmin}
+  .rail-dots{top:calc(100% + 6.3vmin)}
+}
+@media (prefers-reduced-motion:reduce){
+  .rail *,.rail *:before,.rail *:after{animation:none!important;transition:none!important}
+  .rail-magic,.rail-chimney,.rail-tunnel,.rail-toot{display:none}
+}
