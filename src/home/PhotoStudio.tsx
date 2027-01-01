@@ -7,13 +7,14 @@ import {playVoice} from '../utils/voice';
 import {useCarry} from '../components/useCarry';
 import {club,loft,printPhoto,type Print,type Snapshot} from './collection';
 import {walls} from './Neighborhood';
+import {finds} from './world';
 import './photos.css';
 
 const hats=['party_hat','crown','bunny_ears','cowboy_hat','flower_crown','wizard_hat','bow','chef_hat','frog_hat','pirate_hat'];
 const labels=['Колпачок','Корона','Заячьи ушки','Ковбойская шляпа','Венок','Шляпа волшебника','Бант','Колпак повара','Шапка лягушонка','Пиратская шляпа'];
 const moods=['joy','laugh','surprised','shy','sleepy','curious'];
 const hat=(id:string)=>'/assets/items/accessories/'+id+'.webp';
-const scenes=[...walls,club('night')];
+const scenes=[...walls,club('night'),...finds.map(w=>w.wall)];
 const borders=['#ff79a1','#04b78f','#ffb433','#9257e9','#27aeef'];
 const people=new Map(CHARACTERS.map(c=>[c.id,c]));
 type Face=Snapshot['people'][number];

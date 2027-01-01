@@ -3,7 +3,8 @@ import {ArrowRight,Check,Map,Truck,X} from 'lucide-react';
 import type {CharacterItem} from '../data/characters';
 import {goodById} from '../data/shopGoods';
 import {Doll} from '../components/TownWalk';
-import {art,byId,club,loft,outside,rooms,useHome} from './collection';
+import {sections,wing} from './world';
+import {art,byId,club,loft,localSpots,outside,rooms,useHome} from './collection';
 import './neighborhood.css';
 
 export const roomIcons=['sofa','bed','tea','tree','slide','boat'].map(id=>byId.get(id)!.src).concat(club('loft'));
@@ -52,17 +53,25 @@ export function Window({children,close,name}:VisitProps){
   </dialog>;
 }
 
-export function Atlas({close,go}:{close:()=>void;go:(i:number)=>void}){
-  const {room,delivery,rooms:layout}=useHome();
+export function Atlas({close,go}:{close:()=>void;go:(i:number,zone:number)=>void}){
+  const {room,zone=0,delivery,rooms:layout,owned}=useHome();
   return <Window close={close} name="Дом и окрестности">
-    <div className="garden-atlas">{rooms.map((name,i)=>
-      <button key={i} aria-label={'Перейти — '+name} aria-pressed={room===i} onClick={()=>go(i)}
-        style={{backgroundImage:'url('+(i===loft&&layout[i].night?club('night'):walls[i])+')'}}>
-        <img src={roomIcons[i]} alt=""/>
-        <span>{layout[i].spots.filter(s=>s.id.startsWith('friend-')).slice(0,3).map(s=>
-          <img key={s.id} alt={byId.get(s.id)!.name} src={byId.get(s.id)!.src}/>)}</span>
-        {i===3&&!!delivery.length?<img alt="Доставка" src={outside('van')}/>:room===i&&<Check/>}
-      </button>)}</div>
+    <div className="world-atlas">{rooms.map((name,i)=>
+      <div key={i}>{sections.map(z=>{
+        const w=wing(i,z),spots=localSpots(layout[i],z);
+        const here=room===i&&zone===z;
+        const photo=w?.wall??(i===loft&&layout[i].night?club('night'):walls[i]);
+        const truck=delivery.length>0&&(spots.some(s=>s.id==='van')||
+          (i===3&&!z&&!layout.some(r=>r.spots.some(s=>s.id==='van'))));
+        return <button key={z} aria-label={'Перейти — '+(w?.name??name)} aria-pressed={here}
+          onClick={()=>go(i,z)} data-main={!w} style={{backgroundImage:'url('+photo+')'}}>
+          {!w&&<img className="world-icon" src={roomIcons[i]} alt=""/>}
+          <span>{spots.filter(s=>s.id.startsWith('friend-')).slice(0,3).map(s=>
+            <img key={s.id} alt={byId.get(s.id)!.name} src={byId.get(s.id)!.src}/>)}</span>
+          {truck?<img className="world-icon" alt="Доставка" src={outside('van')}/>:here?<Check/>:
+            w&&owned.includes(w.toy.id)?<img className="world-stamp" alt={w.toy.name} src={w.toy.src}/>:null}
+        </button>;
+      })}</div>)}</div>
   </Window>;
 }
 

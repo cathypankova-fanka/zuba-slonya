@@ -4,6 +4,7 @@ import { COLORING_PAGES } from '../data/coloringPages';
 import { puzzlePages } from '../data/puzzles';
 import type { AllGameMode } from '../data/kitchenData';
 import { GROCERY } from '../data/shopGoods';
+import {finds,sections,wing} from './world';
 import { DishMode } from '../utils/wishes';
 
 export const rooms = ['Гостиная','Спальня','Кухня','Двор','Площадка','Пляж','Домик на дереве'];
@@ -65,9 +66,15 @@ const groceries=GROCERY.filter(g=>g.id!=='apple').map(g=>({
   id:snackId(g.id),name:g.name,size:12,src:g.src,group:'food' as const,
 }));
 export const guestId=(id:string)=>'friend-'+id;
-export const catalog:Item[]=[...items,...outdoor,...groceries,...CHARACTERS.map(c=>({
+export const isGuest=(id:string)=>id.startsWith('friend-');
+export const isRoyal=(id:string)=>id.startsWith('friend-princess-');
+const royal=['Хи-Хи','Вау','Пиу','Ой'].map((name,i)=>({
+  id:guestId('princess-'+i),name:'Принцесса '+name,size:25,group:'friends' as const,
+  src:'/assets/princess/helpers/'+['hihi','vau','piu','oi'][i]+'.webp',
+}));
+export const catalog:Item[]=[...items,...outdoor,...groceries,...finds.map(w=>w.toy),...CHARACTERS.map(c=>({
   id:guestId(c.id), name:c.name, size:18, src:c.imageSrc, group:'friends' as const,
-})),...COLORING_PAGES.map(page=>({
+})),...royal,...COLORING_PAGES.map(page=>({
   // Anna's own finished pages: never a prize, so they stay out of `objects`.
   id:'art-'+page, name:'Картина Анны', size:15, src:'', group:'pictures' as const,
 })),...[...puzzlePages.values()].map(({page,name,src})=>({
@@ -84,9 +91,9 @@ const themed:Partial<Record<AllGameMode,string>>={
   dice:'castle',bedtime:'owl_sticker',emotions:'panda_sticker',bigsmall:'dino',tshirt:'drawers',
   fir:'bear',assembly:'books',tools:'train',pancakes:'banana',burger:'fridge',straws:'shake',feed:'cookie_heart',birthday:'cake',puzzle:'castle',
 };
-export type Spot={id:string;x:number;y:number;level?:number};
+export type Spot={id:string;x:number;y:number;level?:number;zone?:number;holds?:string};
 export type Room={spots:Spot[]; paint:number; night:boolean};
-export type Layout={room:number; rooms:Room[]};
+export type Layout={room:number; rooms:Room[];zone?:number;visited?:string[]};
 export type Snapshot={scene:number;people:{id:string;hat:string;mood:string}[];border:number};
 export type Print=Snapshot & {key:string};
 export const isPrint=(id:string)=>id.startsWith('print-');
@@ -99,7 +106,7 @@ function isPhoto(pic:Print){
     &&pic.people.length>0&&pic.people.length<=3&&pic.people.every(f=>f&&CHARACTERS.some(c=>c.id===f.id)
       &&typeof f.hat==='string'&&typeof f.mood==='string');
 }
-type Home=Layout & {photos:Print[];owned:string[]; gifts:string[];pantry:string[];delivery:string[];companion?:string};
+type Home=Layout & {visited:string[];photos:Print[];owned:string[]; gifts:string[];pantry:string[];delivery:string[];companion?:string};
 const initial=(paint:number,...placed:[string,number,number][]):Room=>({
   paint,night:false,spots:placed.map(([id,x,y])=>({id,x,y})),
 });
@@ -134,6 +141,12 @@ export function autoPosition(id:string,spots:Spot[]){
   return candidates.sort((a,b)=>distance(b)-distance(a))[0];
 }
 
+// Old saves have no zone field. Their coordinates refer to the central room.
+export const inZone=(spot:Spot,zone=0)=>(spot.zone??0)===zone;
+export function localSpots(room:Room,zone=0){
+  return room.spots.filter(s=>inZone(s,zone));
+}
+const findIds=new Set(finds.map(w=>w.toy.id));
 let saved=true;
 function read():Home {
   try{
@@ -156,14 +169,22 @@ function read():Home {
         const food=(ids:string[])=>Array.isArray(ids)?ids.filter(id=>GROCERY.some(g=>g.id===id)):[];
         h.delivery=food(h.delivery);
         h.pantry=food(h.pantry);
-        h.owned=Array.from(new Set([...basic,...h.owned.filter(i=>objects.includes(i)),...h.pantry.map(snackId)]));
+        h.zone=sections.includes(h.zone??0)?h.zone:0;
+        h.visited=Array.isArray(h.visited)?h.visited.filter(id=>findIds.has(id)):[];
+        h.owned=Array.from(new Set([...basic,...h.owned.filter(i=>objects.includes(i)||findIds.has(i)),...h.pantry.map(snackId)]));
         h.gifts=Array.from(new Set(h.gifts.filter(i=>objects.includes(i)&&!h.owned.includes(i))));
-        h.rooms.forEach(r=>{r.spots=r.spots.filter(s=>byId.has(s.id)&&Number.isFinite(s.x)&&Number.isFinite(s.y))});
+        h.rooms.forEach(r=>{r.spots=r.spots.filter(s=>byId.has(s.id)&&Number.isFinite(s.x)&&Number.isFinite(s.y)).map(s=>sections.includes(s.zone??0)?s:{...s,zone:0})});
+        const placed=new Set(h.rooms.flatMap(r=>r.spots.map(s=>s.id)));
+        for(const r of h.rooms)for(const s of r.spots){
+          if(!s.holds)continue;
+          if(!isGuest(s.id)||!findIds.has(s.holds)||!h.owned.includes(s.holds)||placed.has(s.holds))delete s.holds;
+          else placed.add(s.holds);
+        }
         return h;
       }
     }
   }catch{ /* A new room is still playable without storage. */ }
-  return {room:0,rooms:starter,photos:[],owned:basic,gifts:['pony'],delivery:[],pantry:[]};
+  return {room:0,zone:0,visited:[],rooms:starter,photos:[],owned:basic,gifts:['pony'],delivery:[],pantry:[]};
 }
 let home=read();
 const listeners=new Set<()=>void>();
@@ -185,42 +206,69 @@ export function printPhoto(scene:Snapshot){
   update({photos:[photo,...home.photos]});
   return photo;
 }
-export function bringFriends(ids:string[],room=home.room){
+function carrying(id:string){
+  return home.rooms.flatMap(r=>r.spots).find(s=>s.id===id)?.holds;
+}
+export function bringFriends(ids:string[],room?:number){
+  const destination=room??home.room,zone=room===undefined?home.zone??0:0;
   const requested=new Set(ids.map(guestId));
-  const places=home.rooms.map((r,i)=>({...r,spots:i===room?[...r.spots]:r.spots.filter(s=>!requested.has(s.id))}));
-  const spots=places[room].spots;
+  const places=home.rooms.map((r,i)=>({...r,spots:r.spots.filter(s=>
+    !requested.has(s.id)||(i===destination&&inZone(s,zone)))}));
+  const here=places[destination];
   for(const id of requested){
-    if(byId.has(id)&&!spots.some(s=>s.id===id))spots.push(autoPosition(id,spots));
+    if(byId.has(id)&&!here.spots.some(s=>s.id===id))here.spots.push({...autoPosition(id,localSpots(here,zone)),zone,holds:carrying(id)});
   }
-  update({rooms:places,room});
+  update({rooms:places,room:destination,zone});
 }
 // Revisit a moved tree in its own room. Never add a second copy.
 export function showFir(){
   const place=home.rooms.findIndex(r=>r.spots.some(s=>s.id==='fir'));
-  if(place!==-1){update({room:place});return}
+  if(place!==-1){visitPlace(place,undefined,home.rooms[place].spots.find(s=>s.id==='fir')!.zone);return}
   const rooms=home.rooms.slice();
   rooms[0]={...rooms[0],spots:[...rooms[0].spots,{id:'fir',x:65,y:55}]};
-  update({room:0,rooms});
+  update({room:0,rooms,zone:0});
 }
 export function hangPhoto(id:string){
   if(!home.photos.some(photo=>photo.key===id))return;
   const room=home.room;
-  if(home.rooms[room].spots.some(s=>s.id===id))return;
+  const zone=home.zone??0;
+  if(localSpots(home.rooms[room],zone).some(s=>s.id===id))return;
   const places=home.rooms.map(r=>({...r,spots:r.spots.filter(s=>s.id!==id)}));
-  places[room].spots.push(autoPosition(id,places[room].spots));
+  places[room].spots.push({...autoPosition(id,localSpots(places[room],zone)),zone});
   update({rooms:places});
 }
 export function follow(id:string){update({companion:id})}
-export function visitPlace(room:number,held?:string){
-  const id=home.companion;
-  const spots=home.rooms[room].spots;
-  if(!id||id===held||!id.startsWith('friend-')||!byId.has(id)||spots.some(s=>s.id===id)){
-    update({room});return;
-  }
-  const guest=autoPosition(id,spots);
-  update({room,rooms:home.rooms.map((r,i)=>({...r,spots:i===room?[...r.spots,guest]:r.spots.filter(s=>s.id!==id)}))});
+// Preview the same host while panning as the one that greets us on arrival.
+// A placed guest never leaves Anna's chosen spot without her asking.
+export function hostOnArrival(state:Home,room:number,zone:number):Spot|undefined{
+  const side=wing(room,zone);
+  if(!side||state.visited.includes(side.toy.id))return;
+  const id=guestId(side.host);
+  if(!byId.has(id)||state.rooms.some(r=>r.spots.some(s=>s.id===id)))return;
+  return {id,x:25,y:81,zone};
 }
-export function saveLayout({room,rooms}:Layout){ update({room,rooms}); }
+export function visitPlace(room:number,held?:string,zone=0){
+  const id=home.companion;
+  const side=wing(room,zone);
+  const first=side&&!home.visited.includes(side.toy.id);
+  const visited=first?[...home.visited,side.toy.id]:home.visited;
+  const host=hostOnArrival(home,room,zone);
+  const move=id&&id!==held&&byId.has(id)&&id.startsWith('friend-')&&!localSpots(home.rooms[room],zone).some(s=>s.id===id);
+  if(!host&&!move){update({room,zone,visited});return}
+  const places=home.rooms.map(r=>({...r,spots:r.spots.filter(s=>!move||s.id!==id)}));
+  const here=places[room];
+  if(host&&host.id!==id&&host.id!==held)here.spots.push(host);
+  if(move&&id){
+    const local=localSpots(here,zone);
+    const point=side&&local.every(s=>Math.abs(s.x-50)>15)?{id,x:50,y:91}:autoPosition(id,local);
+    here.spots.push({...point,zone,holds:carrying(id)});
+  }
+  update({room,zone,visited,rooms:places});
+}
+export function saveLayout({room,rooms,zone=0,visited=home.visited}:Layout){ update({room,rooms,zone,visited}); }
+export function collectFind(id:string){
+  if(findIds.has(id)&&!home.owned.includes(id))update({owned:[...home.owned,id]});
+}
 // A new parcel never overwrites an uncollected one. Foods are reusable like the other dollhouse props.
 export function deliver(ids:string[]){
   update({delivery:[...home.delivery,...ids]});

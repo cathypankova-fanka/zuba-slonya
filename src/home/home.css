@@ -10,13 +10,13 @@ body:has(.anna-home) .helper-corner {display:none}
 .anna-home img,.anna-home svg{pointer-events:none;-webkit-user-drag:none}
 .anna-home button:active:not(.nest-object){scale:.94}
 .nest-stage{position:relative;flex:1;min-height:0;container-type:size;isolation:isolate;touch-action:none}
-.nest-wall,.nest-stage:after,.nest-stars {position:absolute;inset:0;pointer-events:none}
+.nest-wall,.world-panel:after,.nest-stars {position:absolute;inset:0;pointer-events:none}
 .nest-wall{z-index:-1;width:100%;height:100%;transition:filter .45s}
 @container (aspect-ratio < 1.24){.nest-wall{object-fit:cover}}
 .nest-loading{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:160;background:radial-gradient(#fffaca,#ffa5ab)}
 .nest-loading img{width:26vmin;animation:nest-hop .85s infinite}
-.nest-stage:after{content:'';background:linear-gradient(#291454cc,#21135b77);z-index:140;opacity:0;transition:opacity .55s}
-.anna-home[data-night=true] .nest-stage:after{opacity:1}
+.world-panel:after{content:'';background:linear-gradient(#291454cc,#21135b77);z-index:140;opacity:0;transition:opacity .55s}
+.world-panel[data-dim=true]:after{opacity:1}
 .nest-stars{z-index:141;color:#fff4ab}
 .nest-stars svg{position:absolute;width:3vmin;height:auto;filter:drop-shadow(0 0 6px gold);animation:nest-twinkle 2s alternate infinite}
 .anna-home[data-night=true] [data-object=moon]{z-index:150!important;filter:drop-shadow(0 0 3vmin #fff883) brightness(1.35)}
