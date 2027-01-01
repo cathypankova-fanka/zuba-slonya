@@ -7,7 +7,7 @@ import { partyCake } from '../utils/partyCake';
 import './CastleRoom.css';
 import { PalaceWing, RoomTabs } from './PalaceWing';
 
-const favorites = ['wardrobe', 'lift', 'pizza', 'fruitart', 'coloring', 'tshirt', 'face'].map(mode =>
+const favorites = ['fir', 'wardrobe', 'lift', 'pizza', 'fruitart', 'coloring', 'tshirt', 'face'].map(mode =>
   MAP_MARKERS.find(m => m.mode === mode)!);
 const guests = [
   { id: 'hihi', name: 'Хи-Хи', magic: 'heart_sticker' },
@@ -182,7 +182,7 @@ export function CastleRoom({ soundEnabled, onExit, onPlay, page, go }: Props) {
           className="rounded-full border-[.75vmin] border-white shadow-xl active:scale-90 overflow-hidden"
           onClick={() => onPlay(m.mode)}>
           {m.mode === 'wardrobe' ? <span className="block w-full h-full bg-rose-100 p-[10%]"><Dress id={0}/></span>
-            : <img src={`/assets/princess/markers/${m.img}.webp`} alt="" />}
+            : <img src={m.mode==='fir'?'/assets/fir/fir.webp':`/assets/princess/markers/${m.img}.webp`} alt="" />}
         </button>)}
       </div>
     </div>}

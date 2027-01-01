@@ -16,6 +16,7 @@ import {
   art,autoPosition,byId,catalog,club,follow,guestId,isFrame,isPrint,isSaved,isWall,loft,outside,
   pageOf,rooms,saveLayout,snackId,stock,useHome,visitPlace,type Group,type Layout,type Print,type Spot,
 } from './collection';
+import { Fir } from '../fir/Fir';
 import { partyCake } from '../utils/partyCake';
 import { PhotoStudio, Frame, firstPicture } from './PhotoStudio';
 import { Atlas, Window, Places, Rider, Scenery, Shipment, rides, roomIcons, walls } from './Neighborhood';
@@ -32,7 +33,7 @@ const tabs=[
 ] as const;
 // Keep placing and playing with a toy separate. The preview only appears on selection.
 const activities:Partial<Record<string,AllGameMode>>={
-  phone:'phone',buffet:'birthday',records:'music',pinata:'birthday',disco:'simon',gold:'bubbles',
+  fir:'fir',phone:'phone',buffet:'birthday',records:'music',pinata:'birthday',disco:'simon',gold:'bubbles',
   basket:'shoplist',cash:'shopheroes',van:'delivery',post:'phone',can:'garden',tree:'fruitart',
   slide:'dice',jump:'bubbles',duck:'bigsmall',boat:'fishing',sand:'lift',pail:'picnic',duckling:'wash',
   drum:'simon',guitar:'music',car:'delivery',candy:'coins',mirror:'makeup',drawers:'tshirt',owl_sticker:'bedtime',
@@ -63,6 +64,7 @@ function Memory({id}:{id:string}){
 }
 function Piece({id}:{id:string}){
   const person=people.get(id);
+  if(id==='fir')return <Fir/>;
   if(isPrint(id))return <Memory id={id}/>;
   if(pageOf(id))return <Framed page={pageOf(id)}/>;
   return person?<Doll person={person}/>:<img src={byId.get(id)!.src} alt="" draggable={false}/>;
@@ -490,7 +492,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
           const elsewhere=home.rooms.findIndex(r=>r.spots.some(s=>s.id===item.id));
           return <button key={item.id} aria-label={(here?'Убрать — ':'Поставить — ')+item.name}
             aria-pressed={here} data-tray={item.id} data-person={tab==='friends'} {...bind(item.id)}>
-            {isPrint(item.id)?<Memory id={item.id}/>:pageOf(item.id)?<Framed page={pageOf(item.id)}/>:<img alt="" src={item.src} draggable={false}/>}
+            {item.id==='fir'?<Fir/>:isPrint(item.id)?<Memory id={item.id}/>:pageOf(item.id)?<Framed page={pageOf(item.id)}/>:<img alt="" src={item.src} draggable={false}/>}
             {here?<Check/>:elsewhere>=0?<img alt={rooms[elsewhere]} src={roomIcons[elsewhere]}/>:null}
           </button>
         })}</>}

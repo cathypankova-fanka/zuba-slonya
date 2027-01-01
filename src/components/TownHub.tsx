@@ -14,18 +14,20 @@ import { playVoice } from '../utils/voice';
 import { TownWalk } from './TownWalk';
 import './town.css';
 import { HomeLink } from '../home/Parcels';
+import { FirPreview } from '../fir/Fir';
 import { TownMusic } from './TownMusic';
 
 type Place = AllGameMode|'castle';
 const places:{title:string;items:Place[]}[]=[
   {title:'Кафе Анны',items:['pizza','cake','icecream','pancakes','cookies','fruitart','milkshake','drinks','skewers','burger','pasta','soup','sandwich','popcorn','picnic']},
-  {title:'Замок принцесс',items:['castle','wardrobe','lift','makeup','birthday','weather']},
+  {title:'Замок принцесс',items:['fir','castle','wardrobe','lift','makeup','birthday','weather']},
   {title:'Мастерская',items:['face','coloring','tshirt','assembly','music','tools','fruitart','letters','numbers','emotions','simon']},
   {title:'Дом и сад',items:['house','wash','doctor','feed','bedtime','garden','laundry','phone','tv','rain']},
   {title:'Путешествия и магазины',items:['train','delivery','shoplist','shopheroes','shadow','coins','fishing','picnic']},
   {title:'Парк игр',items:['puzzle','memory','bubbles','popit','marble','dice','bigsmall','domino','straws','simon']},
 ];
 function Preview({mode}:{mode:Place}){
+  if(mode==='fir')return <FirPreview/>;
   if(mode==='tools'||mode==='assembly')return <span className="work-cover" data-set={mode}>
     <img alt="" src={CHARACTERS.find(c=>c.id==='baby')?.imageSrc}/>
     <img alt="" src={mode==='assembly'?'/assets/nest/bed.webp':'/assets/workshop/drill.webp'}/>
@@ -54,7 +56,7 @@ function Building({id}:{id:number}){
   return <span className="town-building" style={{backgroundPosition:(id%3)*50+'% '+(id<3?'0%':'100%')}}/>;
 }
 export function GameIcon({mode}:{mode:Place}){
-  if(mode==='assembly'||mode==='tools')return <Preview mode={mode}/>;
+  if(mode==='fir'||mode==='assembly'||mode==='tools')return <Preview mode={mode}/>;
   if(mode==='castle') return <Building id={1}/>;
   if(mode==='wardrobe')return <span className="block h-full p-[8%] bg-rose-100"><Dress id={0}/></span>;
   return <img alt="" draggable={false} src={`/assets/princess/markers/${marker(mode)?.img}.webp`}/>;
@@ -89,7 +91,8 @@ export function TownHub({view,go,changeHelper,choosingHelper,...props}:Props){
   const guest=characters.find(c=>c.id===selectedCharacterId)??characters[0];
   const visible=(id:Place)=>id!=='tv'||online||!!cache?.size;
   const list=typeof area==='number'?places[area].items.filter(visible):[];
-  const pages=Math.ceil(list.length/6);
+  const pageSize=list.length===7?7:6;
+  const pages=Math.ceil(list.length/pageSize);
   const active=Math.min(page,Math.max(0,pages-1));
   const move=(next:TownPage)=>{onTap?.(3);go(next)};
   const open=(id:Place)=>id==='castle'?onCastle():onStartMode(id);
@@ -146,8 +149,8 @@ export function TownHub({view,go,changeHelper,choosingHelper,...props}:Props){
         if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)){swiped.current=true;flip(dx<0?1:-1)}
       }}>
       <Building id={area}/>
-      <div className="town-grid" key={active}>
-        {list.slice(active*6,active*6+6).map(id=><div key={id} className="town-tile">
+      <div className="town-grid" data-count={pageSize} key={active}>
+        {list.slice(active*pageSize,(active+1)*pageSize).map(id=><div key={id} className="town-tile">
           <button className="town-game" aria-label={title(id)} onClick={()=>open(id)}><Preview mode={id}/></button>
           <button className="town-like" aria-label={'Любимое — '+title(id)} aria-pressed={pins.includes(id)} onClick={()=>pin(id)}>
             <Heart fill={pins.includes(id)?'#ff4275':'#e3cfb6'}/>

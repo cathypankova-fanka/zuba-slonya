@@ -172,6 +172,7 @@ const MODE_TITLES: Record<AllGameMode, string> = {
   music: 'Музыка',
   house: 'Домик',
   birthday: 'День рождения',
+  fir: 'Ёлочка с Хи-Хи',
   pasta: 'Паста',
   burger: 'Бургер',
   assembly: 'Собери мебель', tools: 'Инструменты',
@@ -1650,7 +1651,7 @@ export default function App() {
             <img src={ride ? '/assets/design/ui/btn_back.webp' : '/assets/design/ui/btn_home.webp'} alt="" draggable={false} className="w-full h-full object-contain pointer-events-none" />
           </button>
           <div className="flex items-center gap-2 shrink-0">
-            {gameMode!=='house'&&gameMode!=='feed'&&gameMode!=='puzzle'&&gameMode!=='weather'&&gameMode!=='train'&&!['delivery','shoplist','shopheroes','birthday','phone'].includes(gameMode)&&<PWAInstallButton />}
+            {gameMode!=='house'&&gameMode!=='feed'&&gameMode!=='puzzle'&&gameMode!=='weather'&&gameMode!=='train'&&!['delivery','shoplist','shopheroes','birthday','phone','fir'].includes(gameMode)&&<PWAInstallButton />}
           </div>
         </header>
       ) : (

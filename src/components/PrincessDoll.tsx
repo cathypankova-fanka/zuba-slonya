@@ -101,7 +101,7 @@ export function PrincessDoll({ id, outfit, hideJewel = false, closeup = false, s
     <ellipse cx="200" cy="579" rx="98" ry="12" fill="#8a3d5026"/>
     {[false,true].map(flip => <g key={String(flip)} transform={flip ? 'translate(400 0) scale(-1 1)' : undefined} fill={`url(#${uid})`}>
       <rect x="144" y="448" width="42" height="110" rx="20"/>
-      <path d="M157 280Q140 328 91 366C88 380 73 387 71 376C59 379 55 370 58 365C49 358 59 351 69 350Q60 337 69 336L82 341Q107 311 125 272Z"/>
+      <path className={flip?'doll-arm':undefined} d="M157 280Q140 328 91 366C88 380 73 387 71 376C59 379 55 370 58 365C49 358 59 351 69 350Q60 337 69 336L82 341Q107 311 125 272Z"/>
     </g>)}
     <rect x="171" y="225" width="58" height="68" rx="20" fill="#f3a47e"/>
     {outfit.separate?<g>

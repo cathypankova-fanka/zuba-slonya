@@ -5,8 +5,9 @@ const AVAILABLE = new Set(
   Object.keys(import.meta.glob('/public/assets/voices/*/*.mp3')).map((p) => p.replace('/public/assets/voices/', '').replace(/\.mp3$/, '')),
 );
 const OTHER: Record<HelperId, HelperId> = { zuba: 'slonya', slonya: 'zuba' };
-/** Чей голос взять: выбранного помощника, а если у него этой фразы нет — другого (новые фразы пишем только Зубой). */
-const voiceOwner = (id: string, helper: HelperId): HelperId =>
+/** Реплики Хи-Хи звучат её голосом. Для остальных фраз предпочитаем выбранного помощника. */
+const voiceOwner = (id: string, helper: HelperId): HelperId | 'hihi' =>
+  AVAILABLE.has('hihi/'+id) ? 'hihi' :
   AVAILABLE.has(`${helper}/${id}`) || !AVAILABLE.has(`${OTHER[helper]}/${id}`) ? helper : OTHER[helper];
 
 let current: HTMLAudioElement | null = null;
@@ -17,7 +18,7 @@ export const isVoiceEnabled = () => globalOn;
 
 export const voiceUrl = (id: string, helper = getActiveHelper()) => `/assets/voices/${voiceOwner(id, helper)}/${id}.mp3`;
 /** Есть ли фраза хоть у одного помощника. */
-export const hasVoice = (id: string) => AVAILABLE.has(`zuba/${id}`) || AVAILABLE.has(`slonya/${id}`);
+export const hasVoice = (id: string) => AVAILABLE.has(`hihi/${id}`) || AVAILABLE.has(`zuba/${id}`) || AVAILABLE.has(`slonya/${id}`);
 
 let playing = false;
 let pending: { id: string; onMissing?: () => void } | null = null;

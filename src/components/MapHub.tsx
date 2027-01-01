@@ -313,7 +313,7 @@ export const MapHub: React.FC<MapHubProps> = ({
               {m.mode === 'wardrobe' ? <span className="block h-full p-[10%] bg-rose-100 rounded-full ring-[10px] ring-white shadow-xl pointer-events-none">
                 <Dress id={0} />
               </span> : <img
-                src={m.mode==='assembly'?'/assets/nest/bed.webp':m.mode==='tools'?'/assets/workshop/drill.webp':`/assets/princess/markers/${m.img}.webp`}
+                src={m.mode==='fir'?'/assets/fir/fir.webp':m.mode==='assembly'?'/assets/nest/bed.webp':m.mode==='tools'?'/assets/workshop/drill.webp':`/assets/princess/markers/${m.img}.webp`}
                 alt=""
                 draggable={false}
                 className="w-full h-full object-contain rounded-full ring-[10px] ring-white shadow-[0_18px_26px_rgba(60,40,0,0.35)] pointer-events-none"

@@ -43,6 +43,7 @@ add('food',[
 // The new scenery is available from the start. Only the original gift pool earns stars.
 export const objects=items.map(i=>i.id);
 const studio:Item[]=[
+  {id:'fir',name:'Ёлка Хи-Хи',size:27,group:'furniture',src:'/assets/fir/fir.webp'},
   {id:'phone',name:'Телефон',size:16,group:'toys',src:club('phone')},
   {id:'instant',name:'Фотоаппарат со снимком',size:15,group:'toys',src:club('snap')},
   {id:'buffet',name:'Праздничный стол',size:35,group:'furniture',src:club('buffet')},
@@ -81,7 +82,7 @@ const themed:Partial<Record<AllGameMode,string>>={
   fishing:'fish',bubbles:'fish',music:'piano',simon:'piano',coloring:'rainbow',numbers:'clock',
   letters:'books',doctor:'puppy',weather:'hot_air_balloon',domino:'car',popit:'balloon',memory:'kitty',
   dice:'castle',bedtime:'owl_sticker',emotions:'panda_sticker',bigsmall:'dino',tshirt:'drawers',
-  assembly:'books',tools:'train',pancakes:'banana',burger:'fridge',straws:'shake',feed:'cookie_heart',birthday:'cake',puzzle:'castle',
+  fir:'bear',assembly:'books',tools:'train',pancakes:'banana',burger:'fridge',straws:'shake',feed:'cookie_heart',birthday:'cake',puzzle:'castle',
 };
 export type Spot={id:string;x:number;y:number;level?:number};
 export type Room={spots:Spot[]; paint:number; night:boolean};
@@ -192,6 +193,14 @@ export function bringFriends(ids:string[],room=home.room){
     if(byId.has(id)&&!spots.some(s=>s.id===id))spots.push(autoPosition(id,spots));
   }
   update({rooms:places,room});
+}
+// Revisit a moved tree in its own room. Never add a second copy.
+export function showFir(){
+  const place=home.rooms.findIndex(r=>r.spots.some(s=>s.id==='fir'));
+  if(place!==-1){update({room:place});return}
+  const rooms=home.rooms.slice();
+  rooms[0]={...rooms[0],spots:[...rooms[0].spots,{id:'fir',x:65,y:55}]};
+  update({room:0,rooms});
 }
 export function hangPhoto(id:string){
   if(!home.photos.some(photo=>photo.key===id))return;

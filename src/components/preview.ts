@@ -11,6 +11,7 @@ const covers:Place[][]=[
 ];
 
 export function previewStyle(mode:Place) {
+  if(mode==='fir')return {backgroundImage:"url('/assets/fir/fir.webp'),url('/assets/fir/room.webp')",backgroundSize:'contain,cover',backgroundPosition:'center',backgroundRepeat:'no-repeat'};
   if(mode==='face')return {backgroundImage:"url('/assets/previews/beauty.webp')",backgroundSize:'cover',backgroundPosition:'center'};
   const sheet=covers.findIndex(row=>row.includes(mode));
   if(sheet<0)return;

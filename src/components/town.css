@@ -112,3 +112,12 @@
 .town-radio .town-round[aria-pressed=true]{color:white;background:linear-gradient(#6de0ff,#147fe3);box-shadow:0 .7vmin #2655bd,0 0 0 1.2vmin #ffbc28}
 .town-radio .town-skip{color:white;background:linear-gradient(#bdee56,#54b00b);box-shadow:0 .7vmin #398a0b}
 .town-radio .town-radio-close{position:absolute;top:0;right:4%;translate:0 -50%;width:clamp(44px,9vmin,65px);color:#cf4f75}
+
+/* Keep all seven castle activities visible without putting one on a second page. */
+.town-grid[data-count="7"]{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:3vmin 2.4vmin;width:min(95vw,151dvh);margin-top:7vmin}
+.town-grid[data-count="7"] .town-game{width:min(21vw,35dvh)}
+@media(orientation:portrait){
+  .town-grid[data-count="7"]{width:min(96vw,62dvh);gap:2.4dvh 4vw;margin-top:8dvh}
+  .town-grid[data-count="7"] .town-game{width:min(42vw,26dvh)}
+  .town-grid[data-count="7"] .town-tile:first-child{margin-inline:21%;flex:none}
+}

@@ -61,6 +61,7 @@ export const MAP_MARKERS: MapMarker[] = [
   { mode: 'letters', img: 'letters', aria: 'Буквы', x: 8500, y: 3250 },
   { mode: 'music', img: 'music', aria: 'Музыка', x: 4200, y: 1500 },
   { mode: 'house', img: 'house', aria: 'Домик', x: 2150, y: 2700 },
+  { mode: 'fir', img: 'fir', aria: 'Ёлочка с Хи-Хи', x: 5270, y: 845 },
   { mode: 'birthday', img: 'birthday', aria: 'День рождения', x: 4650, y: 700 },
   { mode: 'pasta', img: 'pasta', aria: 'Паста', x: 5150, y: 2450 },
   { mode: 'rain', img: 'rain', aria: 'Дождик и лужи', x: 8000, y: 3400 },

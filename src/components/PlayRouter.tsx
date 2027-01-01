@@ -23,6 +23,7 @@ import { BathMission } from './BathMission';
 import { ShopMission } from './ShopMission';
 import { MusicGame } from './MusicGame';
 import { AnnaHome } from '../home/AnnaHome';
+import { TreeGame } from '../fir/TreeGame';
 import { BirthdayMission } from './BirthdayMission';
 import { PastaMission } from './PastaMission';
 import { BurgerMission } from './BurgerMission';
@@ -71,6 +72,7 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'letters': return <TraceGame key="l" kind="letters" soundEnabled={soundEnabled} />;
     case 'music': return <MusicGame {...p} />;
     case 'house': return <AnnaHome {...p} play={fromHouse} openPictures={openPictures}/>;
+    case 'fir': return <TreeGame audio={soundEnabled} home={()=>travel('house')}/>;
     case 'birthday': return <BirthdayMission {...p} home={()=>travel('house')}/>;
     case 'pasta': return <PastaMission {...p} />;
     case 'burger': return <BurgerMission {...p} />;
