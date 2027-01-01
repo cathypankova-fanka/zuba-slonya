@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" preserveAspectRatio="none">
+ <defs>
+  <radialGradient id="sky" cx=".5" cy="1" r=".92">
+   <stop stop-color="#ffcf93"/><stop offset=".44" stop-color="#fc8dbc"/><stop offset=".76" stop-color="#9c5bed"/><stop offset="1" stop-color="#5133a9"/>
+  </radialGradient>
+  <linearGradient id="velvet">
+   <stop stop-color="#8f1b6d"/><stop offset=".24" stop-color="#f53375"/><stop offset=".42" stop-color="#ff799d"/><stop offset=".7" stop-color="#fe3478"/><stop offset="1" stop-color="#b00f6c"/>
+  </linearGradient>
+  <linearGradient id="silk" x2="0" y2="1">
+   <stop stop-color="#be166f"/><stop offset=".4" stop-color="#ff5c87"/><stop offset=".76" stop-color="#d21b6b"/><stop offset="1" stop-color="#9f125f"/>
+  </linearGradient>
+  <linearGradient id="beam" x2="0" y2="1">
+   <stop stop-color="#fffec1" stop-opacity=".65"/><stop offset="1" stop-color="#fffec1" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="glow">
+   <stop stop-color="white"/><stop offset=".32" stop-color="#fffdca"/><stop offset=".4" stop-color="#ffd151" stop-opacity=".8"/><stop offset="1" stop-color="#ffdf85" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="stars" width="145" height="111" patternUnits="userSpaceOnUse">
+   <path fill="#fffab4" d="M37 18q0 12 10 14-10 2-10 14-1-12-10-14 9-2 10-14M122 78q0 7 6 8-6 2-6 9-1-7-7-9 6-1 7-8"/>
+   <g fill="#fff" opacity=".8"><circle cx="92" cy="22" r="2"/><circle cx="73" cy="64" r="3"/><circle cx="16" cy="92" r="2"/></g>
+  </pattern>
+  <g id="wing">
+   <path fill="url(#beam)" d="M195 20h40l300 400H187z"/>
+   <path fill="url(#velvet)" d="M0 0H204Q158 206 60 256Q132 302 146 420H0Z"/>
+   <path fill="url(#velvet)" d="M0 0H147Q136 190 44 257Q96 335 92 420H0Z"/>
+   <path fill="url(#velvet)" d="M0 0H86Q80 171 31 246Q44 325 40 420H0Z"/>
+   <path fill="none" stroke="#fdad39" stroke-width="24" stroke-linecap="round" d="M-8 225Q26 266 69 242"/>
+   <path fill="none" stroke="#fff59b" stroke-width="8" d="M-8 220Q26 261 75 236"/>
+   <path fill="url(#silk)" stroke="#ffce61" stroke-width="7" d="M-31 -25Q68 149 305 -15Z"/>
+   <path fill="none" stroke="#ff96ad" stroke-width="6" d="M0 -13Q112 90 272 -11"/>
+   <circle fill="url(#glow)" cx="225" cy="32" r="36"/>
+   <circle fill="url(#glow)" cx="310" cy="56" r="29"/>
+   <circle fill="url(#glow)" cx="395" cy="71" r="27"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H960V420H0Z"/>
+ <path fill="url(#stars)" d="M0 0H960V420H0Z"/>
+ <path fill="url(#beam)" d="M463 42h34l127 360H336Z"/>
+ <path fill="none" stroke="#ffc473" stroke-width="4" d="M150 0Q480 148 810 0"/>
+ <use href="#wing"/><use href="#wing" transform="translate(960) scale(-1 1)"/>
+ <circle fill="url(#glow)" cx="480" cy="74" r="33"/>
+</svg>

@@ -14,6 +14,7 @@ import { playVoice } from '../utils/voice';
 import { TownWalk } from './TownWalk';
 import './town.css';
 import { HomeLink } from '../home/Parcels';
+import { TownMusic } from './TownMusic';
 
 type Place = AllGameMode|'castle';
 const places:{title:string;items:Place[]}[]=[
@@ -98,12 +99,22 @@ export function TownHub({view,go,changeHelper,choosingHelper,...props}:Props){
   if(area==='map')return <><MapHub {...props}/>{back}</>;
   return <main className="town" aria-label="Городок Анны">
     {area!=='town'&&back}
-    <HomeLink town={area==='town'} open={()=>open('house')}/>
+    <div className={area==='town'?'town-tools':'contents'}>
+      <HomeLink town={area==='town'} open={()=>open('house')}/>
+      {area==='town'&&<>
+        <button className="town-round town-map" aria-label="Большая карта" onClick={()=>move({area:'map',page:0})}><MapIcon/></button>
+        <button className="town-helper" aria-label="Сменить помощника" onClick={changeHelper}>
+          <img src={`/assets/princess/helpers/${getActiveHelper()}.webp`} alt=""/><RefreshCw/>
+        </button>
+        <TownMusic/>
+        <button className="town-invite" aria-label="Выбрать гостя" onClick={()=>setPicking(true)}><Users/></button>
+      </>}
+      {area!=='album'&&<button className="town-buddy" aria-label={'Желания гостя '+guest.name} onClick={()=>move({area:'album',page:0})}>
+        <img src={guest.imageSrc} alt=""/><BookHeart fill="#ff7197" color="white"/>
+        {complete&&<Crown className="town-crown" fill="#ffcb29"/>}
+      </button>}
+    </div>
     {area==='town'&&<>
-      <button className="town-round town-map" aria-label="Большая карта" onClick={()=>move({area:'map',page:0})}><MapIcon/></button>
-      <button className="town-helper" aria-label="Сменить помощника" onClick={changeHelper}>
-        <img src={`/assets/princess/helpers/${getActiveHelper()}.webp`} alt=""/><RefreshCw/>
-      </button>
       <section className="town-streets">
         {places.map(({title},i)=><button key={title} aria-label={title} onClick={()=>move({area:i,page:0})}>
           <Building id={i}/>
@@ -118,11 +129,6 @@ export function TownHub({view,go,changeHelper,choosingHelper,...props}:Props){
         {!pins.filter(visible).length&&<button className="town-round" aria-label="Вернуть любимые игры" onClick={()=>{setPins(defaultPins);try{localStorage.removeItem(pinKey)}catch{}}}>+</button>}
       </nav>
     </>}
-    {area==='town'&&<button className="town-invite" aria-label="Выбрать гостя" onClick={()=>setPicking(true)}><Users/></button>}
-    {area!=='album'&&<button className="town-buddy" aria-label={'Желания гостя '+guest.name} onClick={()=>move({area:'album',page:0})}>
-      <img src={guest.imageSrc} alt=""/><BookHeart fill="#ff7197" color="white"/>
-      {complete&&<Crown className="town-crown" fill="#ffcb29"/>}
-    </button>}
     {typeof area==='number'&&<section className="town-room" aria-label={places[area].title}
       onClickCapture={e=>{if(swiped.current&&e.detail){e.stopPropagation();swiped.current=false}}}
       onPointerDown={e=>{swiped.current=false;down.current={x:e.clientX,y:e.clientY}}}

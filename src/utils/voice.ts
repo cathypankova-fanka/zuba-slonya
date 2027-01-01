@@ -23,6 +23,12 @@ let playing = false;
 let pending: { id: string; onMissing?: () => void } | null = null;
 let idleCbs: Array<() => void> = [];
 let safety: number | undefined;
+const listeners = new Set<() => void>();
+export function watchVoice(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+const notifyVoice = () => listeners.forEach(f => f());
 
 const finish = () => {
   playing = false;
@@ -33,6 +39,7 @@ const finish = () => {
     pending = null;
     start(p.id, p.onMissing);
   } else {
+    notifyVoice();
     const cbs = idleCbs;
     idleCbs = [];
     cbs.forEach((f) => f());
@@ -63,6 +70,7 @@ let token = 0;
 function start(id: string, onMissing?: () => void): void {
   const my = ++token;
   playing = true;
+  notifyVoice();
   window.clearTimeout(safety);
   safety = window.setTimeout(() => { if (my === token && playing) finish(); }, 12000);
   const url = voiceUrl(id);
@@ -119,6 +127,7 @@ export function stopVoice(): void {
   current = null;
   playing = false;
   pending = null;
+  notifyVoice();
   const cbs = idleCbs; idleCbs = []; cbs.forEach((f) => f());
 }
 

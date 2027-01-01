@@ -1,0 +1,107 @@
+body:has(.recital) .helper-corner{display:none}
+.recital{
+  --lead:min(31vw,23dvh);
+  --control:clamp(46px,min(15.6vw,10dvh),96px);
+  --floor:max(4dvh,var(--drag-clearance));
+  position:absolute;inset:calc(-1 * max(10px,env(safe-area-inset-top))) 0 0;
+  display:grid;place-items:center;
+  grid-template-rows:38% calc(var(--control) + 4dvh) 5dvh 1fr;
+  padding-bottom:var(--floor);
+  background:radial-gradient(ellipse at 50% 62%,#d1aeff,#894fda 58%,#492b99);
+  touch-action:none;
+}
+.recital img,.recital svg,.recital button>*{pointer-events:none}
+.recital-stage{
+  position:relative;display:flex;align-items:end;justify-content:center;gap:2vmin;
+  width:100%;height:100%;padding-bottom:2.6vmin;
+  background:url('./recital.svg') center / 100% 100% no-repeat;
+  border-bottom:.8vmin solid #ffdc72;
+  box-shadow:0 .7vmin #f78246,0 1.8vmin 3vmin #512188aa;
+}
+.recital[data-royal=true] .recital-stage{background:url('/assets/princess/bg/throne.webp') center 53%/cover}
+.recital-stage:before{
+  content:'';position:absolute;inset:auto 0 0;height:18%;
+  background:radial-gradient(ellipse at 50% 0,#fff3aa,#ffb65f 68%,#f67652);
+  border-radius:50% 50% 0 0;
+}
+.recital-artist{position:relative;filter:drop-shadow(0 1vmin .6vmin #76165366);transform-origin:center bottom}
+.recital-artist>img,.recital-artist>div.rounded-full{
+  border:.9vmin solid #fffcf0;box-shadow:0 0 0 .58vmin #ffbf42,0 .8vmin #d77036;
+  border-radius:50%;object-fit:cover;
+}
+.recital-note{position:absolute;right:-7%;top:-8%;width:31%;height:31%;color:#fff793;stroke-width:3;rotate:18deg}
+.recital-bravo{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:2vmin;pointer-events:none}
+.recital-bravo img{width:14vmin;filter:drop-shadow(0 .8vmin 1vmin #b32286);animation:recital-bravo .6s both}
+.recital-bravo img:nth-child(2){width:19vmin;translate:0 -13%}
+.recital-tools{
+  display:flex;gap:2.4vmin;align-items:center;z-index:2;
+  background:linear-gradient(#fff5ce,#ffbf72);border:.6vmin solid white;
+  padding:1.2vmin 2vmin;border-radius:20vmin;box-shadow:0 .8vmin #b75583,0 2vmin 3vmin #4f238866;
+}
+.recital-tools button{
+  display:grid;place-items:center;aspect-ratio:1;width:var(--control);border-radius:50%;border:.65vmin solid white;
+  background:linear-gradient(white,#ffebc5);box-shadow:0 .6vmin #d68a5b;transition:scale .15s;
+}
+.recital-tools button[aria-pressed=true]{background:#ffd878;box-shadow:0 0 0 .96vmin #ff8513,0 1.4vmin #d66b41}
+.recital-tools button:active{scale:.91}
+.recital-tools button:disabled{opacity:.54}
+.recital-tools img{width:84%}
+.recital-tools span{display:flex;align-items:center;justify-content:space-between;width:76%;height:64%;rotate:12deg}
+.recital-tools i{display:block;width:17%;border-radius:3px;box-shadow:inset 0 -3px #34004033}
+.recital-tools svg{width:55%;height:55%;stroke-width:3;color:white}
+.recital-tools button.recital-play{background:linear-gradient(#b2ed48,#36bb55);box-shadow:0 .6vmin #228852}
+.recital-play svg{margin-left:4%}
+.recital-tools button:last-child{background:linear-gradient(#ff939c,#f13668);box-shadow:0 .6vmin #bb295a}
+.recital-score{display:flex;gap:.9vmin;justify-content:center;align-items:center;width:89vw}
+.recital-score i{
+  width:min(4vmin,3.8dvh);aspect-ratio:1;border-radius:50%;border:max(1px,.4vmin) solid white;
+  box-shadow:0 .35vmin #6f46be,inset 0 .6vmin 1vmin #fff7;transition:scale .12s;
+}
+.recital-score i[data-wait=true]{opacity:.47}
+.recital-score i[data-active=true]{scale:1.26;box-shadow:0 0 0 .55vmin #ffdd2e}
+.recital-board{position:relative;touch-action:none;width:min(95vw,144dvh,1060px);height:93%;display:grid;place-items:center}
+.recital-xylo{grid-template-columns:repeat(8,1fr)}
+.recital-xylo:before{
+  content:'';position:absolute;inset:30% 0;
+  border-block:2.3vmin solid #f7a94c;border-radius:2vmin;
+  box-shadow:0 .7vmin #9c463a,inset 0 .7vmin #9c463a;
+}
+.recital-board button{position:relative;display:grid;place-items:center;isolation:isolate;touch-action:none}
+.recital-xylo button{
+  width:94%;background:linear-gradient(90deg,#ffffff52,#fff2 22%,transparent 55%,#5c174332 90%,#fff5),var(--paint);
+  border-radius:5vmin;box-shadow:inset 0 .9vmin .6vmin #fff9,inset 0 -1vmin 1vmin #3e0d425e,0 1vmin color-mix(in srgb,var(--paint),#36124c 38%),0 2vmin 2vmin #492079aa;
+}
+.recital-xylo button i{position:absolute;top:7%;width:31%;aspect-ratio:1;border-radius:50%;background:radial-gradient(at 32% 28%,#fff,#fff9c6 32%,#f69727 68%,#af6031);box-shadow:0 .5vmin #67235960}
+.recital-xylo button i+i{top:auto;bottom:7%}
+.recital-xylo button[data-next=true]{box-shadow:0 0 0 .94vmin white,0 0 3vmin 1vmin #ffeb67;z-index:2}
+.recital-xylo button img{position:absolute;width:118%;max-width:none;filter:drop-shadow(0 .6vmin .6vmin #bc4e26aa)}
+.recital-board button[data-lit=true]{translate:0 1vmin;scale:.96;filter:brightness(1.23);z-index:3}
+.recital-board button svg{position:absolute;width:8vmin;height:8vmin;color:white;stroke-width:3;filter:drop-shadow(0 .5vmin .5vmin #72188a);animation:recital-hit .26s ease-out both}
+.recital-drums{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:44% 56%;width:min(94vw,89dvh);container-type:size}
+.recital-drums button{
+  width:min(91%,45cqh);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(ellipse at 45% 45%,white,#ffe4c1 55%,#c67750 58%,#fff6b8 62%,#ffb62e 68%,#d7592d);
+  box-shadow:0 1.8vmin var(--paint),0 2.6vmin #923470,0 3vmin 2vmin #49145894;
+}
+.recital-drums button span{width:44%;aspect-ratio:1;border-radius:50%;background:var(--paint);box-shadow:inset 0 -.5vmin 1vmin #56174f45}
+.recital-drums button:is(:first-child,:nth-child(3)){
+  width:min(90%,57cqh);height:79%;
+  background:repeating-radial-gradient(ellipse,transparent 0 9%,#fff5 11% 12%),conic-gradient(#ffb22a,#fffaa3,var(--paint),#ffe570,#fffac6,var(--paint),#ffb22a);
+  box-shadow:0 .9vmin #dd751a,0 2vmin 1vmin #73209788;
+}
+.recital-drums button:is(:first-child,:nth-child(3)) span{width:27%;background:radial-gradient(at 28% 22%,white,#ffd453 36%,#b7571b)}
+.recital-drums button:nth-child(2){width:min(84%,36cqh);border:1.2vmin dotted #ffcb32}
+.recital-drums button:nth-child(5){scale:1.09}
+@media(orientation:landscape){
+  .recital{--lead:min(25dvh,23vw);--control:clamp(42px,10.6dvh,86px);grid-template-rows:35% calc(var(--control) + 5.2dvh) 6dvh 1fr}
+  .recital-stage{gap:7vmin;padding-bottom:1.5vmin}
+  .recital-tools{padding:.75vmin 2vmin}
+}
+@media(prefers-reduced-motion:no-preference){
+  .recital[data-dancing=true] .recital-artist{animation:recital-dance .62s ease-in-out infinite alternate}
+  .recital-xylo button img{animation:recital-glow .6s ease infinite alternate}
+}
+@keyframes recital-hit{from{transform:translateY(-20%) rotate(-12deg)}to{transform:translateY(-145%) rotate(18deg)}}
+@keyframes recital-glow{to{scale:.8;rotate:10deg}}
+@keyframes recital-dance{from{transform:rotate(-6deg)}to{transform:translateY(-10%) rotate(6deg)}}
+@keyframes recital-bravo{from{scale:0;rotate:-20deg}70%{scale:1.15}to{scale:1}}

@@ -91,7 +91,7 @@ class ToddlerSoundEngine {
   private pourBP: BiquadFilterNode | null = null;
   private pourBodyGain: GainNode | null = null;
 
-  private ensureContext(): AudioContext | null {
+  public ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.audioCtx) {
       const Ctx =
@@ -101,8 +101,8 @@ class ToddlerSoundEngine {
         this.audioCtx = new Ctx();
       }
     }
-    if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      void this.audioCtx.resume();
+    if (this.audioCtx && this.audioCtx.state !== 'running' && this.audioCtx.state !== 'closed') {
+      void this.audioCtx.resume().catch(() => {});
     }
     return this.audioCtx;
   }
@@ -945,11 +945,11 @@ class ToddlerSoundEngine {
   }
 
   /** Пластинка ксилофона: звонкий удар (основной тон + обертон), быстро затухает. */
-  public playXylo(enabled: boolean, freq: number): void {
+  public playXylo(enabled: boolean, freq: number, delay = 0): void {
     if (!enabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + delay;
     const out = ctx.createGain();
     out.gain.setValueAtTime(0.0001, now);
     out.gain.linearRampToValueAtTime(0.32, now + 0.005);

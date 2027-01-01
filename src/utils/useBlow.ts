@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { isVoicePlaying } from './voice';
+import { useMusicBreak } from './backgroundMusic';
 
 /**
  * «Подуй в микрофон»: пока active — слушаем микрофон и зовём onBlow(сила 0..1) примерно 30 раз в секунду, когда ребёнок дует.
@@ -13,6 +14,7 @@ let sharedCtx: AudioContext | null = null;
 
 export function useBlow(active: boolean, onBlow: (level: number) => void) {
   const [status, setStatus] = useState<BlowStatus>('off');
+  useMusicBreak(active && status === 'on');
   const [level, setLevel] = useState(0);
   const cb = useRef(onBlow);
   cb.current = onBlow;

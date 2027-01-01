@@ -62,17 +62,11 @@
   .town-wishes{bottom:18%}
   .town-round{width:13vmin}
 }
-.town-invite{position:absolute;z-index:4;right:calc(max(3vmin,env(safe-area-inset-right)) + clamp(64px,14vmin,128px));top:max(2vmin,env(safe-area-inset-top));width:clamp(42px,8vmin,70px);aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(#ff98b1,#fc4672);border:.6vmin solid white;color:white;border-radius:50%;box-shadow:0 .6vmin #ca3869,0 1vmin 1vmin #50222538}
+.town-invite{position:absolute;z-index:4;right:max(2vmin,env(safe-area-inset-right));aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(#ff98b1,#fc4672);border:.6vmin solid white;color:white;border-radius:50%;box-shadow:0 .6vmin #ca3869,0 1vmin 1vmin #50222538}
 .town-invite svg{width:72%;height:72%}
-@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 5/4){.town-invite{right:25%;width:7vmin}}
-.town-invite{top:max(1vmin,env(safe-area-inset-top))}
-@media(orientation:landscape){.town-invite{width:7.5vmin;right:max(2vmin,env(safe-area-inset-right));top:calc(4vmin + clamp(60px,13vmin,118px))}}
 .town-helper{position:absolute;z-index:4;left:max(2vmin,env(safe-area-inset-left));top:calc(max(2vmin,env(safe-area-inset-top)) + clamp(48px,10vmin,92px) + 2vmin);width:clamp(44px,9vmin,84px);aspect-ratio:1;border-radius:50%;border:.5vmin solid white;background:linear-gradient(#fffddf,#ffbf77);box-shadow:0 .55vmin #df8049,0 1vmin 1vmin #50222538}
 .town-helper img{position:absolute;inset:0;object-fit:contain;object-position:center}
 .town-helper svg{position:absolute;right:-12%;bottom:-6%;width:46%;height:46%;padding:7%;border-radius:50%;background:#20babb;stroke:white;stroke-width:3}
-@media(orientation:portrait){
-  .town-helper{top:max(2vmin,env(safe-area-inset-top));left:calc(max(2vmin,env(safe-area-inset-left)) + 15vmin);width:clamp(42px,11vmin,75px)}
-}
 .welcome{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:linear-gradient(#ffffff12,#f8a77630),url('/assets/princess/bg/map_splash.webp') center/cover}
 .welcome::backdrop{background:#ffefd6}
 .welcome-close{position:absolute;right:max(4vmin,env(safe-area-inset-right));top:max(4vmin,env(safe-area-inset-top));z-index:1}
@@ -93,3 +87,28 @@
 .town-game>.makeup-cover{background:radial-gradient(circle at 68% 50%,#fff8b6 13%,#ff91c4 46%,#f72593 72%)}
 .makeup-cover:before{content:'';position:absolute;inset:0 55% 0 0;background:url('/assets/previews/cosmetics.webp') left center/100% 100%;mask-image:linear-gradient(to right,#000 80%,transparent)}
 .makeup-cover svg{position:absolute;width:82%;height:130%;top:-21%;left:29%;filter:drop-shadow(0 1px 3px #8a1b66a8)}
+
+/* Six controls share one row in portrait. Keep the lanes between shops clear. */
+.town-music{position:absolute;z-index:5;right:max(2vmin,env(safe-area-inset-right));width:clamp(44px,8vmin,74px);aspect-ratio:1;border-radius:50%;border:.55vmin solid white;background:linear-gradient(#da98ff,#8848f7 65%,#963dba);box-shadow:0 .6vmin #7035ae,0 1vmin 1.4vmin #58224554;color:#fff;display:grid;place-items:center}
+.town-music svg{width:67%;height:67%;stroke-width:3}
+.town-music[data-muted=true]{background:linear-gradient(#b3cede,#718eb2);box-shadow:0 .6vmin #456796}
+@media(orientation:portrait){
+  .town-tools{position:absolute;inset:max(1vmin,env(safe-area-inset-top)) 1.7% auto;height:min(9dvh,15.5vw);z-index:39;display:flex;align-items:center;justify-content:space-between}
+  .town-tools>button,.town-tools .nest-link[data-town=true]{position:relative;inset:auto;width:clamp(44px,12.6vw,7.5dvh)}
+  .town-tools .town-buddy,.town-tools .nest-link[data-town=true]{width:min(15.4vw,9dvh)}
+  .town-tools .town-map{order:-2}
+  .town-tools .town-helper{order:-1}
+}
+@media(orientation:landscape){
+  .town-tools .nest-link[data-town=true]{top:calc(max(2vmin,env(safe-area-inset-top)) + 4vmin + clamp(48px,10vmin,92px) + clamp(44px,9vmin,84px));width:clamp(43px,9vmin,84px)}
+  .town-tools .town-invite{top:calc(max(2vmin,env(safe-area-inset-top)) + 2vmin + clamp(60px,13vmin,118px));width:clamp(44px,8vmin,74px)}
+  .town-tools .town-music{top:calc(max(2vmin,env(safe-area-inset-top)) + 4vmin + clamp(60px,13vmin,118px) + clamp(44px,8vmin,74px))}
+}
+.town-radio{margin:auto;overflow:visible;background:none;max-width:96vw;padding:0;border:none}
+.town-radio::backdrop{background:#4524796b;backdrop-filter:blur(4px)}
+.town-radio>div{display:flex;align-items:center;gap:3vmin;border-radius:7vmin;padding:8vmin 4vmin 4vmin;background:linear-gradient(#fdf1ff,#d6c1ff);border:.9vmin solid white;box-shadow:0 1vmin #bd74e3,0 2vmin 4vmin #3f23795c}
+.town-radio-note{position:absolute;top:0;left:50%;translate:-50% -53%;width:14vmin;height:14vmin;stroke-width:3;stroke:white;background:linear-gradient(#ffabcf,#f03189);border:.8vmin solid white;padding:2vmin;border-radius:50%;rotate:15deg}
+.town-radio .town-round{width:clamp(48px,16vmin,100px);color:#773aab}
+.town-radio .town-round[aria-pressed=true]{color:white;background:linear-gradient(#6de0ff,#147fe3);box-shadow:0 .7vmin #2655bd,0 0 0 1.2vmin #ffbc28}
+.town-radio .town-skip{color:white;background:linear-gradient(#bdee56,#54b00b);box-shadow:0 .7vmin #398a0b}
+.town-radio .town-radio-close{position:absolute;top:0;right:4%;translate:0 -50%;width:clamp(44px,9vmin,65px);color:#cf4f75}

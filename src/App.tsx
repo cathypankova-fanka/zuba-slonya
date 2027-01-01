@@ -34,6 +34,7 @@ import { PlayRouter, REMADE_MODES } from './components/PlayRouter';
 import { PLAY_MODES, PlayMode } from './data/kitchenData';
 import { CakeMission } from './components/CakeMission';
 import { playVoice, setVoiceEnabled } from './utils/voice';
+import { useBackgroundMusic } from './utils/backgroundMusic';
 import { SimonGame } from './components/SimonGame';
 import { BigSmallGame } from './components/BigSmallGame';
 import { EmotionsGame } from './components/EmotionsGame';
@@ -236,6 +237,8 @@ export default function App() {
 
   const [soundEnabled] = useState<boolean>(true); // звук всегда включён
   useEffect(() => { setVoiceEnabled(soundEnabled); }, [soundEnabled]);
+  const quietGame = screen === 'play' && !inCastle && ['music','simon','tv','phone','birthday','bedtime'].includes(gameMode);
+  useBackgroundMusic(splashDone && soundEnabled && !quietGame && (!ride || ride.inside));
   const [faceArtByChar, setFaceArtByChar] = useState<Record<string, CharacterArtworkState>>({});
   const [tshirtArtByChar, setTshirtArtByChar] = useState<Record<string, CharacterTShirtState>>({});
   const [washByChar, setWashByChar] = useState<Record<string, CharacterWashState>>({});

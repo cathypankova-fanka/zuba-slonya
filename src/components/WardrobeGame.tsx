@@ -1,5 +1,6 @@
 import { award } from '../home/collection';
 import { BARS, playParade, readSong } from '../utils/paradeSong';
+import { useMusicBreak } from '../utils/backgroundMusic';
 import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { soundEngine } from '../utils/soundEngine';
@@ -19,6 +20,7 @@ export function WardrobeGame({ soundEnabled, initialModel=0, start, onRide, onSe
   const [salon,setSalon] = useState(start === "salon");
   const [kind, setKind] = useState<Kind>('dress');
   const [show, setShow] = useState(start === 'parade');
+  useMusicBreak(show);
   const [note,setNote] = useState<number|null>(null);
   const stopMusic = useRef<()=>void>(()=>{});
   useEffect(()=>{
