@@ -1,0 +1,92 @@
+.world-panel .world-game{width:clamp(42px,9vmin,66px);height:auto;aspect-ratio:1;left:50%;top:55%;translate:-50% -50%;border-radius:50%;z-index:121}
+.world-panel .world-game span{width:100%;inset:0;translate:none}
+.life-feature{position:absolute;left:50%;top:22%;translate:-50%;width:41%;height:28%;border-radius:20%;isolation:isolate}
+.life-feature[data-feature=window]{top:17%;width:min(32cqw,42cqh);height:31%;perspective:630px}
+.life-feature[data-feature=door]{width:19%;height:28%;top:19%;perspective:550px}
+.life-feature[data-feature=jump][data-centerpiece=true]{left:71%;width:13%;top:27%;height:19%}
+.life-feature[data-feature=sail][data-centerpiece=true]{left:65%;top:34%;width:15%;height:16%}
+.life-feature[data-feature=party]{left:65%;width:14%;top:27%;height:16%}
+.life-cue{position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .6vmin .36vmin #70244566);animation:life-bob 2s ease-in-out infinite alternate}
+@keyframes life-bob{to{translate:0 -9%;rotate:8deg}}
+.life-glint{position:absolute;left:70%;top:42%;width:clamp(21px,5vmin,43px);height:auto;color:#fff;filter:drop-shadow(0 1px 3px #d47400);animation:life-glint 2.4s ease-in-out infinite;z-index:3}
+.life-glass,.life-doorway{position:absolute;inset:0;perspective:inherit;pointer-events:none}
+.life-glass i{position:absolute;left:0;top:3%;width:50%;height:97%;border:clamp(3px,.64vmin,7px) solid #ffe6bc;border-radius:86% 0 0 0/42% 0 0 0;transform-origin:left center;
+ background:linear-gradient(124deg,#fff1 25%,#fff6 26% 32%,#fff2 33% 37%,#fff5 38% 42%,#9ce5ff44 43%);box-shadow:0 .5vmin .66vmin #70384245,inset 0 0 .6vmin #97603440;transition:transform .65s}
+.life-glass i:nth-child(2){left:50%;border-radius:0 86% 0 0/0 42% 0 0;transform-origin:right center}
+.life-feature[aria-pressed=true] .life-glass i:first-child{transform:rotateY(-113deg)}
+.life-feature[aria-pressed=true] .life-glass i:nth-child(2){transform:rotateY(113deg)}
+.life-glass[data-kitchen=true]{inset:0 14% 36%}
+/* Keep a tappable right pane beside the tall crescent lamp in the bedroom. */
+[data-room="1"] .life-feature[data-feature=window]{translate:-17%;pointer-events:none}
+[data-room="1"] .life-glass{left:-33%;right:33%;pointer-events:auto}
+[data-room="1"] .life-glint{left:15%}
+.life-wing{position:absolute;width:44%;height:60%;left:30%;top:24%;object-fit:contain;animation:life-flutter 3.6s ease-in-out infinite}
+.life-drapes{position:absolute;pointer-events:none;left:50%;top:15%;width:min(40cqw,54cqh);height:39%;translate:-50%;overflow:hidden}
+.life-drapes[data-kitchen=true]{width:min(46cqw,41cqh);height:23%;--fabric:#f9ad4b}
+.life-drapes i{position:absolute;inset:0 49% 0 0;background:linear-gradient(#fff5,transparent 11% 85%,#a2214b36),repeating-linear-gradient(90deg,transparent 0,#7d154741 10%,#ffffff72 19%,transparent 24%),var(--fabric,#f47e91);
+ border-bottom:1.15vmin solid #ffdd90;box-shadow:inset 0 0 2vmin #ac254933;transition:transform .55s;transform:translateX(-104%);border-radius:8% 8% 16% 12%}
+.life-drapes i:last-child{inset:0 0 0 49%;transform:translateX(104%)}
+.life-drapes[data-closed=true] i{transform:none}
+.life-cord{position:absolute;z-index:123;top:26%;left:calc(50% - min(20cqw,27cqh));translate:-50%;width:clamp(39px,8vmin,64px);height:15%}
+.life-cord[data-edge="1"]{left:calc(50% + min(20cqw,27cqh))}
+.life-cord svg{width:64%;height:auto;color:#fff6c9;filter:drop-shadow(0 .31vmin .32vmin #c55512)}
+.life-doorway{inset:0 21%;border-radius:51% 51% 0 0/37% 37% 0 0;background:url('/assets/nest/lounge.webp') center/cover;box-shadow:inset 0 0 1vmin #723744aa}
+.life-doorway i{position:absolute;inset:0;background:radial-gradient(circle at 75% 62%,#ffe8a6 0 4%,#e09a25 5% 7%,transparent 8%),repeating-linear-gradient(90deg,#61d5b9 0 22%,#38b399 23% 25%);border:.6vmin solid #fff1bd;border-radius:inherit;transform-origin:0 50%;transition:transform .54s}
+.life-feature[aria-pressed=true] .life-doorway i{transform:rotateY(-113deg)}
+.anna-home .garden-door.life-enter{width:clamp(42px,9vmin,66px);height:auto;aspect-ratio:1;top:50%;z-index:30;background:linear-gradient(#99ed72,#28be71);border:.69vmin solid white;box-shadow:0 .61vmin #14875b;border-radius:50%}
+.life-enter svg{width:71%;height:71%;stroke-width:3;color:white}
+.life-wall-light,.life-weather{position:absolute;width:clamp(40px,11vmin,89px);aspect-ratio:1;left:14%;top:23%;translate:-50%;filter:drop-shadow(0 .62vmin .26vmin #7e40344a);z-index:123}
+.life-wall-light img,.life-weather img{position:absolute;width:100%;height:100%;object-fit:contain}
+.life-wall-light[aria-pressed=true]:before{content:'';position:absolute;inset:-68%;pointer-events:none;background:radial-gradient(#fff9a6f5,transparent 64%)}
+.life-wall-light[aria-pressed=false]{z-index:152;filter:brightness(.91) drop-shadow(0 0 .8vmin #fff7bf)}
+.life-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(#5279e555,transparent 80%);z-index:131}
+.life-rain i{position:absolute;top:-12%;height:6%;width:.5vmin;border-radius:50%;background:#c9f8ffab;animation:life-drop 1.27s linear infinite}
+.life-valance,.life-sleep,.life-painting,.life-glow{position:absolute;width:65%;height:95%;object-fit:contain;left:17%;top:4%}
+.life-valance{width:122%;height:139%;left:-11%;top:-19%;object-fit:fill}
+.life-painting{height:58%;width:50%;left:25%;top:20%;filter:drop-shadow(0 0 .6vmin white)}
+.life-glow{background:radial-gradient(#ffffefee,#ffec88aa 55%,transparent 70%);animation:world-pulse .94s ease-in-out infinite alternate}
+.life-event{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:118}
+.life-event i{position:absolute;display:block;width:min(17cqw,21cqh);aspect-ratio:1;top:34%;left:50%;translate:-50% -50%;animation:act-lift 1.8s ease-out both}
+.life-event img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .36vmin .5vmin #69264355)}
+.life-event[data-act=whale] i{width:min(27cqw,26cqh);animation:life-whale 2.54s ease-in-out both}
+.life-event[data-act=whale] i:after{content:'';position:absolute;inset:auto 0 0;height:19%;border-radius:50%;border-bottom:.85vmin solid #fff;box-shadow:0 .7vmin .36vmin #8af6ff}
+@keyframes life-whale{
+ 0%,100%{left:65%;top:42%;scale:.56}
+ 24%,64%{left:61%;top:33%;scale:1;rotate:7deg}
+ 44%{left:60%;top:34%;rotate:-5deg}
+ 80%{left:63%;top:43%;scale:.7;rotate:-18deg}
+}
+.life-event[data-act=water] i{border-radius:50%;width:min(11cqw,11cqh);top:56%;background:radial-gradient(circle at 28% 22%,white 2%,#fff6 10%,transparent 17%),radial-gradient(transparent 46%,#c9feff83 59%,#ffbcf2dc 68%);border:.4vmin solid #fff9}
+.life-event:is([data-act=spin],[data-act=space]) i{animation:act-orbit 1.94s both}
+.life-event:is([data-act=train],[data-act=sail],[data-act=float]) i{animation:act-go 2.35s ease-in-out both;top:41%;width:22vmin}
+.life-event:is([data-act=stage],[data-act=jump],[data-act=tools],[data-act=read]) i{animation:act-bounce .78s ease-in-out 3 both}
+.life-event:is([data-act=grow],[data-act=market]) i{left:calc(23% + var(--i)*18%);top:51%;transform-origin:50% 100%;animation:act-bloom 2s both}
+.life-event[data-act=cook] i{width:12vmin}
+.life-event[data-act=cook] i img{filter:none}
+.life-take{position:absolute;left:61%;top:41%;translate:-50% -50%;width:clamp(54px,14vmin,110px);aspect-ratio:1;background:radial-gradient(#fffbe9f5,#ffffffba);
+ border:.62vmin solid white;box-shadow:0 .4vmin #ffbf5b,0 0 1.5vmin #ffffb5;border-radius:50%;z-index:124;touch-action:none;animation:life-offer .53s ease both}
+.life-take img{width:94%;height:94%;position:absolute;object-fit:contain}
+@container(aspect-ratio < 1.24){
+ .life-feature[data-feature=window]{width:min(57cqw,44cqh)}
+ .life-drapes{width:min(64cqw,54cqh)}
+ .life-cord{left:22%}
+ .life-cord[data-edge="1"]{left:78%}
+ .life-wall-light,.life-weather{top:22%;left:13%}
+ .life-feature[data-feature=door]{width:36%}
+ .life-take{left:68%}
+}
+@container (height < 410px){
+ .life-wall-light,.life-weather{left:16%;top:21%}
+ .life-feature{top:21%;height:27%}
+ .life-cord{top:26%}
+ .world-panel .world-game{top:48%}
+}
+@keyframes life-glint{0%,76%,100%{scale:.5;opacity:.1}85%{scale:1.2;opacity:1;rotate:18deg}}
+@keyframes life-flutter{0%,100%{translate:-27% -20%;rotate:-18deg}50%{translate:65% 28%;rotate:15deg}}
+@keyframes life-drop{to{translate:-4cqw 115cqh}}
+@keyframes life-offer{0%{scale:0;translate:-90% 44%}70%{scale:1.15}}
+@keyframes act-lift{0%{opacity:0;scale:.35}26%{opacity:1;scale:1}90%{opacity:1}100%{opacity:0;transform:translate(var(--bias),-32cqh) rotate(34deg)}}
+@keyframes act-orbit{0%{opacity:0;transform:rotate(0) translateX(18cqw)}25%,72%{opacity:1}100%{opacity:0;transform:rotate(360deg) translateX(18cqw) rotate(-360deg)}}
+@keyframes act-go{0%{left:-15%}42%{top:33%}100%{left:115%}}
+@keyframes act-bounce{0%,100%{translate:-50% -50%;rotate:-11deg}50%{translate:-50% -110%;rotate:17deg}}
+@keyframes act-bloom{0%{scale:0}40%{scale:1.1}75%{scale:1}100%{scale:0}}

@@ -4,6 +4,7 @@ import { COLORING_PAGES } from '../data/coloringPages';
 import { puzzlePages } from '../data/puzzles';
 import type { AllGameMode } from '../data/kitchenData';
 import { GROCERY } from '../data/shopGoods';
+import {pals,thing,trinkets} from './lifeData';
 import {finds,sections,wing} from './world';
 import { DishMode } from '../utils/wishes';
 
@@ -72,7 +73,7 @@ const royal=['Хи-Хи','Вау','Пиу','Ой'].map((name,i)=>({
   id:guestId('princess-'+i),name:'Принцесса '+name,size:25,group:'friends' as const,
   src:'/assets/princess/helpers/'+['hihi','vau','piu','oi'][i]+'.webp',
 }));
-export const catalog:Item[]=[...items,...outdoor,...groceries,...finds.map(w=>w.toy),...CHARACTERS.map(c=>({
+export const catalog:Item[]=[...items,...outdoor,...groceries,...pals,...finds.map(w=>w.toy),...CHARACTERS.map(c=>({
   id:guestId(c.id), name:c.name, size:18, src:c.imageSrc, group:'friends' as const,
 })),...royal,...COLORING_PAGES.map(page=>({
   // Anna's own finished pages: never a prize, so they stay out of `objects`.
@@ -83,6 +84,7 @@ export const catalog:Item[]=[...items,...outdoor,...groceries,...finds.map(w=>w.
 export const pageOf=(id:string)=>id.startsWith('art-')?id.slice(4):'';
 export const byId=new Map(catalog.map(item=>[item.id,item]));
 
+for(const t of trinkets)byId.set(t.id,t);
 const themed:Partial<Record<AllGameMode,string>>={
   pizza:'pizza',cake:'cake',fruitart:'mixer',cookies:'cookie_heart',milkshake:'shake',drinks:'shake',
   icecream:'candy',soup:'oven',wardrobe:'tent',makeup:'mirror',face:'camera',lift:'train',train:'train',
@@ -91,8 +93,8 @@ const themed:Partial<Record<AllGameMode,string>>={
   dice:'castle',bedtime:'owl_sticker',emotions:'panda_sticker',bigsmall:'dino',tshirt:'drawers',
   fir:'bear',assembly:'books',tools:'train',pancakes:'banana',burger:'fridge',straws:'shake',feed:'cookie_heart',birthday:'cake',puzzle:'castle',
 };
-export type Spot={id:string;x:number;y:number;level?:number;zone?:number;holds?:string};
-export type Room={spots:Spot[]; paint:number; night:boolean};
+export type Spot={id:string;x:number;y:number;level?:number;zone?:number;holds?:string;inside?:string};
+export type Room={spots:Spot[]; paint:number; night:boolean; switches?:Record<string,number>};
 export type Layout={room:number; rooms:Room[];zone?:number;visited?:string[]};
 export type Snapshot={scene:number;people:{id:string;hat:string;mood:string}[];border:number};
 export type Print=Snapshot & {key:string};
@@ -106,7 +108,7 @@ function isPhoto(pic:Print){
     &&pic.people.length>0&&pic.people.length<=3&&pic.people.every(f=>f&&CHARACTERS.some(c=>c.id===f.id)
       &&typeof f.hat==='string'&&typeof f.mood==='string');
 }
-type Home=Layout & {visited:string[];photos:Print[];owned:string[]; gifts:string[];pantry:string[];delivery:string[];companion?:string};
+type Home=Layout & {neighbors?:boolean;visited:string[];photos:Print[];owned:string[]; gifts:string[];pantry:string[];delivery:string[];companion?:string};
 const initial=(paint:number,...placed:[string,number,number][]):Room=>({
   paint,night:false,spots:placed.map(([id,x,y])=>({id,x,y})),
 });
@@ -144,10 +146,26 @@ export function autoPosition(id:string,spots:Spot[]){
 // Old saves have no zone field. Their coordinates refer to the central room.
 export const inZone=(spot:Spot,zone=0)=>(spot.zone??0)===zone;
 export function localSpots(room:Room,zone=0){
-  return room.spots.filter(s=>inZone(s,zone));
+  return room.spots.filter(s=>!s.inside&&inZone(s,zone));
 }
 const findIds=new Set(finds.map(w=>w.toy.id));
+const smallToys=new Set(['bear','soccer_ball','car','train','guitar','drum','rocket','dino','kitty','puppy','duckling','panda_sticker','owl_sticker','camera','balloon']);
+export const canHold=(id:string)=>findIds.has(id)||smallToys.has(id)||thing.has(id)&&thing.get(id)?.use!=='eat';
 let saved=true;
+// Welcome each new neighbour once, without relocating any of Anna's furniture.
+function welcome(h:Home){
+  if(h.neighbors)return h;
+  const preferred=[[51,87],[47,94],[42,85],[34,95],[23,81],[36,89]];
+  const rooms=h.rooms.map((r,i)=>{
+    if(!i||r.spots.some(s=>!s.inside&&inZone(s)&&isGuest(s.id)))return r;
+    const id=pals[i-1].id;
+    const [x,y]=preferred[i-1];
+    const spots=localSpots(r);
+    const spot=spots.some(s=>Math.abs(s.x-x)<12&&Math.abs(s.y-y)<9)?autoPosition(id,spots):{id,x,y};
+    return {...r,spots:[...r.spots,spot]};
+  });
+  return {...h,rooms,neighbors:true};
+}
 function read():Home {
   try{
     const raw=localStorage.getItem(key);
@@ -177,14 +195,14 @@ function read():Home {
         const placed=new Set(h.rooms.flatMap(r=>r.spots.map(s=>s.id)));
         for(const r of h.rooms)for(const s of r.spots){
           if(!s.holds)continue;
-          if(!isGuest(s.id)||!findIds.has(s.holds)||!h.owned.includes(s.holds)||placed.has(s.holds))delete s.holds;
+          if(!isGuest(s.id)||!canHold(s.holds)||(!thing.has(s.holds)&&!h.owned.includes(s.holds))||placed.has(s.holds))delete s.holds;
           else placed.add(s.holds);
         }
-        return h;
+        return welcome(h);
       }
     }
   }catch{ /* A new room is still playable without storage. */ }
-  return {room:0,zone:0,visited:[],rooms:starter,photos:[],owned:basic,gifts:['pony'],delivery:[],pantry:[]};
+  return welcome({room:0,zone:0,visited:[],rooms:starter,photos:[],owned:basic,gifts:['pony'],delivery:[],pantry:[]});
 }
 let home=read();
 const listeners=new Set<()=>void>();

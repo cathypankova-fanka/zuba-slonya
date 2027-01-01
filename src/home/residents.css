@@ -1,0 +1,37 @@
+.nest-object[data-friend-pal=true] .nest-figure,.world-preview[data-pal=true] .nest-figure{height:var(--size)}
+.nest-object[data-friend-pal=true] .nest-figure>img:first-child,.world-preview[data-pal=true] .nest-figure>img:first-child{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.nest-figure>.world-in-hand[data-wear=hat]{width:75%;height:52%;right:12%;bottom:74%;transform-origin:50% 80%;rotate:-5deg}
+.nest-figure>.world-in-hand[data-wear=eyes]{width:77%;height:28%;right:12%;bottom:49%}
+.nest-figure>.world-in-hand[data-wear=suit]{width:82%;height:45%;right:9%;bottom:3%}
+.nest-object[data-object^="friend-princess-"] .nest-figure>.world-in-hand[data-wear=hat]{width:60%;height:41%;right:20%;bottom:76%}
+.nest-object[data-object^="friend-princess-"] .nest-figure>.world-in-hand[data-wear=eyes]{width:58%;height:20%;right:21%;bottom:59%}
+.nest-object[data-object^="friend-princess-"] .nest-figure>.world-in-hand[data-wear=suit]{width:70%;height:47%;right:15%;bottom:8%}
+.nest-object[data-friend-pal=true] .nest-figure>.world-in-hand[data-wear=hat]{width:66%;height:52%;right:17%;bottom:68%}
+.nest-object[data-friend-pal=true] .nest-figure>.world-in-hand[data-wear=eyes]{width:61%;right:21%;bottom:47%}
+.nest-object[data-strolling]{z-index:119!important}
+.nest-object[data-direction=left] .walk-face{translate:-3%}
+.nest-object[data-direction=right] .walk-face{translate:3%}
+.nest-object[data-strolling]:not([data-strolling=stop]) .walk-leg,
+.nest-object[data-strolling]:not([data-strolling=stop]) .walk-arm{animation:walking .66s ease-in-out infinite}
+.nest-object[data-strolling]:not([data-strolling=stop]) .other{animation-delay:-.33s}
+.nest-object[data-strolling]:not([data-strolling=stop]) .nest-figure{animation:life-step .38s ease-in-out infinite alternate;transform-origin:50% 100%}
+.nest-object[data-busy] .nest-figure{animation:nest-rock .85s infinite;transform-origin:50% 95%}
+.nest-object[data-busy=sleep] .nest-figure{animation:life-nap 2.15s ease both;transform-origin:center}
+.nest-object:is([data-busy=jump],[data-busy=dance],[data-busy=party],[data-busy=spin]) .nest-figure{animation:garden-jump .7s ease-in-out 3}
+.nest-object[data-busy=slide] .nest-figure{animation:life-slide 2.14s both}
+.nest-object[data-busy=sit] .nest-figure{animation:life-sit 2.15s both}
+.nest-object[data-playing=true]:not([data-kind=furniture]) .nest-figure{animation:nest-rock .88s 2;transform-origin:50% 100%}
+.nest-object[data-busy] .walk-arm.other{animation:wave-hand .41s ease-in-out infinite alternate}
+.life-prop{position:absolute;width:60%;height:54%;right:-26%;bottom:8%;pointer-events:none;animation:life-play .65s ease infinite alternate}
+.life-prop img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .4vmin .5vmin #481f3d7a)}
+.life-prop>svg{position:absolute;width:48%;height:auto;top:-35%;right:20%;color:white;filter:drop-shadow(0 .37vmin .24vmin #952f5a78)}
+.nest-object[data-busy=sleep] .life-prop{bottom:83%;right:56%}
+.nest-object[data-busy=music] .life-prop,.nest-object[data-busy=dance] .life-prop{animation:life-song 1.03s ease-out 2}
+.anna-home:active .nest-object[data-strolling] *{animation-play-state:paused!important}
+@keyframes life-step{from{transform:translateY(-1%) rotate(-4deg)}to{transform:translateY(-7%) rotate(5deg)}}
+@keyframes life-nap{16%,86%{rotate:73deg;translate:0 12%}}
+@keyframes life-sit{16%,85%{scale:1 .8;translate:0 -4%}}
+@keyframes life-slide{0%,100%{translate:0 0}20%{translate:36% -60%}75%{translate:-54% 26%;rotate:-15deg}}
+@keyframes life-play{from{translate:0 3%;rotate:-11deg}to{translate:0 -23%;rotate:13deg}}
+@keyframes life-song{0%{scale:.45;opacity:0}30%{opacity:1}100%{translate:26% -113%;opacity:0;rotate:26deg}}
+@media(prefers-reduced-motion:reduce){.anna-home .nest-object[data-strolling] *{animation:none!important}}

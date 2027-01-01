@@ -1,0 +1,27 @@
+.toy-screen{position:absolute;inset:38% 25% 19% 10%;overflow:hidden;border-radius:20%;background:linear-gradient(#66ceff,#eafaff 75%,#b5eb53 76%);box-shadow:inset 0 0 .5vmin #5b5562}
+.toy-screen img{width:93%;height:100%;margin:auto;object-fit:contain;animation:toy-host 1.4s ease-in-out infinite alternate}
+.toy-garden img{position:absolute;width:55%;height:81%;object-fit:contain;bottom:40%;left:-6%;rotate:-27deg;transform-origin:50% 95%;animation:toy-grow .67s both}
+.toy-garden img:nth-child(2){left:54%;rotate:25deg;animation-delay:.21s}
+.toy-garden img:nth-child(3){left:25%;rotate:4deg;bottom:47%;animation-delay:.33s}
+.toy-garden img.toy-can{left:58%;width:92%;height:92%;bottom:89%;animation:toy-pour 1.4s both}
+.toy-tick{position:absolute;height:22%;bottom:49%;left:49%;width:4%;border-radius:1vmin;background:#f6324b;transform-origin:bottom;animation:toy-sweep 1.45s ease both}
+.toy-shine{position:absolute;inset:-47%;background:radial-gradient(#ffe28188,#fff79961 30%,transparent 68%);animation:toy-grow .76s alternate 2}
+.toy-mix{position:absolute;width:31%;height:9%;left:52%;top:51%;border-radius:50%;background:repeating-conic-gradient(#fff9e6 0 20deg,#ff9c6f 25deg 48deg);animation:toy-sweep .26s linear 6}
+.toy-puffs i{position:absolute;left:calc(18% + var(--n)*12%);bottom:57%;width:24%;aspect-ratio:1;animation:toy-puff .89s ease-out both}
+.toy-puffs[data-puffs=bubble] i{border-radius:50%;border:.22vmin solid white;background:radial-gradient(circle at 30% 26%,white 9%,#78ecff57 16%,#34d1ffad 56%,#f486e7)}
+.toy-puffs[data-puffs=steam] i{background:radial-gradient(white,transparent 71%);height:57%}
+.toy-puffs[data-puffs=sound] i{width:49%;filter:hue-rotate(calc(var(--n)*58deg))}
+.nest-object[data-toy=fly] .nest-figure[data-play=true]{animation:toy-flight 1.49s both}
+.nest-object[data-toy=drive] .nest-figure[data-play=true]{animation:toy-drive 1.5s both}
+.nest-object[data-toy=bounce] .nest-figure[data-play=true]{animation:toy-bounce .5s ease-in-out 3}
+.nest-object[data-toy=tap] .nest-figure[data-play=true]{animation:toy-work .35s 4}
+.nest-object:is([data-toy=grow],[data-toy=show],[data-toy=tick]) .nest-figure[data-play=true]{animation:none}
+@keyframes toy-host{to{rotate:12deg;scale:1.08}}
+@keyframes toy-grow{from{scale:0}80%{scale:1.1}to{scale:1}}
+@keyframes toy-pour{0%,100%{opacity:0}20%,80%{opacity:1;rotate:-33deg}}
+@keyframes toy-sweep{to{rotate:360deg}}
+@keyframes toy-puff{0%{scale:.2;opacity:0}29%{opacity:1}to{translate:-48% -315%;rotate:-22deg;opacity:0}}
+@keyframes toy-flight{36%{translate:21% -115%;rotate:32deg}62%{translate:-22% -109%;rotate:-28deg}}
+@keyframes toy-drive{20%{translate:46% 0}52%{translate:-58% -16%;rotate:-12deg}77%{translate:-43% 0}}
+@keyframes toy-bounce{0%,100%{scale:1.06 .91}50%{translate:0 -93%;rotate:36deg}}
+@keyframes toy-work{0%,100%{rotate:-30deg}60%{rotate:16deg}}

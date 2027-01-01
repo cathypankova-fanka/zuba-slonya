@@ -13,7 +13,7 @@ import { HouseMission } from '../components/HouseMission';
 import { sparkleBurst } from '../components/CookKit';
 import { Framed,usePictures } from '../utils/pictures';
 import {
-  art,autoPosition,byId,catalog,club,collectFind,follow,guestId,inZone,localSpots,isGuest,isRoyal,isFrame,isPrint,isSaved,isWall,loft,outside,
+  art,autoPosition,byId,canHold,catalog,club,collectFind,follow,guestId,inZone,localSpots,isGuest,isRoyal,isFrame,isPrint,isSaved,isWall,loft,outside,
   pageOf,rooms,saveLayout,snackId,stock,useHome,visitPlace,type Group,type Layout,type Print,type Spot,
 } from './collection';
 import {PrincessDoll,readOutfits} from '../components/PrincessDoll';
@@ -25,11 +25,17 @@ import { wishes,hasSticker } from '../utils/wishes';
 import { Parcels } from './Parcels';
 import {finds,isFind,nextDoor,wing} from './world';
 import './home.css';
+import {furniture,isPal,stationFor,thing,type Cabinet} from './lifeData';
+import {Scene} from './Scene';
+import {ToyEffect,toyAction} from './ToyEffect';
+import {useResidents} from './useResidents';
+import './residents.css';
+import {binAnchor,Cupboard,Treasure} from './Cupboard';
 import {Panorama,Paths,Stops} from './Panorama';
 
 type Tab=Group|'decor';
 type Props={character:CharacterItem;soundEnabled:boolean;play:(mode:AllGameMode,guest?:CharacterItem)=>void;openPictures?:boolean};
-type Grip={id:string;pointer:number;sx:number;sy:number;offsetX:number;offsetY:number;shelf:boolean;moved:boolean;scroll:number;sliding:boolean};
+type Grip={id:string;box?:boolean;pointer:number;sx:number;sy:number;offsetX:number;offsetY:number;shelf:boolean;moved:boolean;scroll:number;sliding:boolean};
 const tabs=[
   ['furniture','Мебель',Armchair],['toys','Игрушки',Blocks],['food','Угощения',Utensils],
   ['friends','Пригласить друзей',Users],['pictures','Картины Анны',Picture],['decor','Обои и свет',Palette],
@@ -60,7 +66,8 @@ const bake:Record<string,string>={
   apple:'cookie_star',banana:'cupcake',strawberry:'cake',cherry:'cake',pineapple:'pizza',
   egg:'cupcake',milk:'cupcake',tomato:'pizza',potato:'pizza',orange:'cookie_heart',
 };
-const isSnack=(id:string)=>byId.get(id)?.group==='food' &&!['mixer','basket'].includes(id);
+const isSnack=(id:string)=>thing.get(id)?.use==='eat'||byId.get(id)?.group==='food'&&!['mixer','basket'].includes(id);
+const portable=(id:string)=>isFind(id)||thing.has(id)||byId.get(id)?.group==='toys'&&!['tree','slide','jump','sand','van','post','gold','disco','instant','pinata','candy'].includes(id);
 function Memory({id}:{id:string}){
   const photo=useHome().photos.find(p=>p.key===id);
   return photo?<Frame photo={photo}/>:null;
@@ -86,6 +93,8 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   const district=home.rooms[home.room];
   const room={...district,spots:localSpots(district,zone)};
   const side=wing(home.room,zone);
+  const station=stationFor(home.room,zone);
+  const [cabinet,showCabinet]=useState<Cabinet|null>(null);
   const [classic,setClassic]=useState(false);
   const [parcels,setParcels]=useState(false);
   const [tab,setTab]=useState<Tab>(openPictures?'pictures':home.room===2&&home.pantry.length?'food':'furniture');
@@ -119,6 +128,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   const grip=useRef<Grip|null>(null);
   const stage=useRef<HTMLDivElement>(null);
   const tray=useRef<HTMLDivElement>(null);
+  const trip=useResidents(stage,room.spots,home.room,zone,station,!!(cabinet||atlas||parcels||studio||unloading||motion||classic||drag||dancing));
   useEffect(()=>()=>clearTimeout(timer.current),[]);
   const visible=catalog.filter(i=>i.group===tab&&(tab==='friends'||(tab==='pictures'?pictures.has(pageOf(i.id)):home.owned.includes(i.id))));
   if(tab==='toys')visible.sort((a,b)=>Number(isFind(b.id))-Number(isFind(a.id)));
@@ -140,7 +150,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   }
   function go(i:number,carrying=false,toZone=0){
     if(!carrying)cancel();
-    select('');setEffect(null);animate(null);map(false);
+    select('');showCabinet(null);setEffect(null);animate(null);map(false);
     visitPlace(i,carrying?grip.current?.id:undefined,toZone);
     sound.playGameFlip(audio);
   }
@@ -178,7 +188,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     decorate({spots:room.spots.map(s=>s.id===id?{...s,level}:s)});
   }
   function prepare(id:string){
-    const food=bake[id.replace(/^snack-/,'')];
+    const food=bake[thing.get(id)?.token??id.replace(/^snack-/,'')];
     const stove=room.spots.find(s=>s.id==='oven');
     if(!food||!stove)return false;
     stock([food]);
@@ -210,7 +220,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     saveLayout({room:dest,zone:toZone,rooms:next});
   }
   function decorate(patch:Partial<typeof room>){
-    if(patch.spots)patch.spots=[...district.spots.filter(s=>!inZone(s,zone)),...patch.spots];
+    if(patch.spots)patch.spots=[...district.spots.filter(s=>s.inside||!inZone(s,zone)),...patch.spots];
     commit(home.rooms.map((r,i)=>i===home.room?{...r,...patch}:r));
     soundPop();
   }
@@ -236,16 +246,71 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     });
     commit(next);select(guest.id);react(guest.id,'heart');sound.playStickerChime(audio);
   }
+  function cabinetDoor(bin:Cabinet){
+    showCabinet(cabinet===bin?null:bin);
+    if(!portable(selected))select(bin===station?'':bin.key);
+    sound.playClack(audio,2);
+  }
+  function take(id:string){
+    showCabinet(null);
+    const [x,y]=binAnchor(home.room,!!side);
+    const spot=autoPosition(id,[...room.spots,{x,y,id:'chair'}]);
+    place(id,spot);react(id,'heart');
+  }
+  function storeItem(id:string,key:string){
+    const original=thing.get(id)?.box===key;
+    if(!original&&home.rooms.flatMap(r=>r.spots).filter(s=>s.inside===key).length>=2){
+      showCabinet(furniture[key]??station);sound.playGamePop(audio);return;
+    }
+    const old=home.rooms.flatMap(r=>r.spots).find(s=>s.id===id);
+    commit(home.rooms.map((r,i)=>{
+      const spots=r.spots.filter(s=>s.id!==id).map(s=>s.holds===id?{...s,holds:undefined}:s);
+      if(!original&&i===home.room)spots.push({id,x:50,y:75,zone,inside:key,level:old?.level});
+      return {...r,spots};
+    }));
+    select('');showCabinet(furniture[key]??station);sound.playClack(audio,3);
+  }
+  function feed(id:string,guest:Spot){
+    if(thing.has(id)&&room.spots.some(s=>s.id===id))putAway(id);
+    sound.playGameChomp(audio);react(guest.id,id);select('');
+  }
+  function playWith(id:string){
+    const action=toyAction(id);
+    if(!action)return false;
+    const level=room.spots.find(s=>s.id===id)?.level??0;
+    const token=thing.get(id)?.token??id;
+    switch(action){
+      case 'grow':changeLevel(id,(level+1)%4);sound.playWaterRinse(audio);break;
+      case 'show':changeLevel(id,(level+1)%5);sound.playClack(audio,level);break;
+      case 'tick':sound.playClack(audio,1);break;
+      case 'sound':
+        if(token==='drum')sound.playDrum(audio,'tom');
+        else sound.playXylo(audio,[392,440,523,659][Math.floor(Math.random()*4)]);
+        break;
+      case 'drive':case 'fly':sound.playCakeWhoosh(audio);break;
+      case 'steam':case 'bubble':sound.playBubblePop(audio);break;
+      case 'shine':
+        if(token==='moon'||token==='lamp')decorate({night:!room.night});
+        sound.playStickerChime(audio);break;
+      case 'mix':setTab('food');tray.current?.scrollTo(0,0);sound.playCakeSquish(audio);break;
+      case 'tap':sound.playClack(audio,2);break;
+      default:sound.playGamePop(audio);
+    }
+    react(id,action==='mix'?'cake':undefined);
+    return true;
+  }
   function interact(id:string){
     const who=people.get(id);
     select(id);
-    if(isGuest(id)&&isFind(selected)){
+    if(isGuest(id)&&canHold(selected)){
       give(selected,room.spots.find(s=>s.id===id)!);return;
     }
-    if(isRoyal(id)){react(id,'heart');sound.playStickerChime(audio);return}
-    if(who&&isSnack(selected)){
-      sound.playGameChomp(audio);react(id,selected);select('');return;
-    }
+    if(isGuest(id)&&isSnack(selected)){feed(selected,room.spots.find(s=>s.id===id)!);return}
+    if(isRoyal(id)||isPal(id)){react(id,'heart');sound.playStickerChime(audio);return}
+    if(id==='oven'&&isSnack(selected)&&prepare(selected))return;
+    if(furniture[id]){cabinetDoor(furniture[id]);return}
+    if(playWith(id))return;
+    if(thing.has(id)){react(id,'heart');sound.playTapPop(audio,6);return}
     if(who){
       playVoice('hero_'+who.id,audio,undefined,'replace');
       react(id,'heart');soundPop();return;
@@ -276,10 +341,12 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
       if(!dancing&&!room.spots.some(s=>people.has(s.id)))visit();
       dance(!dancing);sound.playClack(audio);react(id,'heart');return;
     }
-    if(id==='oven'&&isSnack(selected)&&prepare(selected))return;
     if(id==='post'){visit();return}
     if(id==='van'&&home.delivery.length){unload(true);return}
-    if(id==='can'&&water())return;
+    if(id==='can'){
+      if(water())return;
+      if(room.spots.some(s=>s.id==='plant')){playWith('plant');return}
+    }
     if(id==='tree'){
       const count=room.spots.find(s=>s.id===id)?.level??0;
       if(!count){water();return}
@@ -289,17 +356,9 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     }
     if(id==='pail'||id==='sand'){build();return}
     if(rides.includes(id))ride(id);
-    const group:Partial<Record<string,Tab>>={fridge:'food',oven:'food',mixer:'food',closet:'toys',drawers:'toys',books:'friends'};
-    const panel=group[id];
-    if(panel){setTab(panel);tray.current?.scrollTo(0,0)}
-    if(id==='moon'||id==='bed')decorate({night:!room.night});
-    if(id==='drum')sound.playDrum(audio,'tom');
-    else if(id==='piano'||id==='guitar')sound.playXylo(audio,[392,440,523,659][Math.floor(Math.random()*4)]);
-    else if(id==='oven')sound.playOvenDing(audio);
-    else if(id==='fish'||id==='candy')sound.playBubblePop(audio);
-    else sound.playGamePop(audio,Math.floor(Math.random()*6));
-    const surprises:Record<string,string>={fridge:'apple',oven:'pizza',mixer:'cake',closet:'bear',drawers:'duckling',books:'friend-baby',tv:'friend-baby',bed:'moon',tea:'teapot',candy:'cookie_heart'};
-    react(id,surprises[id]??'heart');
+    if(id==='bed')decorate({night:!room.night});
+    sound.playGamePop(audio,Math.floor(Math.random()*6));
+    react(id,id==='bed'?'moon':'heart');
   }
   function place(id:string,point=autoPosition(id,room.spots),dest=home.room,toZone=zone){
     const size=byId.get(id)!.size;
@@ -320,7 +379,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     const b=stage.current!.getBoundingClientRect();
     return {id:g.id,x:100*(x-b.left)/b.width+g.offsetX,y:100*(y-b.top)/b.height+g.offsetY};
   }
-  function begin(e:React.PointerEvent<HTMLButtonElement>,id:string,spot?:Spot){
+  function begin(e:React.PointerEvent<HTMLButtonElement>,id:string,spot?:Spot,box=false){
     if(!e.isPrimary||e.button!==0||grip.current)return;
     const b=stage.current!.getBoundingClientRect();
     // Mobile browsers expand touch targets. A swipe just above a sofa or a
@@ -334,10 +393,12 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     // The pointerup already handled this gesture, including drags from the shelf.
     suppressClick.current=true;
     root.current!.setPointerCapture(e.pointerId);
-    grip.current={id,pointer:e.pointerId,sx:e.clientX,sy:e.clientY,shelf:!spot,moved:false,
+    const actor=spot&&isGuest(id)?e.currentTarget.getBoundingClientRect():null;
+    const anchor=actor?{x:(actor.left+actor.width/2-b.left)*100/b.width,y:(actor.bottom-b.top)*100/b.height}:spot;
+    grip.current={id,pointer:e.pointerId,sx:e.clientX,sy:e.clientY,box,shelf:!spot&&!box,moved:false,
       scroll:tray.current?.scrollLeft??0,sliding:false,
-      offsetX:spot?spot.x-100*(e.clientX-b.left)/b.width:0,
-      offsetY:spot?spot.y-100*(e.clientY-b.top)/b.height:0};
+      offsetX:anchor?anchor.x-100*(e.clientX-b.left)/b.width:0,
+      offsetY:anchor?anchor.y-100*(e.clientY-b.top)/b.height:0};
   }
   function move(e:React.PointerEvent){
     const g=grip.current;
@@ -359,7 +420,9 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     const i=destination(e);
     const b=stage.current!.getBoundingClientRect();
     const margin=Math.min(62,b.width*.105);
-    const direction=i<0&&e.clientY>b.top+b.height*.24&&e.clientY<b.bottom-8
+    const storing=!g.box&&portable(g.id)&&e.clientX>b.left+12&&e.clientX<b.right-12&&
+      document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-box]');
+    const direction=!storing&&i<0&&e.clientY>b.top+b.height*.24&&e.clientY<b.bottom-8
       ?e.clientX<b.left+margin?-1:e.clientX>b.right-margin?1:0:0;
     // Once per edge entry. The finger must leave the edge before another step.
     const action=direction?direction<0?-2:-3:i;
@@ -389,9 +452,10 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     if(!g||g.pointer!==e.pointerId)return;
     cancel();
     if(!g.moved&&Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<12){
-      if(g.shelf)fromTray(g.id);else interact(g.id);
+      if(g.box)take(g.id);else if(g.shelf)fromTray(g.id);else interact(g.id);
       return;
     }
+    if(g.box)showCabinet(null);
     const dest=destination(e);
     if(dest>=0){
       const center=localSpots(home.rooms[dest]);
@@ -401,25 +465,27 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     const b=stage.current!.getBoundingClientRect();
     if(g.sliding&&e.clientY>=b.bottom)return;
     if(e.clientY>b.bottom){
-      if(!g.shelf)putAway(g.id);
+      if(!g.shelf&&!g.box)putAway(g.id);
       return;
     }
     if(e.clientY<b.top+.17*b.height)return;
     const drop=point(g,e.clientX,e.clientY);
+    const box=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-box]')?.dataset.box;
+    if(box&&portable(g.id)&&!g.box){storeItem(g.id,box);return}
     const guest=room.spots.find(s=>{
       if(!isGuest(s.id))return false;
       const r=stage.current!.querySelector('[data-object="'+s.id+'"]')!.getBoundingClientRect();
       return e.clientX>r.left-10&&e.clientX<r.right+10&&e.clientY>r.top-12&&e.clientY<r.bottom+10;
     });
-    if(guest&&isFind(g.id)){give(g.id,guest);return}
+    if(guest&&canHold(g.id)){give(g.id,guest);return}
     if(guest&&isSnack(g.id)){
-      sound.playGameChomp(audio);react(guest.id,g.id);sparkleBurst(e.clientX,e.clientY,12);
+      feed(g.id,guest);sparkleBurst(e.clientX,e.clientY,12);
       return;
     }
     const receiver=room.spots.filter(s=>{
       if(s.id===g.id)return false;
       if(isSnack(g.id))return s.id==='oven';
-      if(g.id==='can')return s.id==='tree';
+      if(g.id==='can'||thing.get(g.id)?.token==='can')return s.id==='tree'||s.id==='plant';
       if(g.id==='pail')return s.id==='sand';
       return people.has(g.id)&&rides.includes(s.id);
     }).find(s=>{
@@ -429,7 +495,10 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     if(receiver&&isSnack(g.id)){
       if(prepare(g.id))return;
     }else if(receiver){
-      if(g.id==='can'){water();return}
+      if(receiver.id==='tree'||receiver.id==='plant'){
+        if(receiver.id==='tree')water();else playWith('plant');
+        return;
+      }
       if(g.id==='pail'){build();return}
       if(g.shelf||!room.spots.some(s=>s.id===g.id))place(g.id);
       ride(receiver.id,people.get(g.id));return;
@@ -452,11 +521,16 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   };
   const chosen=people.get(selected);
   const holding=room.spots.find(s=>s.id===selected)?.holds;
-  const hand=(id?:string)=>id&&<img className="world-in-hand" alt={byId.get(id)?.name} src={byId.get(id)?.src}/>;
-  const activity=isRoyal(selected)?finds.find(w=>guestId(w.host)===selected)?.mode:chosen?wishes(chosen.id).find(m=>!hasSticker(chosen.id,m))??wishes(chosen.id)[0]:
+  const hand=(id?:string)=>id&&<img className="world-in-hand" data-wear={thing.get(id)?.use} alt={byId.get(id)?.name} src={byId.get(id)?.src}/>;
+  const activity=isPal(selected)?'feed':isRoyal(selected)?finds.find(w=>guestId(w.host)===selected)?.mode:chosen?wishes(chosen.id).find(m=>!hasSticker(chosen.id,m))??wishes(chosen.id)[0]:
     discoveries.get(selected)?.mode??activities[selected]??recipe[selected.replace(/^snack-/,'')]??(isSnack(selected)?'feed':undefined);
   if(classic)return <HouseMission character={character} soundEnabled={audio}/>;
-  return <main ref={root} onPointerDownCapture={e=>{if(e.isPrimary)suppressClick.current=false}} onPointerMove={move} onPointerUp={end}
+  return <main ref={root} onPointerDownCapture={e=>{
+    if(!e.isPrimary)return;
+    suppressClick.current=false;
+    const el=e.target as Element;
+    if(cabinet&&!el.closest('.little-open,[data-box]'))showCabinet(null);
+  }} onPointerMove={move} onPointerUp={end}
     onLostPointerCapture={e=>{if(grip.current?.pointer===e.pointerId)cancel()}}
     onPointerCancel={e=>{if(grip.current?.pointer===e.pointerId)cancel()}}
     className="anna-home" aria-label="Домик Анны" data-night={room.night} data-evening={evening} data-disco={dancing}>
@@ -470,12 +544,18 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
       }}>
       <Panorama visit={walk} suppress={suppressClick} busy={!!drag} open={discover} celebrate={reveal}
         play={()=>{if(side)play(side.mode,people.get(home.companion??'')??people.get(guestId(side.host)))}}
-        preview={s=><span key={s.id} className="nest-object world-preview" data-friend={isGuest(s.id)} style={pieceStyle(s)}>
+        preview={s=><span key={s.id} className="nest-object world-preview" data-friend={isGuest(s.id)} data-pal={isPal(s.id)} style={pieceStyle(s)}>
           <span className="nest-figure"><Piece id={s.id}/>{hand(s.holds)}<Scenery id={s.id} level={s.level??0}/></span>
         </span>}>
+      <Scene key={station.key} cabinet={station} audio={audio} auto={trip&&!trip.target?trip.key:0}
+        cycle={(key,n)=>{select('');decorate({switches:{...room.switches,[key]:n}})}}
+        light={()=>{decorate({night:!room.night});sound.playClack(audio)}}
+        wardrobe={()=>cabinetDoor(station)} photo={()=>{shoot(true);soundPop()}} enter={()=>go(0)}
+        bind={id=>({onPointerDown:e=>begin(e,id,undefined,true),onClick:e=>{if(!e.detail)take(id)}})}/>
+      <Treasure bin={station} room={home.room} side={!!side} expanded={cabinet===station}
+        drop={!!drag&&portable(drag.id)} open={()=>cabinetDoor(station)}/>
       {room.night&&<div className="nest-stars">{Array.from({length:14},(_,i)=>
         <Star key={i} style={{left:4+i*7+'%',top:19+(i*17)%27+'%',animationDelay:-i*.4+'s'}} fill="currentColor"/>)}</div>}
-      {!zone&&home.room===3&&<button className="garden-door" aria-label="Войти в домик" onClick={()=>go(0)}/>}
       {!zone&&home.room===4&&<button className="garden-wheel" aria-label="Колесо обозрения" onClick={()=>{
         ride('wheel');sparkleBurst(innerWidth*.5,stage.current!.clientHeight*.32,18);
       }}>{motion?.id==='wheel'&&<Rider key={motion.key} person={motion.friend} ride="wheel"/>}</button>}
@@ -491,34 +571,41 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
         const item=byId.get(s.id)!;
         const active=effect?.id===s.id;
         const eater=active&&isSnack(effect.icon??'')?people.get(s.id):null;
-        return <button key={s.id} aria-label={item.name} data-object={s.id} className="nest-object"
+        return <button key={s.id} aria-label={item.name} data-object={s.id} data-box={furniture[s.id]?.key} aria-expanded={furniture[s.id]?cabinet===furniture[s.id]:undefined} className="nest-object"
           aria-pressed={selected===s.id} style={pieceStyle(s)} data-moving={drag?.id===s.id} data-riding={motion&&guestId(motion.friend.id)===s.id}
-          data-action={discoveries.get(s.id)?.effect} data-reveal={!!reveal&&side?.toy.id===s.id} data-level={s.level??3} data-active={motion?.id===s.id}
+          data-busy={trip?.id===s.id?trip.action:undefined} data-playing={trip?.target===s.id} data-friend-pal={isPal(s.id)}
+          data-toy={toyAction(s.id)} data-action={discoveries.get(s.id)?.effect} data-reveal={!!reveal&&side?.toy.id===s.id} data-level={s.level??3} data-active={motion?.id===s.id}
           data-kind={item.group} {...bind(s.id,s)}>
           {home.companion===s.id&&<Footprints className="garden-buddy"/>}
           <span key={active?effect.key:0} className="nest-figure" data-play={active}><Piece id={s.id}/>{hand(s.holds)}
             {s.id==='buffet'&&<img className="loft-cake" src={partyCake()} alt=""/>}
             {s.id==='pinata'&&!!s.level&&<span className="loft-hits">{[1,2,3].map(n=><Star key={n} fill={n<=s.level!?'gold':'#745699'}/>)}</span>}
             <Scenery id={s.id} level={s.level??0}/>
+            <ToyEffect id={s.id} level={s.level} active={active||trip?.target===s.id}/>
             {motion?.id===s.id&&<Rider key={motion.key} person={motion.friend} ride={s.id}/>}
             {s.id==='van'&&!!home.delivery.length&&<img alt="Посылка" className="garden-bag" src={outside('basket')}/>}
           </span>
+          {trip?.id===s.id&&!s.holds&&<span key={trip.key} className="life-prop" aria-hidden><img src={trip.prop} alt=""/><Heart fill="#ff6386"/></span>}
           {eater&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&<span className="garden-bite" key={'bite'+effect?.key}>
             <img src={getCharacterEatAnimationUrl(eater.id)} alt=""/>
           </span>}
-          {active&&<span className="nest-reaction" key={'reaction-'+effect.key}>
+          {active&&effect.icon&&<span className="nest-reaction" key={'reaction-'+effect.key}>
             {effect.icon==='heart'?<Heart fill="#ff4576" color="white"/>:<img src={byId.get(effect.icon!)?.src} alt=""/>}
           </span>}
         </button>
       })}
       </Panorama>
       <Paths visit={walk} edge={edge}/>
-      {drag&&<div aria-hidden className="nest-object nest-carry" data-kind={byId.get(drag.id)?.group} style={pieceStyle(drag)}>
+      {cabinet&&<Cupboard key={cabinet.key} bin={cabinet} moving={!!drag}
+        deposit={portable(selected)&&selected!==cabinet.key?selected:''} store={()=>storeItem(selected,cabinet.key)}
+        close={()=>{showCabinet(null);sound.playClack(audio)}}
+        bind={id=>({onPointerDown:e=>begin(e,id,undefined,true),onClick:e=>{if(!e.detail)take(id)}})}/>}
+      {drag&&<div aria-hidden className="nest-object nest-carry" data-friend-pal={isPal(drag.id)} data-kind={byId.get(drag.id)?.group} style={pieceStyle(drag)}>
         <span className="nest-figure"><Piece id={drag.id}/>{hand(home.rooms.flatMap(r=>r.spots).find(s=>s.id===drag.id)?.holds)}</span>
       </div>}
       <nav className="nest-nav" aria-label="Комнаты">
         <button className="nest-btn" disabled={!history.length} aria-label="Отменить" onClick={()=>{
-          animate(null);showToy(0);saveLayout(history[history.length-1]);setHistory(history.slice(0,-1));select('');setEffect(null);soundPop()
+          animate(null);showToy(0);showCabinet(null);saveLayout(history[history.length-1]);setHistory(history.slice(0,-1));select('');setEffect(null);soundPop()
         }}><Undo2/></button>
         <Places go={go} open={()=>map(true)} carry={!!drag} aim={aim}/>
         <Stops visit={walk} hide={!!selected||!!drag}/>
