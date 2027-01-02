@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useSyncExternalStore } from 'react';
+import { cards,myCards } from '../data/primer';
 import { CHARACTERS } from '../data/characters';
 import { COLORING_PAGES } from '../data/coloringPages';
 import { puzzlePages } from '../data/puzzles';
@@ -85,6 +86,9 @@ export const pageOf=(id:string)=>id.startsWith('art-')?id.slice(4):'';
 export const byId=new Map(catalog.map(item=>[item.id,item]));
 
 for(const t of trinkets)byId.set(t.id,t);
+for(const c of cards.values())byId.set(c.key,{
+  id:c.key,name:'Карточка '+c.ch,size:18,src:c.src,group:'pictures',
+});
 const themed:Partial<Record<AllGameMode,string>>={
   pizza:'pizza',cake:'cake',fruitart:'mixer',cookies:'cookie_heart',milkshake:'shake',drinks:'shake',
   icecream:'candy',soup:'oven',wardrobe:'tent',makeup:'mirror',face:'camera',lift:'train',train:'train',
@@ -124,7 +128,7 @@ const starter=[
 const basic=[...outdoor.map(o=>o.id),...starter.flatMap(r=>r.spots.map(s=>s.id)).filter(i=>objects.includes(i)),'table','apple','soccer_ball'];
 const key='anna.home.v1';
 export const giftCount=objects.filter(id=>!basic.includes(id)).length;
-export const isFrame=(id:string)=>!!pageOf(id)||isPrint(id);
+export const isFrame=(id:string)=>!!pageOf(id)||isPrint(id)||cards.has(id);
 export const isWall=(id:string)=>isFrame(id)||['disco','pinata','gold'].includes(id)||['clock','rainbow','balloon','hot_air_balloon'].includes(id);
 export function autoPosition(id:string,spots:Spot[]){
   if(isFrame(id)){
@@ -247,12 +251,20 @@ export function showFir(){
   update({room:0,rooms,zone:0});
 }
 export function hangPhoto(id:string){
-  if(!home.photos.some(photo=>photo.key===id))return;
+  if(home.photos.some(photo=>photo.key===id))hang(id);
+}
+export function hangCard(id:string){
+  if(cards.has(id)&&myCards().some(s=>s.id===id))hang(id);
+}
+function hang(id:string){
   const room=home.room;
   const zone=home.zone??0;
   if(localSpots(home.rooms[room],zone).some(s=>s.id===id))return;
   const places=home.rooms.map(r=>({...r,spots:r.spots.filter(s=>s.id!==id)}));
-  places[room].spots.push({...autoPosition(id,localSpots(places[room],zone)),zone});
+  const local=localSpots(places[room],zone);
+  const preferred=cards.has(id)&&[85,58,43].find(x=>local.every(s=>Math.abs(s.x-x)>15||Math.abs(s.y-40)>12));
+  const point=preferred?{id,x:preferred,y:40}:autoPosition(id,local);
+  places[room].spots.push({...point,zone});
   update({rooms:places});
 }
 export function follow(id:string){update({companion:id})}

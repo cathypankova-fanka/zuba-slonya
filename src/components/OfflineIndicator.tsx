@@ -19,12 +19,20 @@ export const OfflineIndicator: React.FC = () => {
     };
   }, []);
 
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    if (isOnline) { setCompact(false); return; }
+    const timer = window.setTimeout(() => setCompact(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [isOnline]);
+
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-2xl bg-[#F59E0B] px-3.5 py-2 text-xs font-display font-bold text-white shadow-lg">
+    <div role="status" style={{bottom:'max(4px, env(safe-area-inset-bottom))'}}
+      className={`pointer-events-none fixed left-2 z-50 flex items-center gap-2 rounded-2xl bg-[#c97209] text-xs font-display font-bold text-white shadow-lg ${compact ? 'p-1 opacity-80' : 'px-3 py-2'}`}>
       <WifiOff className="w-4 h-4" />
-      <span>Офлайн-режим — игра работает без интернета</span>
+      <span className={compact ? 'sr-only' : undefined}>Игра работает без интернета</span>
     </div>
   );
 };

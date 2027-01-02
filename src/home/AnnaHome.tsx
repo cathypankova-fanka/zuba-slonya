@@ -2,6 +2,8 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Footprints,Play,Armchair,ArrowDownToLine,Blocks,Brush,Check,ChevronRight,CloudOff,Heart,Image as Picture,Moon,Palette,Puzzle,Star,Sun,Undo2,Users,Utensils} from 'lucide-react';
 import { CHARACTERS, type CharacterItem } from '../data/characters';
 import { getCharacterEatAnimationUrl } from '../data/miniGamesData';
+import { cards,myCards } from '../data/primer';
+import { TracePrint } from '../components/TraceInk';
 import { puzzleBook } from '../data/puzzles';
 import type { AllGameMode } from '../data/kitchenData';
 import { soundEngine as sound } from '../utils/soundEngine';
@@ -34,7 +36,7 @@ import {binAnchor,Cupboard,Treasure} from './Cupboard';
 import {Panorama,Paths,Stops} from './Panorama';
 
 type Tab=Group|'decor';
-type Props={character:CharacterItem;soundEnabled:boolean;play:(mode:AllGameMode,guest?:CharacterItem)=>void;openPictures?:boolean};
+type Props={character:CharacterItem;soundEnabled:boolean;play:(mode:AllGameMode,guest?:CharacterItem,page?:string)=>void;openPictures?:boolean};
 type Grip={id:string;box?:boolean;pointer:number;sx:number;sy:number;offsetX:number;offsetY:number;shelf:boolean;moved:boolean;scroll:number;sliding:boolean};
 const tabs=[
   ['furniture','Мебель',Armchair],['toys','Игрушки',Blocks],['food','Угощения',Utensils],
@@ -81,6 +83,8 @@ function Piece({id}:{id:string}){
   const person=people.get(id);
   if(isRoyal(id))return <Princess id={id}/>;
   if(id==='fir')return <Fir/>;
+  const card=cards.get(id);
+  if(card)return <TracePrint card={card}/>;
   if(isPrint(id))return <Memory id={id}/>;
   if(pageOf(id))return <Framed page={pageOf(id)}/>;
   return person?<Doll person={person}/>:<img src={byId.get(id)!.src} alt="" draggable={false}/>;
@@ -140,6 +144,8 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
     const puzzles=puzzleBook().album.map(page=>byId.get('art-'+page)!);
     if(openPictures)visible.unshift(...puzzles);
     else visible.push(...puzzles);
+    const learned=myCards().map(s=>byId.get(s.id)!);
+    if(openPictures)visible.push(...learned);else visible.unshift(...learned);
     if(!openPictures)visible.unshift(...home.photos.map(p=>byId.get(p.key)!));
     else visible.push(...home.photos.map(p=>byId.get(p.key)!));
   }
@@ -302,6 +308,8 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   function interact(id:string){
     const who=people.get(id);
     select(id);
+    const card=cards.get(id);
+    if(card){playVoice(card.voice,audio,undefined,'replace');react(id,'heart');return}
     if(isGuest(id)&&canHold(selected)){
       give(selected,room.spots.find(s=>s.id===id)!);return;
     }
@@ -523,7 +531,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
   const holding=room.spots.find(s=>s.id===selected)?.holds;
   const hand=(id?:string)=>id&&<img className="world-in-hand" data-wear={thing.get(id)?.use} alt={byId.get(id)?.name} src={byId.get(id)?.src}/>;
   const activity=isPal(selected)?'feed':isRoyal(selected)?finds.find(w=>guestId(w.host)===selected)?.mode:chosen?wishes(chosen.id).find(m=>!hasSticker(chosen.id,m))??wishes(chosen.id)[0]:
-    discoveries.get(selected)?.mode??activities[selected]??recipe[selected.replace(/^snack-/,'')]??(isSnack(selected)?'feed':undefined);
+    cards.get(selected)?.kind??discoveries.get(selected)?.mode??activities[selected]??recipe[selected.replace(/^snack-/,'')]??(isSnack(selected)?'feed':undefined);
   if(classic)return <HouseMission character={character} soundEnabled={audio}/>;
   return <main ref={root} onPointerDownCapture={e=>{
     if(!e.isPrimary)return;
@@ -628,7 +636,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
           sound.playGameOk(audio);react(selected,'heart');
         }}><Footprints/></button>}
       {activity&&!drag&&<button key={activity} className="nest-play" aria-label={'Играть — '+MAP_MARKERS.find(m=>m.mode===activity)?.aria}
-        onClick={()=>play(activity,chosen??people.get(home.companion??''))}>
+        onClick={()=>play(activity,chosen??people.get(home.companion??''),cards.get(selected)?.key)}>
         <span style={previewStyle(activity)}/>
         {activity==='train'?<img src="/assets/rail/ticket.webp" alt=""/>:<Play fill="currentColor"/>}
       </button>}
@@ -657,7 +665,7 @@ export function AnnaHome({character,soundEnabled:audio,play,openPictures}:Props)
           const elsewhere=home.rooms.findIndex(r=>r.spots.some(s=>s.id===item.id||s.holds===item.id));
           return <button key={item.id} aria-label={(here?'Убрать — ':'Поставить — ')+item.name}
             aria-pressed={here} data-tray={item.id} data-person={tab==='friends'} {...bind(item.id)}>
-            {item.id==='fir'?<Fir/>:isPrint(item.id)?<Memory id={item.id}/>:pageOf(item.id)?<Framed page={pageOf(item.id)}/>:<img alt="" src={item.src} draggable={false}/>}
+            {cards.has(item.id)?<TracePrint card={cards.get(item.id)!}/>:item.id==='fir'?<Fir/>:isPrint(item.id)?<Memory id={item.id}/>:pageOf(item.id)?<Framed page={pageOf(item.id)}/>:<img alt="" src={item.src} draggable={false}/>}
             {here?<Check/>:elsewhere>=0?<img alt={rooms[elsewhere]} src={roomIcons[elsewhere]}/>:null}
           </button>
         })}</>}

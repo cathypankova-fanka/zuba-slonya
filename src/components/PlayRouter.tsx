@@ -50,6 +50,7 @@ export const REMADE_MODES: string[] = ['face', 'tshirt', 'wash', 'shadow'];
 export const PlayRouter: React.FC<{ mode: PlayMode | string; character: CharacterItem; soundEnabled: boolean; openPictures?:boolean;
   travel:(mode:'train'|'house'|'shoplist'|'shopheroes'|'delivery')=>void; visit:(room:number)=>void; fromHouse:(mode:AllGameMode,guest?:CharacterItem)=>void; invite:(hero:CharacterItem,mode:AllGameMode)=>void; ride:Ride|null; onSelect:(model:number)=>void; onRide:(model:number)=>void }> = ({ mode, character, soundEnabled, ride, onSelect, onRide,invite,visit,travel,fromHouse,openPictures }) => {
   const p = { character, soundEnabled };
+  const [page,showPage]=React.useState<string>();
   const [shipment,send]=React.useState<Good[]>([]);
   // Keep the paid order only for the direct trip from the checkout.
   React.useEffect(()=>{if(mode!=='delivery')send(prev=>prev.length?[]:prev)},[mode]);
@@ -68,10 +69,10 @@ export const PlayRouter: React.FC<{ mode: PlayMode | string; character: Characte
     case 'laundry': return <LaundryMission {...p} />;
     case 'popit': return <PopitGame soundEnabled={soundEnabled} />;
     case 'phone': return <PhoneGame {...p} invite={invite} home={()=>travel('house')}/>;
-    case 'numbers': return <TraceGame key="n" kind="numbers" soundEnabled={soundEnabled} />;
-    case 'letters': return <TraceGame key="l" kind="letters" soundEnabled={soundEnabled} />;
+    case 'numbers': return <TraceGame initial={page} key="n" kind="numbers" {...p} home={()=>travel('house')} />;
+    case 'letters': return <TraceGame initial={page} key="l" kind="letters" {...p} home={()=>travel('house')} />;
     case 'music': return <MusicGame {...p} />;
-    case 'house': return <AnnaHome {...p} play={fromHouse} openPictures={openPictures}/>;
+    case 'house': return <AnnaHome {...p} play={(next,guest,id)=>{showPage(id);fromHouse(next,guest)}} openPictures={openPictures}/>;
     case 'fir': return <TreeGame audio={soundEnabled} home={()=>travel('house')}/>;
     case 'birthday': return <BirthdayMission {...p} home={()=>travel('house')}/>;
     case 'pasta': return <PastaMission {...p} />;
